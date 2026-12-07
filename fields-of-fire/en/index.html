@@ -2,168 +2,321 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EcJZXcg6T4YMVcvHZE9FM0dfjXfBu0vMbc+7B7UKGxo=' 'sha256-/PDjTIk7/bamU+bwrfS18vabDUQAxoj2685z09UYDD0=' 'sha256-D99p2n18vmEJXYN+MRoKN1oPPtzq53eUMGAtmg5MuVM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' https://opengameart.org; connect-src 'self' https://wucrnsmogswphekitodw.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
-<base href="../">
+<title>Fields of Fire · Nube Games, independent board game studio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fields of Fire · a conquest board game for 3 to 6 players</title>
-<meta name="description" content="Playable prototype of Fields of Fire: conquer, build and choose your path - the sword, the faith or diplomacy. 3 to 6 players, on one screen or online.">
-<meta name="theme-color" content="#1b1a1f">
+<meta name="description" content="Fields of Fire, a 3-to-6-player board game of conquest by Nube Games. Three roads to victory: the sword, the faith or diplomacy. The prototype plays free in your browser, on one screen or remotely.">
+<meta name="theme-color" content="#0c0710">
 <meta name="color-scheme" content="dark">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://nubegames.fr/fields-of-fire/en/">
-<link rel="alternate" hreflang="fr" href="https://nubegames.fr/fields-of-fire/">
-<link rel="alternate" hreflang="en" href="https://nubegames.fr/fields-of-fire/en/">
-<link rel="alternate" hreflang="x-default" href="https://nubegames.fr/fields-of-fire/en/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://nubegames.fr/en/">
+<link rel="alternate" hreflang="fr" href="https://nubegames.fr/">
+<link rel="alternate" hreflang="en" href="https://nubegames.fr/en/">
+<link rel="alternate" hreflang="x-default" href="https://nubegames.fr/en/">
+<script src="/js/lang.js?v=1" data-alt="/"></script>
+
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nube Games">
-<meta property="og:url" content="https://nubegames.fr/fields-of-fire/en/">
-<meta property="og:locale" content="en_US">
-<meta property="og:title" content="Fields of Fire · the playable prototype">
-<meta property="og:description" content="A conquest board game for 3 to 6 players. Free, in your browser.">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:url" content="https://nubegames.fr/en/">
+<meta property="og:title" content="Fields of Fire · The sword, the faith or diplomacy">
+<meta property="og:description" content="A board game of conquest, 3 to 6 players. Prototype playable free in your browser.">
 <meta property="og:image" content="https://nubegames.fr/assets/images/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fields of Fire, a board game by Nube Games, in prototype">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<link rel="preload" href="assets/fonts/cinzel-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=beta-1.9.28">
-<script>try{if((localStorage.getItem('fof-lang')||localStorage.getItem('ng-lang'))==='fr')location.replace(location.pathname.replace(/en\/(index\.html)?$/,'')+location.search+location.hash)}catch(e){}</script>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('fof-theme')==='feutre'?'feutre':'braise'}catch(e){document.documentElement.dataset.theme='braise'}</script>
+
+<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+
+<link rel="preload" href="../assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="/assets/images/fof-couronne.webp" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/images/fof-cover.webp" imagesrcset="/assets/images/fof-cover-960.webp 960w, /assets/images/fof-cover.webp 1920w" imagesizes="100vw" fetchpriority="high">
+<link rel="stylesheet" href="../css/style.css?v=3.4">
 </head>
 <body>
-<div class="tourner" aria-hidden="true"><b>Turn your phone</b><span>On a phone, the game is played in portrait mode.</span></div>
-<section id="setup" hidden>
-  <div class="setup-music" data-music-slot></div>
-  <button class="btn ghost theme-btn setup-theme" type="button" data-theme-toggle aria-label="Change theme"></button>
-  <div class="setup-lang" role="group" aria-label="Language / Langue"><a class="lang-flag" href="./" data-lang="fr" hreflang="fr" lang="fr" title="Français"><svg class="flag" viewBox="0 0 3 2" width="24" height="16" aria-hidden="true" focusable="false"><rect width="1" height="2" fill="#002654"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg><span class="sr-only">Français</span></a><span class="lang-flag on" aria-current="true" title="English"><svg class="flag" viewBox="0 0 60 30" width="24" height="16" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><clipPath id="uk1"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#uk1)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg><span class="sr-only">English</span></span></div>
-  <button class="btn ghost icon-btn setup-bug" type="button" id="bugBtn2" title="Report a bug" data-ic="bug"></button>
-  <div class="setup-inner">
-    <div class="cover" aria-hidden="true">
-      <h1>Fields<br>of Fire</h1>
-      <img src="assets/icons/crown.png" alt="">
-      <div class="proto">PROTOTYPE</div>
-    </div>
-    <div class="setup-form">
-      <div id="stepMode">
-        <p class="eyebrow">Playable prototype · 3 to 6 players</p>
-        <h2>Take the helm of a kingdom</h2>
-        <p class="lead">Everyone starts from their capital: conquer, build, and choose your path - the sword, the faith or politics.</p>
-        <div class="mode-grid">
-          <button class="mode-card" type="button" data-mode="local">
-            <span class="mc-ico" data-ic="dice"></span>
-            <b>Local game</b>
-            <span>One screen for everyone: pass it around each turn.</span>
-            <span class="mc-list"><i>Computer-controlled seats</i><i>3-round tutorial</i><i>Nothing to install</i></span>
-            <span class="mc-go">Choose the leaders →</span>
-          </button>
-          <div class="mode-card online-only">
-            <span class="mc-ico" data-ic="chat"></span>
-            <b>Online game</b>
-            <span>Everyone on their own computer. Create a room and share its code, or join a friend’s.</span>
-            <label class="fld">Your name<input id="myName" maxlength="16" autocomplete="nickname" placeholder="e.g. Aurelian"></label>
-            <button class="btn primary" type="button" data-mode="create">Create a room</button>
-            <div class="join-row"><input id="joinCode" maxlength="5" placeholder="CODE" aria-label="Room code" autocomplete="off"><button class="btn" type="button" id="joinBtn" data-mode="join">Join</button></div>
-          </div>
-        </div>
-        <p class="err" id="netErr" role="alert"></p>
-        <p class="note" id="onlineNote" hidden>Online play isn’t enabled on this site yet.</p>
-        <div class="setup-actions" id="resumeBox"></div>
-        <footer class="setup-foot">
-          <p><b>Version beta 1.9.28</b> · prototype. Games are recorded anonymously (length, rounds, leaders, victory type) to balance the game. Hugues the Builder, Alinor the Admiral, Yusuf the Merchant and Zaynab the Wanderer unlock when you leave your email address.</p>
-          <p>Illustrations, portraits and icons: Nube Games. Music: public domain (CC0) from OpenGameArt, details in CREDITS. Fonts under the SIL OFL 1.1 license, hosted on our server.</p>
-          <p class="setup-legal"><a href="/">Nube Games</a> · <a href="/en/legal-notice.html">Legal notice</a> · <a href="/en/privacy.html">Privacy</a> · <a href="/en/terms.html">Terms</a> · <a href="notes.html">Patch notes</a> (in French)</p>
-        </footer>
-      </div>
-      <div id="stepLocal" hidden>
-        <button class="btn ghost small" type="button" data-back="1">← Back</button>
-        <h2>Local Game</h2>
-        <p class="lead">Everyone plays on this screen. Click a leader’s card to pick a different one.</p>
-        <div class="count-pick" id="countPick"></div>
-        <div class="map-pick" id="mapPick"></div>
-        <div id="tutoOpt" class="tuto-opt"></div>
-        <div id="rows"></div>
-        <p class="note" id="winInfo"></p>
-        <div class="setup-actions">
-          <button class="btn primary" id="startBtn" type="button">Start the game</button>
-          <button class="btn" id="shuffleBtn" type="button">Draw random leaders</button>
-        </div>
-      </div>
-      <div id="stepLobby" hidden>
-        <h2>Online Room</h2>
-        <div id="lobby"></div>
-      </div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="nav-brand" href="#top" aria-label="Nube Games, home">
+    <img src="../assets/images/nube-games-lockup.svg" alt="Nube Games" width="132" height="32">
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#the-game">The game</a>
+    <a href="#victory">Victory</a>
+    <a href="#turn">The turn</a>
+    <a href="#map">The map</a>
+    <a href="#lords">Lords</a>
+    <a href="#play">Play</a>
+  </nav>
+  <div class="nav-end">
+    <a class="lang" href="/" hreflang="fr" lang="fr" data-lang="fr" title="Français" aria-label="Français"><svg class="flag" viewBox="0 0 3 2" width="24" height="16" aria-hidden="true" focusable="false"><rect width="1" height="2" fill="#002654"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg></a>
+    <a class="btn btn-sm" href="/fields-of-fire/en/">Play</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ======== Full-screen header: Fields of Fire, and nothing else ======== -->
+<section class="jaquette" id="top" aria-labelledby="game-title">
+  <div class="jaquette-fond" aria-hidden="true">
+    <img id="cover" src="../assets/images/fof-cover.webp" srcset="../assets/images/fof-cover-960.webp 960w, ../assets/images/fof-cover.webp 1920w" sizes="100vw" width="1920" height="1080" alt="" fetchpriority="high">
+  </div>
+  <span class="jaquette-teinte" aria-hidden="true"></span>
+
+  <div class="jaquette-inner">
+    <img class="couronne" src="../assets/images/fof-couronne.webp" width="392" height="314" alt=""
+         fetchpriority="high" aria-hidden="true">
+    <h1 class="jeu-titre" id="game-title"><span>Fields</span><span>of Fire</span></h1>
+    <div class="jeu-filet" aria-hidden="true"></div>
+    <p class="jeu-accroche">A game of conquest for 3 to 6 players. You win by arms, by temples or by diplomacy.</p>
+    <div class="jeu-cta">
+      <a class="btn" href="/fields-of-fire/en/">Play for free</a>
+      <a class="btn btn-ghost" href="#the-game">See the game</a>
     </div>
   </div>
-  <div class="ia-note" id="iaNote"><p><b>Temporary artwork.</b> The AI-generated illustrations are placeholders for the beta and won’t be kept: the final artwork isn’t here yet. We respect artists’ work, and we know AI has no place in the final version of a game like this one.</p><a class="btn small ia-maj" href="notes.html">Patch notes (French)</a></div>
-  <section id="catalog" class="catalog" aria-labelledby="catTitle" hidden></section>
-  <div id="heroPick" hidden></div>
 </section>
 
-<div id="game" hidden>
-  <header class="bar">
-    <div class="brand">Fields of Fire</div>
-    <span class="round-chip" id="roundChip"></span>
-    <div class="phases" id="phases"></div>
-    <button class="btn ghost icon-btn" id="chatBtn" type="button" aria-label="Chat" hidden data-ic="chat"></button>
-    <button class="btn ghost hdr-toggle" id="logBtn" type="button" aria-pressed="true" title="Show / hide the Chronicle"><span data-ic="scroll"></span> Chronicle</button>
-    <button class="btn ghost" id="deckBtn" type="button" title="See the deck"><span data-ic="cards"></span> Deck</button>
-    <button class="btn ghost" id="glossBtn" type="button" title="Glossary"><span data-ic="book"></span> Glossary</button>
-    <button class="btn ghost icon-btn theme-btn" id="themeBtn" type="button" data-theme-toggle aria-label="Change theme"></button>
-    <a class="btn ghost icon-btn lang-btn" href="./" data-lang="fr" hreflang="fr" lang="fr" title="Jouer en français" aria-label="Jouer en français"><svg class="flag" viewBox="0 0 3 2" width="24" height="16" aria-hidden="true" focusable="false"><rect width="1" height="2" fill="#002654"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg></a>
-    <button class="btn ghost icon-btn" id="setBtn" type="button" title="Settings" aria-label="Settings" data-ic="gear"></button>
-    <span class="pause-wrap"><button class="btn ghost icon-btn" id="pauseBtn" type="button" title="Pause the game" aria-label="Pause the game" data-ic="pause" hidden></button><span id="pauseLbl" class="pause-lbl" hidden>Game paused</span></span>
-    <button class="btn ghost icon-btn hdr-flag" id="flagBtn" type="button" title="Leave the game (48 h pause or forfeit)" aria-label="Leave the game" data-ic="flag"></button>
-    <button class="btn ghost" id="helpBtn" type="button" title="Rules"><span data-ic="help"></span> Rules</button>
-    <button class="btn ghost icon-btn" id="bugBtn" type="button" title="Report a bug" aria-label="Report a bug" data-ic="bug"></button>
-    <button class="btn ghost" id="newBtn" type="button" title="New game"><span data-ic="restart"></span> New game</button>
-    <button class="btn ghost icon-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" data-ic="menu"></button>
-  </header>
-  <aside class="left" id="players"></aside>
-  <main id="board">
-    <div class="banner" id="banner" hidden></div>
-    <div id="boardWrap"><canvas id="baseCv"></canvas><canvas id="amCv"></canvas><canvas id="ovCv"></canvas><canvas id="rcCv"></canvas><svg id="tokens"></svg><div class="popover" id="popover" hidden></div><div id="radial" hidden></div></div>
-    <div class="legend"><span><i class="chip chip-P" style="background:#b3d65a"></i><img src="assets/icons/biome-P.png" alt="">Plains</span><span><i class="chip chip-F" style="background:#2d6b2f"></i><img src="assets/icons/biome-F.png" alt="">Forest</span><span><i class="chip chip-M" style="background:#aca596"></i><img src="assets/icons/biome-M.png" alt="">Mountains</span><span><i class="chip chip-Ma" style="background:#526043"></i><img src="assets/icons/biome-Ma.png" alt="">Swamp</span></div>
-    <div class="board-tools"><button class="btn small" id="zoomOut" type="button" aria-label="Zoom out">-</button><button class="btn small" id="zoomIn" type="button" aria-label="Zoom in">+</button></div>
-    <div class="market" id="market" hidden></div>
-  </main>
-  <aside class="right" id="right"><button class="btn small ghost sheet-x" type="button" data-closelog="1" aria-label="Close">✕</button><div id="rightLog"></div><section class="minijeu" id="minijeu" hidden aria-label="Mini-game while others play"></section></aside>
-  <section class="mat" id="mat"></section>
-</div>
-<div id="modal" hidden></div>
-<div id="hoverTip" hidden></div>
-<div id="cardTip" hidden></div>
-<div id="pileTip" hidden></div>
-<div id="bugModal" hidden></div>
-<div id="chatPanel" hidden><div class="chat-head"><b><span data-ic="chat"></span> Game chat</b><button class="btn small ghost" data-chatclose="1" aria-label="Close">✕</button></div><div id="chatList"></div><div class="chat-in"><input id="chatInput" maxlength="300" placeholder="Your message…" autocomplete="off"><button class="btn small primary" data-chatsend="1">Send</button></div></div>
+<section class="section" id="the-game" aria-labelledby="t-game">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-game">How the game works</h2>
+      <p class="lead">Each player takes on a lord with a power of their own. Every turn, you collect your income, recruit units, move your troops and build. There are three ways to win. A player who attacks with no diplomacy left becomes a tyrant, and everyone else can then attack them for free.</p>
+    </div>
+    <div class="faits">
+      <div class="fait"><b>3 to 6</b><span>players</span></div>
+      <div class="fait"><b>7</b><span>territories per player on the map</span></div>
+      <div class="fait"><b>10</b><span>lords with distinct powers</span></div>
+      <div class="fait"><b>94</b><span>unit cards in the deck</span></div>
+      <div class="fait"><b>Free</b><span>no account needed</span></div>
+    </div>
 
-<script>document.addEventListener('click',function(e){var a=e.target.closest('[data-lang]');if(!a)return;e.preventDefault();try{localStorage.setItem('fof-lang',a.dataset.lang);localStorage.setItem('ng-lang',a.dataset.lang)}catch(x){}location.href=a.getAttribute('href')+location.search+location.hash;});</script>
-<script src="js/en/config.js?v=beta-1.9.28"></script>
-<script src="js/en/icons.js?v=beta-1.9.28"></script>
-<script src="js/en/data.js?v=beta-1.9.28"></script>
-<script src="js/en/map.js?v=beta-1.9.28"></script>
-<script src="js/en/cartes.js?v=beta-1.9.28"></script>
-<script src="js/en/engine.js?v=beta-1.9.28"></script>
-<script src="js/en/cards.js?v=beta-1.9.28"></script>
-<script src="js/en/board.js?v=beta-1.9.28"></script>
-<script src="js/en/net.js?v=beta-1.9.28"></script>
-<script src="js/en/stats.js?v=beta-1.9.28"></script>
-<script src="js/en/sfx.js?v=beta-1.9.28"></script>
-<script src="js/en/fx.js?v=beta-1.9.28"></script>
-<script src="js/en/music.js?v=beta-1.9.28"></script>
-<script src="js/en/bot.js?v=beta-1.9.28"></script>
-<script src="js/en/tutorial.js?v=beta-1.9.28"></script>
-<script src="js/en/extras.js?v=beta-1.9.28"></script>
-<script src="js/en/minijeu.js?v=beta-1.9.28"></script>
-<script src="js/en/mjchausse.js?v=beta-1.9.28"></script>
-<script src="js/en/mjmoulin.js?v=beta-1.9.28"></script>
-<script src="js/en/mjtresor.js?v=beta-1.9.28"></script>
-<script src="js/en/mjblasons.js?v=beta-1.9.28"></script>
-<script src="js/en/mjmemoire.js?v=beta-1.9.28"></script>
-<script src="js/en/mjtaquin.js?v=beta-1.9.28"></script>
-<script src="js/en/mjreussite.js?v=beta-1.9.28"></script>
-<script src="js/en/ui.js?v=beta-1.9.28"></script>
-<script src="js/en/main.js?v=beta-1.9.28"></script>
+    <figure class="fig reveal" style="margin-top:clamp(34px,4.4vw,60px)">
+      <img src="../assets/images/fof-partie-en.webp" srcset="../assets/images/fof-partie-en-800.webp 800w, ../assets/images/fof-partie-en.webp 1600w" sizes="(max-width: 1260px) 92vw, 1200px" width="1600" height="950" loading="lazy" decoding="async"
+           alt="A four-player game of Fields of Fire: the archipelago map in the centre, the lords on the left, the five-card market in the centre.">
+    </figure>
+    <p class="fig-cap">A four-lord game, running in the browser.</p>
+  </div>
+</section>
 
+<section class="section" id="victory" aria-labelledby="t-vic">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-vic">Winning the game</h2>
+      <p class="lead">There are three ways to win: military, religious or diplomatic. The first player to reach their threshold wins straight away.</p>
+    </div>
+    <div class="voies">
+      <div class="voies-tete" aria-hidden="true"><span>Threshold by player count</span><ol class="seuils"><li>3</li><li>4</li><li>5</li><li>6</li></ol></div>
+      <article class="voie voie-epee">
+        <div class="voie-nom"><h3>Military victory</h3><p>Hold enough territories.</p></div>
+        <p class="voie-texte">Your lord claims neutral territories. To take other players’ territories, you attack with elite units, and every assault costs diplomacy. An enemy building has to be pacified before it comes under your control.</p>
+        <ol class="seuils" aria-label="Victory threshold by player count"><li><span class="sr">with 3 players </span><b>11</b></li><li><span class="sr">with 4 players </span><b>12</b></li><li><span class="sr">with 5 players </span><b>13</b></li><li><span class="sr">with 6 players </span><b>14</b></li></ol>
+      </article>
+      <article class="voie voie-foi">
+        <div class="voie-nom"><h3>Religious victory</h3><p>Hold enough temples.</p></div>
+        <p class="voie-texte">A temple costs 7 gold and takes up a slot. It brings in nothing by itself, but it lets you recruit certain units, and whoever destroys it loses diplomacy.</p>
+        <ol class="seuils" aria-label="Victory threshold by player count"><li><span class="sr">with 3 players </span><b>8</b></li><li><span class="sr">with 4 players </span><b>9</b></li><li><span class="sr">with 5 players </span><b>10</b></li><li><span class="sr">with 6 players </span><b>11</b></li></ol>
+      </article>
+      <article class="voie voie-dip">
+        <div class="voie-nom"><h3>Diplomatic victory</h3><p>Reach 12 diplomacy.</p></div>
+        <p class="voie-texte">Diplomacy comes mostly from special units. An embassy in your capital strengthens the effect of some cards. Other cards ask you to deter the other players from attacking you.</p>
+        <ol class="seuils" aria-label="Victory threshold by player count"><li><span class="sr">with 3 players </span><b>12</b></li><li><span class="sr">with 4 players </span><b>12</b></li><li><span class="sr">with 5 players </span><b>12</b></li><li><span class="sr">with 6 players </span><b>12</b></li></ol>
+      </article>
+    </div>
+    <p class="tiny voies-note">These thresholds are still changing: we adjust them after each playtest.</p>
+  </div>
+</section>
+
+<section class="section" id="turn" aria-labelledby="t-turn">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-turn">How a turn plays out</h2>
+    </div>
+    <div class="etapes">
+      <div class="etape"><b>Collect</b><p>You receive 1 gold per territory and 1 more per city, plus what some special units bring in. Your units’ pay is then taken off.</p></div>
+      <div class="etape"><b>Recruit</b><p>Five cards are laid face up, the same for every player. You may buy one and discard one, in whichever order you like.</p></div>
+      <div class="etape"><b>Military</b><p>You move your pieces, claim a neutral territory, attack, pacify and use your units’ powers.</p></div>
+      <div class="etape"><b>Build</b><p>Your capital has three slots, other territories two. You can build camps, forts, ports, cities, temples and the embassy. A territory cannot hold the same building twice, except camps, and a building can be replaced by another.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="map" aria-labelledby="t-map">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-map">The map</h2>
+      <p class="lead">You play on a randomly drawn map or on a historical one. There are four terrains (plains, forest, mountains, marsh), and an elite unit’s strength depends on the terrain.</p>
+      <p class="lead">A random map has one or two more islands than there are players, and two capitals are always at least three spaces apart. The historical map shows the English Channel.</p>
+    </div>
+    <div class="duo">
+      <figure class="fig">
+        <img src="../assets/images/fof-carte-en.webp" width="1200" height="830" loading="lazy" decoding="async"
+             alt="The archipelago map in the military phase: one token per player per space, and on hover, the cards of the units standing there.">
+      </figure>
+      <div>
+        <h3 style="font-size:24px;margin-bottom:14px">Crossing the sea</h3>
+        <p class="lead" style="margin-bottom:10px">The sea is divided into zones. Each zone borders four territories at most.</p>
+        <p class="lead">You cannot walk across the sea: you have to set out from a port, except for a few units that do without one.</p>
+      </div>
+    </div>
+
+    <div class="styles" style="margin-top:clamp(30px,4vw,54px)">
+      <figure class="style-fig">
+        <img src="../assets/images/fof-carte-enluminure-en.webp" width="1300" height="630" loading="lazy" decoding="async"
+             alt="The game map in the Illumination style: deep lapis sea, jewel-toned lands, a gold rule around the board.">
+        <figcaption><b>Illumination</b> style</figcaption>
+      </figure>
+      <figure class="style-fig">
+        <img src="../assets/images/fof-carte-ancienne-en.webp" width="1300" height="630" loading="lazy" decoding="async"
+             alt="The same map in the Old map style: watercolour terrains, ink motifs, grey-blue sea.">
+        <figcaption><b>Old map</b> style</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="units" aria-labelledby="t-units">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-units">The market</h2>
+      <p class="lead">Five cards are on show, and every player buys from the same market. Each turn, you may buy one and discard one. Elite units fight, and their strength depends on the terrain. Special units do not fight: they convert a temple, carry a message to a foreign court, scout the map or raze a building. To recruit a card, you need the building it asks for, then you pay its upkeep at each collection. Because the market is shared, a discard can also deprive an opponent of the card they were waiting for. You can look through the deck and the discard pile during the game.</p>
+    </div>
+    <figure class="fig reveal">
+      <img src="../assets/images/fof-cartes-en.webp" width="1200" height="308" loading="lazy" decoding="async"
+           alt="Five unit cards with artwork, strength per terrain, pay, recruitment requirement and number of copies in the deck.">
+    </figure>
+    <p class="fig-cap">A few cards from the deck. The border gives the type (yellow: special, red: elite) and the number in the green frame, the movement speed. Bottom left, the upkeep; bottom right, the building required; top right, the number of copies.</p>
+  </div>
+</section>
+
+<section class="section" id="lords" aria-labelledby="t-lords">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-lords">Lords</h2>
+      <p class="lead">Your lord is a piece apart. It is the only one that can claim a neutral territory, and its power often shapes your whole game. If it loses a fight, you give up one more territory.</p>
+    </div>
+    <ul class="seigneurs">
+      <li class="seigneur"><img src="../assets/images/dirigeants/odon.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Odon the Brave</b><p>Each of his elite units in an assault gives him +1, whether or not he leads it.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/gustave.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Gustave the Irascible</b><p>All his territories: +1 defence. His cities cost 6 gold.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/edouard.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Edward the Wise</b><p>Once per game, in peacetime, with 5 diplomacy or less: 1 gold for 1 diplomacy point.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/mathilde.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Mathilda the Beloved</b><p>Her first city costs 4 gold.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/adele.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Adele the Pious</b><p>Her temples cost 6 gold and give +1 defence.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/henri.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Henry the Strategist</b><p>All his elite units move one tile further.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/hugues.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Hugh the Builder</b><p>His forts and ports cost 1 gold less.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/alienor.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Alinor the Admiral</b><p>Her ports cost 2 gold and have +2 defence.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/yusuf.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Yusuf the Merchant</b><p>Once per game, he can buy 3 cards from the market.</p></div></li>
+      <li class="seigneur"><img src="../assets/images/dirigeants/zaynab.webp" width="96" height="102" loading="lazy" decoding="async" alt=""><div><b>Zaynab the Wanderer</b><p>All her special units move one tile further.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="tyranny" aria-labelledby="t-tyr">
+  <div class="wrap split">
+    <div class="sec-head">
+      <h2 id="t-tyr">Diplomacy</h2>
+      <p class="lead">Diplomacy is a victory condition, and you also spend it on war. Each assault costs 1 point, plus 1 for each enemy special unit destroyed. An envoy sent to a foreign capital earns its master 2 points and the player who receives it 1. An ambassador posted with a rival seals a non-aggression pact, and the other player pays dearly if they break it. A slanderer makes its target lose diplomacy.</p>
+    </div>
+    <ol class="chute">
+      <li><h3>Out of diplomacy</h3><p>A player who launches an assault with no diplomacy left becomes a <b>Tyrant</b>.</p></li>
+      <li><h3>No diplomatic victory</h3><p>A Tyrant never gains diplomacy again. They can now only win by arms or by temples.</p></li>
+      <li><h3>A target for all</h3><p>Attacking a Tyrant or destroying their temples costs nothing. Every turn, one of their territories revolts, and they can never take it back.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="play" aria-labelledby="t-play">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-play">Play the prototype</h2>
+      <p class="lead">The game opens straight in your browser, free and without an account. We record each game anonymously (length, number of rounds, lords, victory type) to balance the game.</p>
+    </div>
+    <div class="jouer">
+      <article class="jouer-carte">
+        <h3>On one screen</h3>
+        <ol>
+          <li>Pick the number of lords, from 3 to 6.</li>
+          <li>Everyone takes a lord and a colour.</li>
+          <li>Empty seats are played by bots.</li>
+        </ol>
+        <a class="btn" href="/fields-of-fire/en/">Start a local game</a>
+      </article>
+      <article class="jouer-carte">
+        <h3>Everyone at home</h3>
+        <ol>
+          <li>Create a room: you get a five-character code.</li>
+          <li>Share the code or the link; your friends join from their own computer.</li>
+          <li>Everyone marks ready, the host starts the game.</li>
+          <li>If someone drops out, the host can remove them: the computer takes their seat.</li>
+        </ol>
+        <a class="btn btn-ghost" href="/fields-of-fire/en/">Create a room</a>
+      </article>
+    </div>
+    <p class="tiny" style="margin-top:20px">An online game can stay paused for 48 hours and resume with the same code. The game is in English and French. During other players’ turns, seven mini-games (solitaire, minesweeper, sliding puzzle…) help pass the time.</p>
+  </div>
+</section>
+
+<section class="section" id="playtests" aria-labelledby="t-pt">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="t-pt">Your feedback</h2>
+      <p class="lead">Fields of Fire is still a prototype, and your feedback helps us tune it. You can write to us here, or report a bug during a game with the insect-shaped button.</p>
+    </div>
+
+    <form class="form" id="contact" novalidate>
+      <div class="champ">
+        <label for="f-motif">You’d like to…</label>
+        <select id="f-motif" name="motif">
+          <option value="playtest">Join a playtest</option>
+          <option value="feedback">Send feedback on a game</option>
+          <option value="other">Get in touch</option>
+        </select>
+      </div>
+      <div class="champ">
+        <label for="f-name">Name or handle</label>
+        <input id="f-name" name="name" type="text" autocomplete="nickname" required>
+      </div>
+      <div class="champ">
+        <label for="f-email">E-mail</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="champ">
+        <label for="f-msg">Message (optional)</label>
+        <textarea id="f-msg" name="message" maxlength="3000"></textarea>
+      </div>
+      <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div>
+        <button class="btn" type="submit">Send</button>
+      </div>
+      <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
+      <p class="form-note">We use these details only to reply to you, and we do not sell them. More in our <a href="/en/privacy.html">privacy policy</a>.</p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="pied">
+  <div class="wrap">
+    <div class="pied-haut">
+      <img class="pied-logo" src="../assets/images/nube-games-logo-light.svg" alt="Nube Games" width="120" height="122" loading="lazy">
+      <nav class="pied-liens" aria-label="Footer">
+        <a href="/fields-of-fire/en/">Play</a>
+        <a href="#playtests">Playtests</a>
+        <a href="#contact">Contact</a>
+        <a href="/" hreflang="fr" lang="fr" data-lang="fr">Français</a>
+        <a href="/en/legal-notice.html">Legal notice</a>
+        <a href="/en/privacy.html">Privacy</a>
+        <a href="/en/terms.html">Terms</a>
+      </nav>
+    </div>
+    <p>© 2026 Nube Games · Independent board games</p>
+    <small>The illustrations, portraits and icons of Fields of Fire belong to Nube Games. In-game music: public-domain (CC0) tracks from OpenGameArt. Victory sounds: Pixabay, under the Pixabay Content License. Full list in the CREDITS file.</small>
+  </div>
+</footer>
+
+<script src="../js/main.js?v=3.2" defer></script>
 </body>
 </html>

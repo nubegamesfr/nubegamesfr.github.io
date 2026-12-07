@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fields of Fire · Statistiques</title>
+<!-- v1.9.28 : polices servies par le site (elles venaient de Google Fonts, qui recevait l’adresse IP des visiteurs) -->
+<style>
+@font-face { font-family: 'Alegreya Sans'; font-weight: 400; font-display: swap; src: url(assets/fonts/alegreya-sans-400.woff2) format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; font-display: swap; src: url(assets/fonts/alegreya-sans-700.woff2) format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 800; font-display: swap; src: url(assets/fonts/alegreya-sans-800.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 500; font-display: swap; src: url(assets/fonts/cinzel-500.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 700; font-display: swap; src: url(assets/fonts/cinzel-700.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url(assets/fonts/ibm-plex-mono-500.woff2) format('woff2'); }
+</style>
+<style>
+:root { --bg:#151417; --panel:#232228; --line:#3b3a42; --bone:#ece3cb; --dim:#b9ad90; --muted:#8b8577; --gold:#d9b45f; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--bone); font-family:'Alegreya Sans',system-ui,sans-serif; font-size:15px; }
+main { max-width:1180px; margin:0 auto; padding:24px 16px 60px; }
+h1 { font-family:Cinzel,serif; font-size:26px; margin:0 0 4px; } h2 { font-family:Cinzel,serif; font-size:18px; margin:28px 0 10px; }
+p.lead { color:var(--dim); margin:0 0 18px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+.kpi { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+.kpi small { display:block; color:var(--muted); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+.kpi b { font-family:'IBM Plex Mono',monospace; font-size:26px; color:var(--gold); }
+.wrap { overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+th { background:#1c1b20; color:var(--dim); font-weight:700; position:sticky; top:0; }
+td.n { font-family:'IBM Plex Mono',monospace; text-align:right; }
+.bar { display:inline-block; height:8px; background:var(--gold); border-radius:4px; vertical-align:middle; margin-right:6px; }
+.tag { padding:1px 7px; border-radius:10px; font-size:12px; border:1px solid var(--line); }
+.tag.terminée { border-color:#4aa43d; color:#9bd58f; } .tag.abandonnée, .tag.inachevée { border-color:#a0493c; color:#f2a79c; }
+.vtabs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 14px; }
+.vtabs button.on { border-color:var(--gold); color:var(--gold); }
+.bar-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+button, a.btn { background:#2c2b31; color:var(--bone); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; text-decoration:none; }
+button:hover { border-color:var(--gold); }
+.err { color:#f2a79c; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fields of Fire · statistiques</h1>
+  <p class="lead"><b>Seules les parties d’au moins 5 minutes, allées au-delà du tour 1, avec au moins un joueur humain sont comptées</b> : une partie 100 % bots, plus courte que 5 minutes ou arrêtée au tour 1 (terminée, abandonnée ou inachevée), n’apparaît pas ici. Avant la version 1.9.18, le jeu n’enregistrait que les parties 100 % humaines. Les parties retenues le sont anonymement (une ligne par partie, mise à jour à chaque tour). « Inachevée » = pas de vainqueur et plus d’activité depuis 2 h. <b>Compteurs remis à zéro le 23/09/2026</b> : seules les parties commencées après cette date sont affichées.</p>
+  <div class="bar-row"><button id="reload">Actualiser</button><button data-csv="games">Télécharger les parties (CSV)</button><button data-csv="leaders">Télécharger les dirigeants (CSV)</button><button data-csv="players">Télécharger les joueurs (CSV)</button><a class="btn" href="./">← Retour au jeu</a></div>
+  <p class="err" id="err"></p>
+  <nav class="vtabs" id="vtabs" aria-label="Version du jeu"></nav>
+  <div class="kpis" id="kpis"></div>
+  <h2>Types de victoire</h2><div id="vict"></div>
+  <h2>Dirigeants</h2><div class="wrap"><table id="leaders"></table></div>
+  <h2>Parties</h2><div class="wrap"><table id="games"></table></div>
+</main>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script>
+(function () {
+  // Remise à zéro du tableau de bord : seules les parties commencées après cette date sont comptées.
+  // Les anciennes lignes restent dans la base (rien n'est supprimé) ; pour repartir de zéro plus tard,
+  // il suffit de changer cette date.
+  var SINCE = '2026-09-23T16:47:30Z';
+  var C = FOF.CONFIG, games = [], leaders = [], raw = [], tousRaw = [], tousGames = [], version = null;
+  // v1.9.25 - une page par version du jeu, de la plus récente à la plus ancienne (créateur, 24/10/2026)
+  function nomVersion(v) { return v ? String(v).replace(/^beta[- ]*/i, '').trim() : 'inconnue'; }
+  function compareVersions(a, b) {
+    if (a === 'inconnue') return 1; if (b === 'inconnue') return -1;
+    var x = a.split('.').map(Number), y = b.split('.').map(Number);
+    for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (y[i] || 0) - (x[i] || 0); if (d) return d; }
+    return 0;
+  }
+  function choisirVersion() {
+    var vs = {}; tousRaw.forEach(function (g) { vs[nomVersion(g.app_version)] = (vs[nomVersion(g.app_version)] || 0) + 1; });
+    var liste = Object.keys(vs).sort(compareVersions);
+    var h = (location.hash.match(/v=([^&]+)/) || [])[1];
+    if (h) h = decodeURIComponent(h);
+    if (!version || liste.indexOf(version) < 0) version = liste.indexOf(h) >= 0 ? h : liste[0] || null;
+    document.getElementById('vtabs').innerHTML = liste.map(function (v) {
+      return '<button type="button" data-version="' + esc(v) + '"' + (v === version ? ' class="on" aria-current="page"' : '') + '>' + (v === 'inconnue' ? 'Version inconnue' : 'Version ' + esc(v)) + ' <span style="color:#8b8577">(' + vs[v] + ')</span></button>';
+    }).join('');
+    raw = tousRaw.filter(function (g) { return nomVersion(g.app_version) === version; });
+    var ok = {}; raw.forEach(function (g) { ok[g.id] = 1; });
+    games = tousGames.filter(function (g) { return ok[g.id]; });
+    leaders = buildLeaders(raw); render();
+  }
+  var LN = function (k) { return FOF.LEADERS[k] ? FOF.LEADERS[k].name : (k || '-'); };
+  var VT = { mil: 'Militaire', rel: 'Religieuse', dip: 'Diplomatique', survie: 'Dernier debout' };
+  function get(path) { return fetch(C.supabaseUrl + '/rest/v1/' + path, { headers: { apikey: C.supabaseKey } }).then(function (r) { if (!r.ok) throw new Error('Erreur ' + r.status); return r.json(); }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var DUREE_MIN = 300;   // secondes
+  function retenue(g) {
+    if ((+g.duration_sec || 0) < DUREE_MIN) return false;
+    if ((+g.rounds || 0) < 2) return false;   // partie restée au tour 1
+    var ps = g.players || [];
+    return !ps.length || ps.some(function (p) { return !p.bot; });   // au moins un humain
+  }
+  function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : 0; }
+  function load() {
+    document.getElementById('err').textContent = '';
+    var f = '&started_at=gte.' + SINCE;
+    Promise.all([get('game_summary?select=*&limit=2000' + f), get('game_stats?select=id,started_at,app_version,mode,n_players,finished,abandoned,victory_type,rounds,duration_sec,players&order=started_at.desc&limit=2000' + f)]).then(function (r) {
+      // v1.9.18 - conditions d'affichage : au moins 5 minutes et au moins un humain à la table
+      tousRaw = r[1].filter(retenue);
+      var ok = {}; tousRaw.forEach(function (g) { ok[g.id] = g; });
+      tousGames = r[0].filter(function (g) { return ok[g.id]; }).map(function (g) { g.n_bots = (ok[g.id].players || []).filter(function (p) { return p.bot; }).length; return g; });
+      choisirVersion();
+    }).catch(function (e) { document.getElementById('err').textContent = 'Impossible de charger les données : ' + e.message; });
+  }
+  // Le tableau des dirigeants est recalculé ici à partir des parties retenues, et non lu dans la vue
+  // leader_stats, sinon il continuerait d'agréger les parties d'avant la remise à zéro.
+  function buildLeaders(rows) {
+    var by = {};
+    rows.forEach(function (g) {
+      (g.players || []).forEach(function (p) {
+        var l = by[p.leader] || (by[p.leader] = { leader: p.leader, parties: 0, parties_terminees: 0, victoires: 0, fois_tyran: 0, _gold: [], _terr: [] });
+        l.parties++;
+        if (g.finished) l.parties_terminees++;
+        if (p.winner) l.victoires++;
+        if (p.tyran) l.fois_tyran++;
+        if (p.avg_gold != null) l._gold.push(+p.avg_gold);
+        if (p.max_territories != null) l._terr.push(+p.max_territories);
+      });
+    });
+    return Object.keys(by).map(function (k) {
+      var l = by[k];
+      l.taux_victoire_pct = l.parties_terminees ? Math.round(100 * l.victoires / l.parties_terminees) : null;
+      l.or_moyen = l._gold.length ? +avg(l._gold).toFixed(1) : null;
+      l.territoires_max_moyen = l._terr.length ? +avg(l._terr).toFixed(1) : null;
+      delete l._gold; delete l._terr;
+      return l;
+    }).sort(function (a, b) { return (b.taux_victoire_pct || 0) - (a.taux_victoire_pct || 0); });
+  }
+  function render() {
+    var fin = games.filter(function (g) { return g.issue === 'terminée'; });
+    var ab = games.filter(function (g) { return g.issue === 'abandonnée' || g.issue === 'inachevée'; });
+    var k = [['Parties', games.length], ['Terminées', fin.length + (games.length ? ' · ' + Math.round(100 * fin.length / games.length) + ' %' : '')], ['Arrêtées avant la fin', ab.length],
+      ['Durée moyenne (terminées)', fin.length ? Math.round(avg(fin.map(function (g) { return +g.minutes; }))) + ' min' : '-'],
+      ['Tours moyens (terminées)', fin.length ? avg(fin.map(function (g) { return g.rounds; })).toFixed(1) : '-'],
+      ['Or moyen des joueurs', games.length ? avg(games.map(function (g) { return +g.avg_gold || 0; })).toFixed(1) : '-'],
+      ['En ligne / local', games.filter(function (g) { return g.mode === 'online'; }).length + ' / ' + games.filter(function (g) { return g.mode === 'local'; }).length]];
+    document.getElementById('kpis').innerHTML = k.map(function (x) { return '<div class="kpi"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('');
+    var vc = {}; fin.forEach(function (g) { vc[g.victory_type] = (vc[g.victory_type] || 0) + 1; });
+    var mx = Math.max.apply(null, Object.values(vc).concat([1]));
+    document.getElementById('vict').innerHTML = Object.keys(VT).map(function (t) { var n = vc[t] || 0; return '<div><span style="display:inline-block;width:130px">' + VT[t] + '</span><span class="bar" style="width:' + (n / mx * 300) + 'px"></span><b>' + n + '</b>' + (fin.length ? ' <span style="color:#8b8577">(' + Math.round(100 * n / fin.length) + ' %)</span>' : '') + '</div>'; }).join('');
+    document.getElementById('leaders').innerHTML = '<tr><th>Dirigeant</th><th>Parties</th><th>Terminées</th><th>Victoires</th><th>Taux de victoire</th><th>Or moyen</th><th>Territoires max moyens</th><th>Devenu Tyran</th></tr>' +
+      leaders.map(function (l) { return '<tr><td>' + esc(LN(l.leader)) + '</td><td class="n">' + l.parties + '</td><td class="n">' + l.parties_terminees + '</td><td class="n">' + l.victoires + '</td><td class="n">' + (l.taux_victoire_pct == null ? '-' : l.taux_victoire_pct + ' %') + '</td><td class="n">' + (l.or_moyen ?? '-') + '</td><td class="n">' + (l.territoires_max_moyen ?? '-') + '</td><td class="n">' + l.fois_tyran + '</td></tr>'; }).join('');
+    document.getElementById('games').innerHTML = '<tr><th>Début</th><th>Mode</th><th>Joueurs</th><th>Tours</th><th>Durée</th><th>Issue</th><th>Vainqueur</th><th>Victoire</th><th>Or moyen</th><th>Tyrans</th><th>Dirigeants</th></tr>' +
+      games.map(function (g) { return '<tr><td>' + new Date(g.started_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + '</td><td>' + (g.mode === 'online' ? 'en ligne' : 'local') + '</td><td class="n">' + g.n_players + (g.n_bots ? ' <span style="color:#8b8577">(' + g.n_bots + ' bot' + (g.n_bots > 1 ? 's' : '') + ')</span>' : '') + '</td><td class="n">' + g.rounds + '</td><td class="n">' + g.minutes + ' min</td><td><span class="tag ' + g.issue + '">' + g.issue + '</span></td><td>' + esc(g.winner_leader ? LN(g.winner_leader) : '-') + '</td><td>' + (VT[g.victory_type] || '-') + '</td><td class="n">' + (g.avg_gold ?? '-') + '</td><td class="n">' + g.n_tyrans + '</td><td>' + esc((g.leaders || []).map(LN).join(', ')) + '</td></tr>'; }).join('');
+  }
+  function csv(rows) {
+    if (!rows.length) return '';
+    var cols = Object.keys(rows[0]);
+    return '﻿' + cols.join(';') + '\n' + rows.map(function (r) { return cols.map(function (c) { var v = r[c]; if (v && typeof v === 'object') v = JSON.stringify(v); v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); }).join('\n');
+  }
+  function dl(name, text) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); }
+  document.addEventListener('click', function (e) {
+    var vb = e.target.closest('[data-version]');
+    if (vb) { version = vb.dataset.version; try { history.replaceState(null, '', '#v=' + encodeURIComponent(version)); } catch (x) {} return choisirVersion(); }
+    var b = e.target.closest('[data-csv]'); if (!b) return;
+    var t = b.dataset.csv;
+    if (t === 'games') dl('fof-parties-' + version + '.csv', csv(games));
+    if (t === 'leaders') dl('fof-dirigeants-' + version + '.csv', csv(leaders));
+    if (t === 'players') { var out = []; raw.forEach(function (g) { (g.players || []).forEach(function (p) { out.push(Object.assign({ game_id: g.id, started_at: g.started_at, mode: g.mode, n_players: g.n_players, rounds: g.rounds, finished: g.finished, abandoned: g.abandoned, victory_type: g.victory_type }, p)); }); }); dl('fof-joueurs-' + version + '.csv', csv(out)); }
+  });
+  document.getElementById('reload').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
