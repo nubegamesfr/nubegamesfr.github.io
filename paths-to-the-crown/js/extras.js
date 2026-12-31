@@ -18,6 +18,7 @@
     el.innerHTML = '<div class="modal-bg"><div class="modal"><h2>' + FOF.ic('bug', 20) + ' Signaler un bug</h2>'+'<p class="muted">Décrivez ce qui s’est passé et ce que vous attendiez. L’état de la partie est joint automatiquement pour nous aider à reproduire le problème.</p>' +
       '<textarea id="bugText" rows="6" maxlength="3000" placeholder="Ex. : j’ai acheté une unité mais je ne pouvais la déployer nulle part…"></textarea>' +
       '<input id="bugContact" maxlength="120" placeholder="Votre nom ou contact (facultatif)">' +
+      (FOF.currentState && FOF.currentState() && FOF.currentState().graine ? '<p class="muted">Carte numéro ' + FOF.currentState().graine + ', ' + FOF.currentState().n + ' joueurs.</p>' : '') +
       '<p class="err" id="bugErr"></p><div class="actions"><button class="btn" data-bugclose="1">Annuler</button><button class="btn primary" data-bugsend="1">Envoyer</button></div></div></div>';
     el.hidden = false; setTimeout(function () { var t = $('bugText'); if (t) t.focus(); }, 50);
   }
@@ -26,7 +27,7 @@
     var st = FOF.currentState && FOF.currentState(), net = FOF.currentNet && FOF.currentNet();
     var ctx = { version: FOF.CONFIG.version, url: location.href, ua: navigator.userAgent, screen: innerWidth + 'x' + innerHeight,
       mode: net ? 'online' : st ? 'local' : 'accueil', room: net ? net.code : null,
-      phase: st ? st.phase : null, round: st ? st.round : null, turn: st ? st.turnNo : null, cur: st ? st.cur : null };
+      phase: st ? st.phase : null, round: st ? st.round : null, turn: st ? st.turnNo : null, cur: st ? st.cur : null, graine: st && st.graine || FOF.derniereGraine || null, plateau: FOF.p3d ? '3d' : '2d' };
     var row = { message: msg, contact: ($('bugContact').value || '').trim().slice(0, 120) || null, context: ctx, state: st || null };
     btn.disabled = true;
     if (!FOF.sbReq || !FOF.CONFIG.supabaseUrl) { $('bugErr').textContent = 'Envoi impossible (serveur non configuré).'; btn.disabled = false; return; }
@@ -52,10 +53,12 @@
     }).catch(function () {});
   }
   function hex(id) { var c = (FOF.PLAYER_COLORS || []).filter(function (x) { return x.id === id; })[0]; return c ? c.hex : '#ccc'; }
+  // REFONTE : le blason du joueur à côté de son nom, pour ne pas dépendre de la couleur seule
+  function ecu(id) { var st = FOF.currentState && FOF.currentState(), q = st && st.players.filter(function (p) { return p.color === id; })[0]; return q && FOF.Table ? FOF.Table.blason({ color: function () { return hex(id); } }, q.id, 18) : ''; }
   function renderChat() {
     var b = $('chatBtn'); if (b) b.innerHTML = FOF.ic('chat', 17) + (chat.unread ? '<span class="badge">' + chat.unread + '</span>' : '');
     var list = $('chatList'); if (!list) return;
-    list.innerHTML = chat.msgs.map(function (m) { return '<div class="cmsg"><b style="color:' + hex(m.color) + '">' + esc(m.name) + '</b> ' + esc(m.msg) + '</div>'; }).join('') || '<div class="muted">Aucun message. Dites bonjour !</div>';
+    list.innerHTML = chat.msgs.map(function (m) { return '<div class="cmsg" style="--pc:' + hex(m.color) + '"><b>' + ecu(m.color) + esc(m.name) + '</b> ' + esc(m.msg) + '</div>'; }).join('') || '<div class="muted">Aucun message. Dites bonjour !</div>';
     list.scrollTop = list.scrollHeight;
   }
   function sendChat() {

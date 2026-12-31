@@ -60,6 +60,7 @@
     // aménagements / autres
     tent: '<path d="M12 3 22 20.4H2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 8.6 16.6 20.4H7.4Z"/>',
     gear: '<path d="M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Zm9.2 5.2-2.1-.4a7.4 7.4 0 0 0-.7-1.7l1.2-1.8-2.3-2.3-1.8 1.2c-.5-.3-1.1-.6-1.7-.7l-.4-2.1h-3.2l-.4 2.1c-.6.1-1.2.4-1.7.7L6.3 7.4 4 9.7l1.2 1.8c-.3.5-.6 1.1-.7 1.7l-2.1.4v3.2l2.1.4c.1.6.4 1.2.7 1.7L4 20.7l2.3 2.3 1.8-1.2c.5.3 1.1.6 1.7.7l.4 2.1h3.2l.4-2.1c.6-.1 1.2-.4 1.7-.7l1.8 1.2 2.3-2.3-1.2-1.8c.3-.5.6-1.1.7-1.7l2.1-.4Z" transform="translate(0 -2.4) scale(1)"/>',
+    lock: '<path d="M4.6 10.6h14.8v10.6H4.6Z"/><path d="M7.8 10.6V7.4a4.2 4.2 0 0 1 8.4 0v3.2" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     eye: '<path d="M12 4.6c5.2 0 9.2 3.4 10.6 7.4-1.4 4-5.4 7.4-10.6 7.4S2.8 16 1.4 12C2.8 8 6.8 4.6 12 4.6Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.4"/>',
     check: '<path d="m4.6 12.6 4.8 4.8 10-11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
     // v1.9.28 : menu de l'en-tête sur téléphone
@@ -70,9 +71,20 @@
     restart: '<path d="M12 4.4a7.6 7.6 0 1 0 7.3 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M12 1.4v6.2l5-3.1Z"/>',
     arrow: '<path d="M3.6 12h15.2M13 6.2 19.4 12 13 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
   };
-  FOF.ic = function (name, size, cls) {
-    var d = P[name]; if (!d) return '';
-    var s = size || 18;
+  // Icônes au pinceau (icones-peintes.js). Chaque dessin n'est écrit qu'une fois dans la page, puis réutilisé.
+  // Sous 34 px : version simplifiée ; au-dessus : grande version aux bords effilochés.
+  var Q = FOF.PEINTES, planche = null, faits = {};
+  function symbole(d, g) {
+    var id = 'ip-' + d + (g ? '-g' : ''); if (faits[id]) return id;
+    if (!planche) { planche = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); planche.setAttribute('aria-hidden', 'true'); planche.setAttribute('class', 'ic-planche'); (document.body || document.documentElement).appendChild(planche); }
+    var t = Q.dessins[d][g ? 1 : 0], y = document.createElementNS('http://www.w3.org/2000/svg', 'symbol'); y.id = id; y.setAttribute('viewBox', '0 0 100 100');
+    t.forEach(function (l, k) { l.forEach(function (c) { var e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', c); e.setAttribute('fill-rule', 'evenodd'); if (k) e.setAttribute('class', 'ic-accent'); y.appendChild(e); }); });
+    planche.appendChild(y); return faits[id] = id;
+  }
+  FOF.ic = function (name, size, cls, titre) {
+    var s = size || 18, d = Q && Q.noms[name];
+    if (d) return '<svg class="ic peinte' + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" width="' + s + '" height="' + s + '"' + (titre ? ' role="img" aria-label="' + titre + '"' : ' aria-hidden="true"') + ' focusable="false" fill="currentColor"><use href="#' + symbole(d, s >= 34 && Q.dessins[d].length > 1) + '"/></svg>';
+    d = P[name]; if (!d) return '';
     return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false" fill="currentColor">' + d + '</svg>';
   };
   FOF.hasIcon = function (n) { return !!P[n]; };

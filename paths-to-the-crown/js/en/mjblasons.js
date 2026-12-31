@@ -48,7 +48,7 @@
           '<button type="button" class="mj-mode' + (croix ? ' on' : '') + '" aria-pressed="' + croix + '" title="Cross mode: a click marks an empty square">' + FOF.ic('close', 13) + ' <span>Cross</span></button>' +
           '<button type="button" class="mj-neuf" title="Clear the grid">' + FOF.ic('restart', 13) + '</button></div>';
         // v1.9.28 : une seule grille CSS pour les indices et les cases, pour que chaque chiffre tombe en face de sa ligne
-        h += '<div class="bl-jeu' + (fini ? ' fini' : '') + '" style="--n:' + n + '"><div class="bl-coin">' + (fini ? '<img src="assets/icons/' + P.src + '.png" alt="">' : '') + '</div>';
+        h += '<div class="bl-jeu' + (fini ? ' fini' : '') + '" style="--n:' + n + '"><div class="bl-coin">' + (fini ? (FOF.ic(P.src.replace(/-or$/, ''), 34) || '') : '') + '</div>';
         colonnes.forEach(function (cl, c) { h += '<div class="bl-ci' + (colonneOk(c) ? ' ok' : '') + (c % 2 ? ' imp' : '') + (c % 5 === 4 && c < n - 1 ? ' bd' : '') + '" data-blc="' + c + '">' + cl.map(function (x) { return '<span' + (x ? '' : ' class="z"') + '>' + x + '</span>'; }).join('') + '</div>'; });
         for (var r = 0; r < n; r++) {
           h += '<div class="bl-li' + (ligneOk(r) ? ' ok' : '') + (r % 2 ? ' imp' : '') + (r % 5 === 4 && r < n - 1 ? ' bb' : '') + '" data-bll="' + r + '">' + lignes[r].map(function (x) { return '<span' + (x ? '' : ' class="z"') + '>' + x + '</span>'; }).join('') + '</div>';

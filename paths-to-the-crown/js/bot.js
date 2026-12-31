@@ -37,7 +37,7 @@
   function others(st, p) { return st.players.filter(function (q) { return q.id !== p.id && q.alive; }); }
   function pow(key, biome) { return FOF.isElite(key) ? FOF.ELITES[key].pow[bi(biome)] : 0; }
   function elites(st, p) { return FOF.army(st, p.id).filter(function (u) { return FOF.isElite(u.key); }); }
-  function netIncome(st, p) { var i = FOF.income(st, p); return i.total - i.upkeep; }
+  function netIncome(st, p) { var i = FOF.income(st, p); return FOF.netDe(i); }
   function cnt(st, p, k) { return FOF.countBld(st, p.id, k); }
 
   /* ---------- lecture de la partie ---------- */
@@ -213,7 +213,7 @@
     st.zone.forEach(function (k, i) {
       if (!k || FOF.canBuy(st, k)) return;
       var d = FOF.unitDef(k);
-      if (inc.total - inc.upkeep - d.upkeep < (plan(st, p) === 'mil' ? 0 : 1)) return;   // ne jamais plomber l'économie
+      if (FOF.netDe(inc) - d.upkeep < (plan(st, p) === 'mil' ? 0 : 1)) return;   // ne jamais plomber l'économie
       var v = cardValue(st, p, k) - Math.max(0, d.upkeep - p.gold + 3) * 0.3;
       if (v > bv) { bv = v; best = i; }
     });
@@ -235,6 +235,37 @@
     var tidx = spots.indexOf(p.capital) >= 0 ? p.capital : spots[0];
     var a = { type: 'buy', slot: best, tid: tidx };
     return ok(st, a) ? a : null;
+  }
+
+  /* Réservation : l'ordinateur garde au plus une carte de côté, une carte forte qu'il pourra payer bientôt.
+     FOF.botReserve = false : il joue exactement comme avant la règle (sert aux parties comparées). */
+  FOF.botReserve = true;
+  function manque(st, p, d) {   // ce qui manque pour remplir la condition
+    return d.req[0] === 'D' ? (p.tyran ? 99 : d.req[1] - p.dip) : d.req[1] - cnt(st, p, d.req[0]);
+  }
+  function reserveAct(st, p, suite) {
+    if (!FOF.botReserve || (suite && suite.type === 'buy')) return suite;
+    var mienne = FOF.reservesDe(st, p.id)[0], net = netIncome(st, p);
+    if (mienne) {
+      var d = FOF.unitDef(mienne.key), v = cardValue(st, p, mienne.key);
+      if (mienne.t < st.turnNo && !p.flags.bought && !FOF.canRecruitReserve(st, mienne.uid) && v > 1.6 && net + 1 - d.upkeep >= 0) {
+        var s = FOF.deploySpots(st, mienne.key), a = { type: 'recruitReserve', uid: mienne.uid, tid: s.indexOf(p.capital) >= 0 ? p.capital : s[0] };
+        if (ok(st, a)) return a;
+      }
+      var dr = { type: 'dropReserve', uid: mienne.uid };
+      if ((v < 1.2 || st.turnNo - mienne.t > 4 * st.n) && !p.flags.released && ok(st, dr)) return dr;
+      return suite;
+    }
+    var best = -1, bv = 3.2;
+    st.zone.forEach(function (k, i) {
+      if (!k || FOF.canReserve(st, i)) return;
+      var d = FOF.unitDef(k), m = manque(st, p, d);
+      if (m > (d.req[0] === 'D' ? 2 : 1) || p.gold < 3 || net - d.upkeep < 1) return;
+      var v = cardValue(st, p, k) - Math.max(0, m) * 0.5;
+      if (v > bv) { bv = v; best = i; }
+    });
+    var r = { type: 'reserveZone', slot: best };
+    return best >= 0 && ok(st, r) ? r : suite;
   }
 
   /* ---------- militaire ---------- */
@@ -573,7 +604,7 @@
     if (st.pending.length) return resolveFor(st);
     var p = FOF.cur(st), a = null;
     if (st.phase === 'collect') a = collectAct(st, p);
-    else if (st.phase === 'recruit') a = recruitAct(st, p);
+    else if (st.phase === 'recruit') a = reserveAct(st, p, recruitAct(st, p));
     else if (st.phase === 'military') a = militaryAct(st, p);
     else if (st.phase === 'build') a = buildAct(st, p);
     if (a && !ok(st, a)) a = null;

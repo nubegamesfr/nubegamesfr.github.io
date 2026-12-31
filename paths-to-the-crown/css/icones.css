@@ -1,0 +1,18 @@
+/* Icônes au pinceau : une couleur principale (celle du texte) et une touche d'accent. */
+.ic-planche{position:absolute;width:0;height:0;overflow:hidden}
+.ic-accent{fill:var(--accent,#e02234)}
+svg.ic.peinte{filter:none!important;overflow:visible}
+/* sur un fond rouge, l'accent passe en nuit */
+:is(.btn,.peint,.b):is(.primary,.gold,.attack-go,.danger,.peint){--accent:#17102b}
+.biomes svg.ic{width:26px;height:26px}.cond svg.ic{width:24px;height:24px}
+.force svg.ic{width:22px;height:22px}.plus .force svg.ic,.grande .force svg.ic{width:28px;height:28px}
+.icn.peinte{width:auto}.art.none svg.ic{width:46%;height:auto;opacity:.8}.portrait.none svg.ic{width:62%;height:auto}
+#hoverTip small svg.ic{width:18px;height:18px;vertical-align:-3px}
+.fanion .t-ico.peinte{width:15px;height:15px}
+.bbtn svg.ic{grid-row:1/3}
+/* pièce d'or : même dessin que l'icône, anneau et couronne en deux masques */
+html :is(.coin,.dcoin,.t-or i){position:relative;background:none!important;border:0;box-shadow:none!important;flex:none}
+html :is(.coin,.dcoin,.t-or i):before,html :is(.coin,.dcoin,.t-or i):after{content:'';position:absolute;inset:0;margin:auto;background:currentColor;-webkit-mask:url(../assets/icons/piece-anneau.svg) center/contain no-repeat;mask:url(../assets/icons/piece-anneau.svg) center/contain no-repeat}
+html :is(.coin,.dcoin,.t-or i):after{background:var(--accent,#e02234);-webkit-mask-image:url(../assets/icons/piece-couronne.svg);mask-image:url(../assets/icons/piece-couronne.svg)}
+.t-or i,.coin{min-width:20px;min-height:20px}
+html.table :is(#modal,#bugModal) .vs .ic{color:var(--parchemin,#ffe9d2)}

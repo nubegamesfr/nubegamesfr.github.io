@@ -8,7 +8,7 @@
   FOF.heroArt = function (key) { return HERO_ART.indexOf(key) >= 0 ? 'assets/heroes/' + key + '.jpg' : null; };
   FOF.heroImg = function (key, cls) {
     var a = FOF.heroArt(key);
-    return a ? '<img class="' + (cls || 'portrait') + '" src="' + a + '" alt="">' : '<div class="' + (cls || 'portrait') + ' none"><img src="assets/icons/crown.png" alt=""></div>';
+    return a ? '<img class="' + (cls || 'portrait') + '" src="' + a + '" alt="">' : '<div class="' + (cls || 'portrait') + ' none">' + FOF.ic('crown', 48) + '</div>';
   };
   // v1.9.24 - couleur de l'étoile selon la valeur, du bleu (0) au rouge (6) en passant par les
   // violets, une teinte distincte par valeur (créateur, 08/10/2026). Avant : rouge = meilleur
@@ -20,13 +20,13 @@
     var d = FOF.unitDef(key), elite = FOF.isElite(key), art = FOF.unitArt(key);
     var h = '<div class="ucard parch ' + (elite ? 'elite' : '') + '">';
     h += '<div class="uh"><div class="ribbon">' + esc(d.name) + '</div><span class="arrow" title="Déplacement">' + d.move + '</span></div>';
-    h += art ? '<img class="art" src="' + art + '" alt="" loading="lazy">' : '<div class="art none"><img src="assets/icons/crown.png" alt=""></div>';
+    h += art ? '<img class="art" src="' + art + '" alt="" loading="lazy">' : '<div class="art none">' + FOF.ic('crown', 48) + '</div>';
     if (elite) {
       h += '<div class="biomes">' + FOF.BIOMES.map(function (b, i) {
-        return '<div title="' + FOF.BIOME_NAMES[b] + '"><img src="assets/icons/biome-' + b + '.png" alt="' + FOF.BIOME_NAMES[b] + '"><span class="star ' + FOF.starClass(d.pow[i], d.pow) + '">' + d.pow[i] + '</span></div>';
+        return '<div title="' + FOF.BIOME_NAMES[b] + '">' + FOF.ic('biome-' + b, 24, '', FOF.BIOME_NAMES[b]) + '<span class="star ' + FOF.starClass(d.pow[i], d.pow) + '">' + d.pow[i] + '</span></div>';
       }).join('') + '</div>';
     } else h += '<div class="txt">' + esc(d.text) + '</div>';
-    var cond = d.req[0] === 'D' ? '<span class="cond">' + d.req[1] + ' <small>diplo.</small></span>' : '<span class="cond">' + d.req[1] + ' <img src="assets/icons/bld-' + d.req[0] + '.png" alt="' + FOF.BUILDINGS[d.req[0]].name + '"></span>';
+    var cond = d.req[0] === 'D' ? '<span class="cond">' + d.req[1] + ' <small>diplo.</small></span>' : '<span class="cond">' + d.req[1] + ' ' + FOF.ic('bld-' + d.req[0], 24, '', FOF.BUILDINGS[d.req[0]].name) + '</span>';
     h += '<div class="ft"><div><small>Solde</small><span class="coins">' + new Array(d.upkeep + 1).join('<i></i>') + '</span></div><div style="text-align:right"><small>Condition</small>' + cond + '</div></div>';
     if (opts.actions) h += opts.actions;
     return h + '</div>';

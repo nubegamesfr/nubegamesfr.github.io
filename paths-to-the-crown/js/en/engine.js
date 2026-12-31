@@ -12,9 +12,10 @@
     // v1.9.10 - carte préparée à l'avance (FOF.prepareMap) pendant l'écran « Génération de la carte
     // en cours ». On la copie : si l'écriture en ligne est rejouée, la carte d'origine reste intacte.
     var pg = cfg.pregen;
-    if (pg && pg.n === st.n) { st.seed = pg.seed; st.map = JSON.parse(JSON.stringify(pg.map)); }
+    if (pg && pg.n === st.n) { st.seed = pg.seed; if (pg.graine !== undefined) st.graine = pg.graine;   /* REFONTE : numéro de la carte, pour la refaire à l'identique */ st.map = JSON.parse(JSON.stringify(pg.map)); }
     else if (pg && pg.carte) st.map = FOF.historicMap(pg.carte, st.n);   // v1.9.17 : le nombre de joueurs a changé
     else st.map = FOF.generateMap(st, st.n);
+    if ((cfg.regles || FOF.REGLES) >= 2) st.regles = 2;
     st.players = cfg.players.map(function (p, i) {
       return { id: i, name: p.name, color: p.color, leader: p.leader, bot: !!p.bot, mod: FOF.LEADERS[p.leader].mod, gold: 3, dip: 2, tyran: false, tyranStamp: null,
         alive: true, capital: null, lpos: null, lArr: 0, lMoved: false, lConq: false, lFought: false, pact: null,
@@ -61,13 +62,13 @@
   // la suite de la partie (placement, deck) se tire exactement comme avec FOF.generateMap.
   // v1.9.17 - carte : absente ou 'proc' = carte générée ; sinon clé d'une carte historique (FOF.CARTES).
   FOF.prepareMap = function (n, fin, echec, carte) {
-    var s = { seed: Date.now() & 0x7fffffff };
+    var s = { seed: Date.now() & 0x7fffffff }, g = FOF.derniereGraine = s.seed;
     if (carte && carte !== 'proc') {
       var m; try { m = FOF.historicMap(carte, n); } catch (e) { if (echec) echec(e); return; }
-      setTimeout(function () { fin({ n: n, seed: s.seed, map: m, carte: carte }); }, 0);
+      setTimeout(function () { fin({ n: n, seed: s.seed, graine: g, map: m, carte: carte }); }, 0);
       return;
     }
-    FOF.generateMapAsync(s, n, function (map) { fin({ n: n, seed: s.seed, map: map }); }, echec);
+    FOF.generateMapAsync(s, n, function (map) { fin({ n: n, seed: s.seed, graine: g, map: map }); }, echec);
   };
   function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
   function draw(st) {
@@ -80,13 +81,66 @@
   /* ---------- lecture ---------- */
   var T = function (st, id) { return st.map.terr[id]; };
   FOF.cur = function (st) { return st.players[st.cur]; };
+  /* RÉSERVATION (31/12/2026) - à la place de son achat du tour, un joueur paie 1 or pour sortir
+     une carte du marché, même sans remplir ses conditions. Elle occupe un de ses 4 emplacements sans être déployée,
+     coûte 1 or à chaque collecte (après les soldes) et part à la défausse s'il ne peut pas payer. Aux recrutements
+     suivants, il peut la recruter à la place d'un achat au marché, au prix et aux conditions du marché.
+     st.reserves = { pid: [{ uid, key, t }] }. Le champ n'existe que s'il sert : une partie sans réservation a
+     exactement le même état que dans l'ancien jeu. Remplace le blocage au marché (décision du 31/12/2026). */
+  FOF.COUT_RESERVE = 1;
+  /* Version des règles : 2 = avec réservation. Elle est écrite dans la partie à sa création (st.regles) et chaque
+     navigateur s'y tient. En ligne, la partie n'est créée en 2 que si tous les humains assis ont ce jeu-ci ; sinon,
+     ou si elle a commencé avant, elle se joue sans réservation pour tout le monde. */
+  FOF.REGLES = 2;
+  FOF.avecReserve = function (st) { return st.regles >= 2; };
+  FOF.reservesDe = function (st, pid) { return (st.reserves && st.reserves[pid]) || []; };
+  function reserveDe(st, pid, uid) { return FOF.reservesDe(st, pid).filter(function (r) { return r.uid === uid; })[0] || null; }
+  function sortirReserve(st, pid, r) {
+    var l = st.reserves[pid]; l.splice(l.indexOf(r), 1);
+    if (!l.length) delete st.reserves[pid];
+    if (!Object.keys(st.reserves).length) delete st.reserves;
+  }
+  function defausserReserve(st, pid, r) { sortirReserve(st, pid, r); st.discard.push(r.key); }
+  // les emplacements sont communs : 4 cartes, dont 3 élites et 3 spéciales au plus. sauf = carte réservée qu'on recrute
+  function placePour(st, p, key, sauf) {
+    var army = FOF.army(st, p.id), res = FOF.reservesDe(st, p.id).filter(function (r) { return r.uid !== sauf; }), l = army.concat(res);
+    if (l.length >= 4) return res.length ? 'Your 4 slots are full, reserved cards included.' : 'Army full (4 units).';
+    var el = l.filter(function (u) { return FOF.isElite(u.key); }).length;
+    if (FOF.isElite(key) && el >= 3) return 'Already 3 elite units.';
+    if (!FOF.isElite(key) && l.length - el >= 3) return 'Already 3 special units.';
+    return null;
+  }
+  // 1 achat par tour (3 avec le pouvoir de Yusuf) ; réserver ou recruter une carte réservée en utilise un
+  function achatPris(p) {
+    var achats = p.flags.buys || (p.flags.bought ? 1 : 0), maxAchats = p.flags.yusuf ? 3 : 1;
+    if (achats < maxAchats) return null;
+    if (maxAchats > 1) return 'You’ve already made your ' + maxAchats + ' purchases this turn.';
+    return p.flags.reserved ? 'You’ve already reserved a card this turn: it’s either reserve or buy.' : 'You’ve already bought a unit this turn.';
+  }
+  FOF.canReserve = function (st, slot) {
+    var p = FOF.cur(st), key = st.zone[slot];
+    if (!FOF.avecReserve(st)) return 'This game is played without card reservation.';
+    if (st.phase !== 'recruit') return 'Not in the Recruit phase.';
+    if (!key) return 'This Market slot is empty.';
+    var pris = achatPris(p); if (pris) return pris;
+    if (p.gold < FOF.COUT_RESERVE) return 'You need 1 gold to reserve a card.';
+    return placePour(st, p, key);
+  };
+  FOF.canRecruitReserve = function (st, uid) {
+    var r = reserveDe(st, FOF.cur(st).id, uid);
+    if (!r) return 'Reserved card not found.';
+    if (st.phase === 'recruit' && r.t >= st.turnNo) return 'Reserved this turn: you can recruit it on your next turn.';
+    return FOF.canBuy(st, r.key, r.uid);
+  };
+  // ce que le joueur gagne ou perd à chaque tour, réservations comprises
+  FOF.netDe = function (inc) { return inc.total - inc.upkeep - (inc.reserve || 0); };
   FOF.unitsAt = function (st, loc, pid) { return st.units.filter(function (u) { return u.pos === loc && (pid === undefined || u.owner === pid); }); };
   FOF.MAX_AGE = 48 * 3600 * 1000;   // une partie laissée de côté plus de 48 h est abandonnée
   FOF.expired = function (st) { return !!st && !st.winner && Date.now() - (st.tLast || st.t0 || Date.now()) > FOF.MAX_AGE; };
   FOF.terrOf = function (st, pid) { return st.map.terr.filter(function (t) { return t.ctrl === pid; }); };
   FOF.countBld = function (st, pid, type) { var n = 0; st.map.terr.forEach(function (t) { t.blds.forEach(function (b) { if (b.o === pid && b.t === type) n++; }); }); return n; };
   FOF.army = function (st, pid) { return st.units.filter(function (u) { return u.owner === pid; }); };
-  FOF.locName = function (st, loc) { var z = loc[0] === 's' && st.map.seas[+loc.slice(1)]; if (z && z.name) return z.name; return loc[0] === 't' ? T(st, +loc.slice(1)).name : ['North Sea','Sea of Mists','Silver Sea','Sea of Storms','Purple Sea','Jade Sea','Amber Sea','Sea of Sighs'][+loc.slice(1) % 8]; };
+  FOF.locName = function (st, loc) { var z = loc[0] === 's' && st.map.seas[+loc.slice(1)]; if (z && z.name) return z.name; return loc[0] === 't' ? T(st, +loc.slice(1)).name : ['North Sea','Sea of Mists','Silver Sea','Sea of Storms','Purple Sea','Jade Sea','Amber Sea','Sea of Sighs','Sea of Sirens','Sunset Sea','Sea of Ravens','Sea of Ashes','Sea of Kings','Outer Sea','Sea of Reefs','Iron Sea','Monks’ Sea','Sunrise Sea','Sea of Alders','Frost Sea'][+loc.slice(1) % 20]; };
   FOF.pName = function (st, pid) { return st.players[pid].name; };
 
   FOF.bldCost = function (st, p, type) {
@@ -148,6 +202,7 @@
     inc.temples = FOF.army(st, p.id).filter(function (u) { return u.key === 'prelat'; }).length * 2 * FOF.countBld(st, p.id, 'T');
     inc.total = inc.terr + inc.cities + inc.ports + inc.trade + inc.temples;
     inc.upkeep = FOF.army(st, p.id).reduce(function (a, u) { return a + FOF.unitDef(u.key).upkeep; }, 0);
+    var nRes = FOF.reservesDe(st, p.id).length; if (nRes) inc.reserve = nRes * FOF.COUT_RESERVE;
     return inc;
   };
   FOF.unitMove = function (st, u) {
@@ -334,6 +389,15 @@
     p.gold += net; if (net > 0) p.tally.gold += net;
     st.collect = { inc: inc, net: net, deficit: p.gold < 0 ? -p.gold : 0, taken: 0 };
     log(st, p.name + ' collects taxes: ' + inc.total + ' gold raised, ' + inc.upkeep + ' for the troops’ upkeep, ' + (net >= 0 ? '+' : '-') + Math.abs(net) + ' to the treasury (' + p.gold + ').', p.id, net >= 0 ? 'gold' : 'deficit');
+    if (inc.reserve) {   // les réservations passent après les soldes : la plus ancienne d'abord
+      var payees = 0;
+      FOF.reservesDe(st, p.id).slice().forEach(function (r) {
+        if (p.gold >= FOF.COUT_RESERVE) { p.gold -= FOF.COUT_RESERVE; payees += FOF.COUT_RESERVE; return; }
+        log(st, 'Out of gold, ' + p.name + ' loses the reserved card “' + FOF.unitDef(r.key).name + '”.', p.id, 'bad'); defausserReserve(st, p.id, r);
+      });
+      inc.reserve = payees; st.collect.net -= payees;
+      if (payees) log(st, p.name + ' pays ' + payees + ' gold to keep reserved cards.', p.id, 'card');
+    }
     if (p.gold < 0) {
       var reserve = FOF.army(st, p.id).reduce(function (a, u) { return a + u.gold; }, 0);
       if (reserve <= -p.gold) {
@@ -460,6 +524,7 @@
       t.blds = t.blds.filter(function (b) { return b.o !== p.id; });
     });
     FOF.army(st, p.id).slice().forEach(function (u) { discardUnit(st, u); });
+    FOF.reservesDe(st, p.id).slice().forEach(function (r) { defausserReserve(st, p.id, r); });
     p.lpos = null;
     st.pending = st.pending.filter(function (x) { return x.pid !== p.id; });
     log(st, 'The house of ' + p.name + ' falls.', p.id, 'elim');
@@ -713,16 +778,12 @@
   }
 
   /* ---------- validations de recrutement ---------- */
-  FOF.canBuy = function (st, key) {
-    var p = FOF.cur(st), def = FOF.unitDef(key), army = FOF.army(st, p.id);
+  FOF.canBuy = function (st, key, sauf) {   // sauf : carte réservée qu'on recrute, elle ne compte pas deux fois
+    var p = FOF.cur(st), def = FOF.unitDef(key);
     if (st.phase !== 'recruit') return 'Not in the Recruit phase.';
     // v1.9.24 : 3 achats le tour où Yusuf active son pouvoir, 1 sinon
-    var achats = p.flags.buys || (p.flags.bought ? 1 : 0), maxAchats = p.flags.yusuf ? 3 : 1;
-    if (achats >= maxAchats) return maxAchats > 1 ? 'You’ve already made your ' + maxAchats + ' purchases this turn.' : 'You’ve already bought a unit this turn.';
-    if (army.length >= 4) return 'Army full (4 units).';
-    var el = army.filter(function (u) { return FOF.isElite(u.key); }).length;
-    if (FOF.isElite(key) && el >= 3) return 'Already 3 elite units.';
-    if (!FOF.isElite(key) && army.length - el >= 3) return 'Already 3 special units.';
+    var pris = achatPris(p); if (pris) return pris;
+    var plein = placePour(st, p, key, sauf); if (plein) return plein;
     if (p.gold < def.upkeep) return 'Not enough gold (' + def.upkeep + ' needed).';
     if (def.req[0] === 'D') {
       if (p.tyran) return 'A Tyrant can’t recruit this unit.';
@@ -767,6 +828,16 @@
     if (p.gold < FOF.bldCost(st, p, type)) return 'Not enough gold.';
     return null;
   };
+
+  // achat au marché ou recrutement d'une carte réservée : même prix, même déploiement
+  function enroler(st, p, key, tid) {
+    var def = FOF.unitDef(key);
+    p.gold -= def.upkeep;
+    var nu = { uid: st.uid++, key: key, owner: p.id, pos: 't' + tid, gold: def.upkeep, arr: st.turnNo, moved: 0, fought: false, pacif: false };
+    nu.movesLeft = FOF.unitMove(st, nu);
+    st.units.push(nu); p.flags.bought = true; p.flags.buys = (p.flags.buys || 0) + 1; p.tally.recruit++;
+    log(st, p.name + ' enlists ' + def.name + ' at ' + T(st, tid).name + '.', p.id, 'recruit');
+  }
 
   /* ---------- point d'entrée unique ---------- */
   FOF.act = function (st, a) {
@@ -859,12 +930,31 @@
         var key = st.zone[a.slot], err = FOF.canBuy(st, key);
         if (err) throw new Error(err);
         if (FOF.deploySpots(st, key).indexOf(a.tid) < 0) throw new Error('Can’t deploy here.');
-        var def = FOF.unitDef(key);
-        p.gold -= def.upkeep;
-        var nu = { uid: st.uid++, key: key, owner: p.id, pos: 't' + a.tid, gold: def.upkeep, arr: st.turnNo, moved: 0, fought: false, pacif: false };
-        nu.movesLeft = FOF.unitMove(st, nu);
-        st.units.push(nu); st.zone[a.slot] = draw(st); p.flags.bought = true; p.flags.buys = (p.flags.buys || 0) + 1; p.tally.recruit++;
-        log(st, p.name + ' enlists ' + def.name + ' at ' + T(st, a.tid).name + '.', p.id, 'recruit'); break;
+        enroler(st, p, key, a.tid); st.zone[a.slot] = draw(st); break;
+      }
+      case 'reserveZone': {
+        var errR = FOF.canReserve(st, a.slot);
+        if (errR) throw new Error(errR);
+        var kr = st.zone[a.slot];
+        p.gold -= FOF.COUT_RESERVE; p.flags.reserved = true; p.flags.bought = true; p.flags.buys = (p.flags.buys || 0) + 1;
+        st.reserves = st.reserves || {}; (st.reserves[p.id] = st.reserves[p.id] || []).push({ uid: st.uid++, key: kr, t: st.turnNo });
+        st.zone[a.slot] = draw(st);
+        log(st, p.name + ' reserves “' + FOF.unitDef(kr).name + '”.', p.id, 'card'); break;
+      }
+      case 'recruitReserve': {
+        var errQ = FOF.canRecruitReserve(st, a.uid);
+        if (errQ) throw new Error(errQ);
+        var rr = reserveDe(st, p.id, a.uid);
+        if (FOF.deploySpots(st, rr.key).indexOf(a.tid) < 0) throw new Error('Can’t deploy here.');
+        sortirReserve(st, p.id, rr); enroler(st, p, rr.key, a.tid); break;
+      }
+      // même limite que licencier : une seule carte rendue par tour, déployée ou réservée
+      case 'dropReserve': {
+        var rd = reserveDe(st, p.id, a.uid);
+        if (!rd || st.phase !== 'recruit') throw new Error('A reserved card can only be discarded in the Recruit phase.');
+        if (p.flags.released) throw new Error('Only one card can be dismissed or returned per turn.');
+        log(st, p.name + ' discards the reserved card “' + FOF.unitDef(rd.key).name + '”.', p.id, 'card');
+        defausserReserve(st, p.id, rd); p.flags.released = true; break;
       }
       case 'release': {
         var ur = st.units.filter(function (x) { return x.uid === a.uid && x.owner === p.id; })[0];

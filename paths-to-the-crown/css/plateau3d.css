@@ -1,0 +1,18 @@
+/* REFONTE - plateau 3D */
+html.p3d #game #board { overflow: hidden; background: #6f747c; }
+html.p3d #boardWrap { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; margin: 0; box-shadow: none !important; }
+html.p3d #boardWrap::before, html.p3d #boardWrap::after { display: none !important; }
+html.p3d #boardWrap > canvas:not(#cv3d), html.p3d #tokens { display: none; }
+#cv3d { touch-action: none; cursor: grab; display: block; }
+#cv3d.glisse { cursor: grabbing !important; }
+.market .slot { position: relative; }
+.market .ucard .acts { flex-wrap: wrap; }
+.market .ucard .acts .btn.buy { flex: 1 0 100%; }
+.market .ucard .acts .btn:not(.buy) { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 12.5px; white-space: nowrap; }
+@media (min-width: 901px) {
+  html.p3d #game #board > .market { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
+  html.p3d #game .legend { position: absolute; left: 10px; bottom: calc(10px + var(--mh, 0px)); margin: 0; float: none; }
+  html.p3d #game .board-tools { position: absolute; right: 10px; top: 10px; bottom: auto; margin: 0; float: none; }
+  html.p3d #game .banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; }
+}
+@media (min-width: 1151px) { html.p3d #game .market.compact { padding-left: 212px; } html.p3d #game .market.compact h3 { min-width: 0; margin: 0; } }
