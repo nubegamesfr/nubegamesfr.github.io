@@ -1,0 +1,23 @@
+name: deplier
+on:
+  push:
+    branches: [nouveau-jeu]
+    paths: ['nubegames-jeu-1930.zip']
+permissions:
+  contents: write
+jobs:
+  deplier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "a988ef2c48720e2fa5ea09f550be528a70dd0f3b1dcd0ccd44c8df0de8cd9546  nubegames-jeu-1930.zip" | sha256sum -c -
+          git fetch origin main
+          git push origin FETCH_HEAD:refs/heads/avant-jeu-3d-31-12
+          mv nubegames-jeu-1930.zip /tmp/s.zip
+          unzip -qo /tmp/s.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Paths to the Crown 1.9.30"
+          git push
