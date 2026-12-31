@@ -1,0 +1,21 @@
+name: deplier
+on:
+  push:
+    branches: [regles-et-salon]
+    paths: ['nubegames-salon.zip']
+permissions:
+  contents: write
+jobs:
+  deplier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "f9a43d23cd2c86e7a00da707233cdc9b781e7a0ef3ef5c45a56b6a4e8e399b3f  nubegames-salon.zip" | sha256sum -c -
+          mv nubegames-salon.zip /tmp/s.zip
+          unzip -qo /tmp/s.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Page Regles et salon du jeu"
+          git push
