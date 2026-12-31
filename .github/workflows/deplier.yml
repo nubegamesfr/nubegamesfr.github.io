@@ -1,0 +1,23 @@
+name: Deplier le jeu
+on:
+  push:
+    branches: [jeu-1932]
+    paths: [paths-to-the-crown_1.9.32_reduit.zip]
+permissions:
+  contents: write
+jobs:
+  deplier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "ea167c3467480e722f1b3aa5629fd73b12cd04e0eed62be9f453166b863b4068  paths-to-the-crown_1.9.32_reduit.zip" | sha256sum -c
+          git fetch origin main
+          git push origin FETCH_HEAD:refs/heads/avant-1932-31-12
+          mv paths-to-the-crown_1.9.32_reduit.zip /tmp/
+          unzip -qo /tmp/paths-to-the-crown_1.9.32_reduit.zip -x LISEZ-MOI.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Paths to the Crown 1.9.32"
+          git push
