@@ -58,6 +58,9 @@ p{text-wrap:pretty}img{display:block;max-width:100%;height:auto}ul,ol{list-style
 /* sections */
 .deux{display:grid;grid-template-columns:5fr 7fr;gap:28px 64px;padding-block:clamp(70px,8vw,120px)}
 .quatre{display:grid;grid-template-columns:1fr 1fr;gap:54px 48px;padding-top:12px}.quatre p{max-width:24em}
+.feu{min-height:min(61vw,max(100svh,760px));align-content:center;background:linear-gradient(var(--nuit),#17102b00 23%,#17102b00 79%,var(--nuit)),linear-gradient(90deg,#17102bb3,#17102b66 26%,#17102b00 40%,#17102b00 52%,#17102bd9 66%),url(../assets/images/jeu/boutefeu.webp) 50% 30%/cover no-repeat}
+@media(min-width:1001px){.feu{grid-template-columns:1fr 1fr;column-gap:min(26vw,540px)}.feu .quatre{grid-template-columns:1fr;gap:30px}}
+@media(max-width:1000px){.feu{padding-top:50vw;background:linear-gradient(var(--nuit),#17102b00 8vw,#17102b00 34vw,var(--nuit) 56vw),url(../assets/images/jeu/boutefeu.webp) 50% 0/100% auto no-repeat}}
 .carte{padding-top:20px}.carte figure{margin-top:48px}.carte img{width:100%}
 .dirigeants{padding-block:clamp(270px,30vw,440px) 90px;background:linear-gradient(var(--nuit),#17102b00 130px,#17102b00 clamp(150px,20vw,300px),#17102bcc clamp(290px,33vw,480px),var(--nuit) clamp(370px,43vw,620px)),url(../assets/images/jeu/bandeau-dirigeants.webp) 30% 0/auto clamp(420px,47.5vw,1300px) no-repeat}
 .dirigeants ul{display:grid;grid-template-columns:repeat(5,1fr);gap:48px 24px;margin-top:64px}.dirigeants li img{width:100%;aspect-ratio:16/17;object-fit:cover;margin-bottom:18px}.dirigeants h3{font-size:36px}.dirigeants li p{font-size:20px;line-height:1.35}
