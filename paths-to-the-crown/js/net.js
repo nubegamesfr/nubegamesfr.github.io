@@ -86,7 +86,12 @@
       var r = ligne(rows);
       if (r) { self.row = r; return true; }
       return false;
-    }, function (e) { self.busy = false; throw e; });
+    }, function (e) {
+      self.busy = false;
+      // un serveur qui refuse un blason ne doit jamais bloquer un salon : on réécrit sans les dessins, puis sans blason
+      var s = patch.seats && FOF.Blasons && e && e.status >= 400 && [401, 403, 404, 409, 429].indexOf(e.status) < 0 ? FOF.Blasons.reduire(patch.seats) : null; if (!s) throw e;
+      var p = {}; for (var k in patch) p[k] = patch[k]; p.seats = s; return self.cas(p);
+    });
   };
   // modifier le salon à partir de sa dernière version (réessaie en cas de conflit)
   Room.prototype.mutate = function (fn, tries) {
@@ -114,7 +119,7 @@
     return FOF.identity().then(function (id) {
       function attempt(n) {
         var code = newCode();
-        var seat = { cid: id.cid, name: name, color: FOF.PLAYER_COLORS[0].id, leader: FOF.randomHumanLeader([]) };
+        var seat = { cid: id.cid, name: name, color: FOF.PLAYER_COLORS[0].id, leader: FOF.randomHumanLeader([]), regles: FOF.REGLES };
         return rpc('fof_room_create', { p_code: code, p_sec: id.sec, p_seat: seat }).then(function (rows) {
           var r = new Room(code, id); r.row = ligne(rows); return r;
         }, function (e) { if (e.status === 409 && n > 0) return attempt(n - 1); throw e; });
@@ -135,7 +140,7 @@
         if (row.seats.some(function (s) { return s.cid === r.cid; })) return null;
         var usedC = row.seats.map(function (s) { return s.color; }), usedL = row.seats.map(function (s) { return s.leader; });
         var col = FOF.PLAYER_COLORS.filter(function (c) { return usedC.indexOf(c.id) < 0; })[0].id;
-        row.seats.push({ cid: r.cid, name: name, color: col, leader: FOF.randomHumanLeader(usedL) });
+        row.seats.push({ cid: r.cid, name: name, color: col, leader: FOF.randomHumanLeader(usedL), regles: FOF.REGLES });
         return { seats: row.seats };
       }).then(function () { if (r.seatIndex() < 0) throw new Error('Impossible de rejoindre ce salon.'); return r; });
     });

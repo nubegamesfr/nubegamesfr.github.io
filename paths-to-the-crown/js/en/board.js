@@ -1183,6 +1183,7 @@
       }
       return { segs: rs.seaSegs ? rs.seaSegs.length : null, contacts: vu };
     },
+    trame: function () { return cache; },   // REFONTE : lue par le plateau 3D
     bounds: function () { return cache ? { x: cache.minX, y: cache.minY, w: cache.wU, h: cache.hU } : null; },
     prepare: function (st, baseCanvas, done) {
       // le style fait partie de la clé de cache : changer de style suffit à redessiner le terrain
@@ -1190,6 +1191,7 @@
       if (cache && cache.key === key && baseCanvas.dataset.key === key) { done(); return; }
       Promise.all([loadImages(), chargerTrame(st.map)]).then(function (r) {
         cache = build(st, r[1]); cache.key = key;
+        if (FOF.p3d) { baseCanvas.dataset.key = key; done(); return; }   // REFONTE : pas de dessin à plat en 3D
         drawBase(st, cache, baseCanvas);
         styleBase(baseCanvas, FOF.mapStyle());
         baseCanvas.dataset.key = key; done();

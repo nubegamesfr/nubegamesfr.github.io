@@ -113,6 +113,7 @@
     setTimeout(function () { FOF.sfx(n > 0 ? 'coins' : 'spend'); }, 150);
   }
   function svgRing(loc, col) {
+    if (FOF.p3d) { if (FOF.Plateau) FOF.Plateau.anneau(loc, col); return; }
     var a = FOF.Board.anchor(loc), svg = document.getElementById('tokens'); if (!a || !svg) return;
     var ns = 'http://www.w3.org/2000/svg';
     [0, 1].forEach(function (k) {
@@ -180,14 +181,14 @@
       // 5) or et diplomatie qui bougent
       cur.gold.forEach(function (g, i) {
         var d = g - prev.gold[i]; if (!d) return;
-        var opp = document.querySelectorAll('#players .opp')[i];
-        floatAt(opp && opp.querySelector('.st'), (d > 0 ? '+' : '') + d + ' or', d > 0 ? 'gain' : 'loss');
-        if (i === st.cur) { var pu = document.querySelector('#mat .purse'); floatAt(pu, (d > 0 ? '+' : '') + d, d > 0 ? 'gain big' : 'loss big'); if (pu) { pu.classList.remove('bump'); void pu.offsetWidth; pu.classList.add('bump'); } }
+        var opp = document.querySelectorAll('#players .opp, #players .fanion')[i];
+        floatAt(opp && opp.querySelector('.st, .t-or'), (d > 0 ? '+' : '') + d + ' or', d > 0 ? 'gain' : 'loss');
+        if (i === st.cur) { var pu = document.querySelector('#mat .purse, #mat .bourse'); floatAt(pu, (d > 0 ? '+' : '') + d, d > 0 ? 'gain big' : 'loss big'); if (pu) { pu.classList.remove('bump'); void pu.offsetWidth; pu.classList.add('bump'); } }
       });
       cur.dip.forEach(function (v, i) {
         var d = v - prev.dip[i]; if (!d || st.players[i].tyran) return;
-        var opp = document.querySelectorAll('#players .opp')[i];
-        floatAt(opp && opp.querySelector('.nm'), (d > 0 ? '+' : '') + d, d > 0 ? 'gain dip' : 'loss dip', 'branch');
+        var opp = document.querySelectorAll('#players .opp, #players .fanion')[i];
+        floatAt(opp && opp.querySelector('.nm, .but:last-child'), (d > 0 ? '+' : '') + d, d > 0 ? 'gain dip' : 'loss dip', 'branch');
       });
       // 6) messages visuels (pop pour les grands événements, bulles pour le reste) + sons
       var snd = [], n = Math.min(4, cur.logN - prev.logN), popped = false;
@@ -213,7 +214,7 @@
       else if (snd.length) FOF.sfx(snd[0]);
       else if (cur.turnNo !== prev.turnNo) FOF.sfx(o.online && o.seat === st.cur ? 'turn' : 'phase');
       else if (cur.phase !== prev.phase) FOF.sfx('phase');
-      else if (document.querySelector('#tokens .tk.fx-moved')) FOF.sfx('move');
+      else if (document.querySelector('#tokens .tk.fx-moved') || (FOF.p3d && FOF.Plateau && FOF.Plateau.vientDeBouger)) FOF.sfx('move');
       else if (cur.gold[st.cur] > prev.gold[st.cur]) FOF.sfx('coin');
       else if (cur.gold[st.cur] < prev.gold[st.cur]) FOF.sfx('spend');
       prev = cur;
@@ -223,7 +224,7 @@
   // cartes du marché : animation « distribuée » quand une nouvelle carte arrive dans un emplacement
   var seenSlots = {};
   new MutationObserver(function () {
-    document.querySelectorAll('#market .slot').forEach(function (s) {
+    document.querySelectorAll('#market [data-slotkey]').forEach(function (s) {
       var key = s.dataset.slotkey, idx = key.split(':')[0];
       if (seenSlots[idx] !== undefined && seenSlots[idx] !== key.split(':')[1] && !reduce) s.classList.add('deal');
       seenSlots[idx] = key.split(':')[1];

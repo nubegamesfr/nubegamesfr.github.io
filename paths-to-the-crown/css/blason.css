@@ -1,0 +1,31 @@
+/* Écran des blasons. Même charte : nuit, parchemin, un seul rouge peint. */
+.bz{position:fixed;inset:0;box-sizing:border-box;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1.12fr) minmax(480px,1fr);gap:0 clamp(24px,4vw,72px);padding:24px clamp(20px,4vw,72px) calc(20px + env(safe-area-inset-bottom));background:#17102b url(../assets/charte/traversee.webp) 50% 0/cover no-repeat;color:#ffe9d2;font:400 19px/1.35 Grenze,serif}
+.bz::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#17102b73,#17102be0 58%,#17102bf2)}.bz>*{position:relative}
+.bz :is(h1,h2,p){margin:0}.bz header{grid-column:1/3;display:flex;align-items:baseline;justify-content:space-between}
+.bz h1{font:600 clamp(44px,4.6vw,76px)/1 "Grenze Gotisch",serif}.bz h2{font:600 21px/1.2 Grenze,serif;margin:20px 0 8px}
+.bz button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:0;background:none;padding:0}.bz :focus-visible{outline:3px solid #ffe9d2;outline-offset:3px}
+.bz .lien{min-height:44px;font-weight:600;font-size:20px;text-decoration:underline;text-decoration-color:#e02234;text-decoration-thickness:2px;text-underline-offset:5px}.bz .lien:hover{text-decoration-thickness:4px}.bz .lien:disabled{opacity:.5;cursor:default}
+.bz-toile{display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,56px);min-height:0}
+.bz-grand{height:min(100%,68vh);max-width:70%;object-fit:contain;aspect-ratio:580/655;touch-action:none;cursor:pointer;filter:drop-shadow(0 14px 18px #0009)}.bz[data-ong=dessiner] .bz-grand{cursor:crosshair}
+.bz-apercu{display:grid;justify-items:center;gap:18px;flex:none}.bz-ban{width:150px;filter:drop-shadow(0 10px 12px #0008)}
+.bz-nom{display:flex;align-items:center;gap:10px;background:#17102b;padding:6px 16px 6px 8px;font-size:21px;font-weight:600}.bz-nom canvas{width:29px;height:33px}
+.bz-cote{display:flex;flex-direction:column;min-height:0;background:#17102bd9;padding:0 24px}
+.bz-ong{display:flex;gap:28px;border-bottom:1px solid #ffe9d233}.bz-ong button{min-height:58px;font:600 24px/1 Grenze,serif;opacity:.78;border-bottom:5px solid transparent;padding:6px 2px 0}.bz-ong [aria-selected=true]{opacity:1;border-color:#e02234}
+.bz-pan{overflow:auto;padding:14px 4px 22px;min-height:0;scrollbar-width:thin;scrollbar-color:#5d3a74 transparent}.bz-note{font-size:18px}
+.bz-gr{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}.bz-gr button{height:58px;display:grid;place-items:center;font-size:17px}.bz-gr svg{width:40px;height:44px;display:block}
+.bz :is(.bz-gr,.bz-nb,.bz-ep,.bz-out) button:hover{background:#ffe9d21f}.bz :is(.bz-gr,.bz-nb,.bz-ep,.bz-out) [aria-pressed=true]{background:#ffe9d2;color:#17102b}
+.bz-mod{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px;margin-top:14px}.bz-mod button{height:auto;padding:10px 4px;font-size:18px;line-height:1.15;gap:6px}.bz-mod canvas{width:87px;height:98px}
+.bz-pal{display:grid;grid-template-columns:repeat(6,44px);gap:8px}.bz-c{width:44px;height:44px;background:var(--c)!important;box-shadow:inset 0 0 0 1px #ffe9d259}.bz-c[aria-pressed=true]{box-shadow:0 0 0 3px #17102b,0 0 0 6px #ffe9d2}
+.bz-deux{display:flex;flex-wrap:wrap;gap:0 32px}.bz-nb,.bz-ep{display:flex;gap:8px}.bz-nb button{width:52px;height:48px;font-size:24px;font-weight:600}.bz-ep button{width:58px;height:58px;display:grid;place-items:center}.bz-ep i{background:currentColor;border-radius:50%}
+.bz-out{display:flex;gap:10px}.bz-out button{flex:1;min-height:84px;display:grid;place-items:center;align-content:center;gap:4px;font-size:19px;font-weight:600}.bz-out svg{width:38px;height:38px}
+.bz-act{display:flex;flex-wrap:wrap;gap:4px 28px;margin:22px 0 10px}
+.bz footer{grid-column:1/3;display:flex;flex-direction:row-reverse;align-items:center;gap:22px;padding-top:14px}.bz .peint{min-height:66px;padding:10px 38px 15px;background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;color:#fff;font:600 26px/1 Grenze,serif}.bz .peint:hover{filter:brightness(1.12)}
+@media(max-width:820px){.bz{grid-template:auto auto minmax(0,1fr) auto/100%;gap:0;padding:calc(8px + env(safe-area-inset-top)) 0 calc(8px + env(safe-area-inset-bottom));font-size:18px}.bz::before{background:#17102bb8}
+.bz header,.bz footer{grid-column:1;padding-inline:18px}.bz h1{font-size:38px}.bz-toile{padding:4px 18px 10px;gap:20px}.bz-grand{height:31vh;max-width:none}.bz[data-ong=dessiner] .bz-grand{height:41vh}.bz[data-ong=dessiner] .bz-apercu{display:none}.bz-ban{width:88px}.bz-apercu{gap:10px}.bz-nom{font-size:18px}
+.bz-cote{padding:0 18px}.bz-ong{justify-content:space-between}.bz-ong button{min-height:50px;font-size:22px}.bz-out button{min-height:66px;grid-auto-flow:column;gap:8px}.bz-out svg{width:28px;height:28px}.bz h2{margin:14px 0 6px}.bz-mod{grid-template-columns:repeat(3,1fr)}.bz footer{flex-direction:column;gap:4px;padding-top:8px}.bz .peint{width:100%;min-height:60px}.bz-pal{gap:8px}}
+/* le blason dans l'accueil et le salon */
+.bz{z-index:60}.siege-blason{display:grid;place-items:center;border:0;background:none;padding:4px;min-width:56px;min-height:56px}button.siege-blason{cursor:pointer}button.siege-blason:hover{background:#ffe9d21f}
+.mon-blason{display:inline-flex!important;align-items:center;gap:10px}
+html.salon[data-theme] #setup .prow.seat:not(.empty) .pname-box{padding-left:66px}html.salon #setup .prow.seat{position:relative}html.salon #setup .siege-blason{position:absolute;left:62px;top:50%;transform:translateY(-50%);z-index:1}
+@media (max-width:620px){html.salon #setup .siege-blason{left:0;top:auto;bottom:2px;transform:none;min-width:44px;width:44px;min-height:48px;padding:0}html.salon #setup .siege-blason img{width:36px;height:41px}html.salon[data-theme] #setup .prow.seat:not(.empty) .pname-box{padding-left:0}}
+.bz-mod{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px 8px}.bz-mod button{align-content:start}.bz-mod b{display:block;font-size:20px}.bz-mod small{display:block;font-size:18px;line-height:1.1;opacity:.85}

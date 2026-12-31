@@ -101,3 +101,13 @@ et ramenés à environ -16 LUFS.
 | `assets/sons/victoire-diplomatique.mp3` | « Ancient Lyre Sound - Short Arpeggio » (Lesiakower), https://pixabay.com/sound-effects/musical-ancient-lyre-sound-short-arpeggio-sound-effect-430628/ |
 
 Les sons de la v1.9.24 (enregistrements CC0 de Freesound) ne sont plus utilisés.
+
+## Plateau en 3D
+
+| Fichier | Source |
+|---|---|
+| `assets/batiments/fort.bin` (porte et tourelle) | « Medieval Fortress Kit », Aya Rady, CC BY 4.0, simplifié et repeint, https://sketchfab.com/3d-models/medieval-fortress-kit-f246ce47e15f407b8399c1b270d782bd |
+| `assets/animaux/renard.bin` | « Fox », modèle de PixelMannen (CC0), squelette et animation de tomkranis (CC BY 4.0), conversion glTF par AsoboStudio et scurest (CC BY 4.0), repeint, https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox |
+| `assets/animaux/vache.bin` | « Cow », Quaternius, CC0, allégé et repeint, poses ajoutées, https://poly.pizza/m/26zM1outCr |
+| `assets/batiments/campement.bin` (grande tente et charrette) | « Medieval Tent », rakutin, CC BY 4.0, simplifié et repeint (Sketchfab) |
+| `assets/sons/chantier-*.mp3`, `arrivee.mp3` | Montage d'enregistrements CC0 : « 100 CC0 metal and wood SFX » (rubberduck, OpenGameArt) et Freesound n° 812116, 841053, 733143, 658043, 394222, 516610, 675071, 480675, 325268, 429402, 701647, 640542 |
