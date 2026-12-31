@@ -4,8 +4,8 @@ import * as THREE from '../lib/three/three.module.js';
 const v = x => ({ value: x });
 // sans carte graphique, seuls le soleil et les couleurs finales restent : le reste n'est meme pas calcule
 export const ALLEGE = !!window.FOF.lent;
-export const REGLAGES = { relief: v(1), creux: v(1), eau: v(1), nuages: v(1), brume: v(1), bougies: v(1), ton: v(1), soleil: v(1), rayons: v(1) };
-export const P = { lRelief: REGLAGES.relief, lCreux: REGLAGES.creux, lEau: REGLAGES.eau, lNuages: REGLAGES.nuages, lBrume: REGLAGES.brume, lBougies: REGLAGES.bougies, lTon: REGLAGES.ton,
+export const REGLAGES = { relief: v(1), creux: v(1), eau: v(1), nuages: v(1), brume: v(1), bougies: v(1), ton: v(1), soleil: v(1), rayons: v(1), mer: v(0) };
+export const P = { lRelief: REGLAGES.relief, lCreux: REGLAGES.creux, lEau: REGLAGES.eau, lMer: REGLAGES.mer, lNuages: REGLAGES.nuages, lBrume: REGLAGES.brume, lBougies: REGLAGES.bougies, lTon: REGLAGES.ton,
   lTemps: v(0), lEcran: v(new THREE.Vector2(1, 1)), lAvant: v(new THREE.Vector2(0, -1)), lDemi: v(20), lVersSoleil: v(new THREE.Vector3(-.65, .58, -.48)), tNuages: v(null), tCreux: v(null), tTouches: v(null) };
 
 // bruit doux qui se répète sans couture : sert aux ombres de nuages et à la brume
@@ -26,7 +26,7 @@ export function touches(url, fini) {
     let lo = 255, hi = 0; for (const v of a) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (let i = 0; i < a.length; i++) a[i] = (a[i] - lo) / (hi - lo) * 255; P.tTouches.value.dispose(); P.tTouches.value = pentes(a, n, 8); fini(); }; im.src = url;
 }
 const TETE = `
-uniform float lRelief, lCreux, lEau, lNuages, lBrume, lBougies, lTon, lTemps, lDemi; uniform vec2 lEcran, lAvant; uniform vec3 lVersSoleil; uniform sampler2D tNuages, tCreux, tTouches;
+uniform float lRelief, lCreux, lEau, lMer, lNuages, lBrume, lBougies, lTon, lTemps, lDemi; uniform vec2 lEcran, lAvant; uniform vec3 lVersSoleil; uniform sampler2D tNuages, tCreux, tTouches;
 vec3 lMonde(vec3 vp) { return cameraPosition + (vec4(-vp, 0.) * viewMatrix).xyz; }
 float lOmbreNuage(vec3 m) { vec2 p = m.xz - lVersSoleil.xz / lVersSoleil.y * m.y; float n = texture2D(tNuages, p * .0125 + vec2(.0035, .0016) * lTemps).b; return mix(1., mix(.30, 1.12, smoothstep(.40, .56, n)), lNuages); }
 vec3 lPencher(vec3 N, vec2 g) { return normalize(N - (viewMatrix * vec4(g.x, 0., g.y, 0.)).xyz); }
@@ -78,22 +78,26 @@ export const SOL_COULEUR = ALLEGE ? '' : `
 export const SOL_NORMALE = ALLEGE ? '' : `normal = lPencher(normal, lPente);`;
 /* ---------- eau : reflets du ciel, éclats du soleil, hauts-fonds, écume ; les traits de peinture restent, plus calmes ---------- */
 export const EAU_COULEUR = ALLEGE ? 'g *= vec3(.70, .95, 1.06);' : `
-  if (!(c.r > .5 && q.g > .53)) { vec2 mm = vMonde.xz; float loinE = smoothstep(.030, .075, length(fwidth(mm))); vec3 tein = vec3(1.18, 1.34, 1.42), fin = diffuseColor.rgb * tein, calme = mix(texture2D(map, vMapUv, 4.6).rgb, texture2D(map, vMapUv, 5.5).rgb, loinE) * tein; // les traits s'effacent
+  float lCrete = 0., mOn = min(lMer, 1.), mV = max(0., lMer - 1.); if (!(c.r > .5 && q.g > .53)) { vec2 mm = vMonde.xz; float loinE = smoothstep(.030, .075, length(fwidth(mm))); vec3 tein = vec3(1.18, 1.34, 1.42), fin = diffuseColor.rgb * tein, calme = mix(texture2D(map, vMapUv, 4.6).rgb, texture2D(map, vMapUv, 5.5).rgb, loinE) * tein; // les traits s'effacent
     vec3 t1 = lTouche(mm * vec2(.55, 1.) + vec2(.05, .02) * lTemps, .12, 1.); vec3 g3 = mix(calme, fin, mix(.30, .24, loinE)) * vec3(.62, 1.0, 1.14) * (.80 + .42 * t1.z);
     float n1 = texture2D(tNuages, mm * .045 + vec2(.0030, .0018) * lTemps).b, n2 = texture2D(tNuages, mm.yx * .11 - vec2(.0020, .0035) * lTemps).b;
     g3 = mix(g3, vec3(.070, .250, .245), smoothstep(1.7, .05, large + (n1 - .5) * 1.1) * .74);                              // haut-fond turquoise
     float cr = texture2D(tCreux, vCarte).r; g3 *= mix(1., mix(.45, 1., cr), lCreux) * mix(.80, 1., smoothstep(0., .5, large));
-    float aa = fwidth(large) * .8 + .012, lg = .085 + .10 * smoothstep(.35, .65, n2), l1 = 1. - smoothstep(lg - aa, lg + aa * 2., large);  // lisere continu, plus ou moins charge
+    vec2 h1 = vec2(.82, .57), h2 = vec2(-.35, .94); float p1 = dot(mm, h1) * 2.6 + (n1 - .5) * 7. - lTemps * .80 * (1. + .45 * mV), p2 = dot(mm, h2) * 4.1 + (n2 - .5) * 5. - lTemps * 1.15 * (1. + .45 * mV), p3 = dot(mm, vec2(.98, -.20)) * 7.3 + (n2 - .5) * 11. - lTemps * 2.1 * (1. + .3 * mV), pr = 1. - .85 * loinE, hl = mOn * smoothstep(.15, 1.1, large); // houle lente : deux trains de vagues croises, tordus par le bruit
+    lCrete = hl * (sin(p1) * .65 + sin(p2) * .35); g3 *= 1. + (.13 + .085 * mV) * lCrete + .06 * mV * pr * hl * sin(p3);
+    float aa = fwidth(large) * .8 + .012, lg = .085 + .10 * smoothstep(.35, .65, n2) + mOn * (.07 + .035 * mV) * pow(.5 + .5 * sin(lTemps * (.55 + .30 * mV) + n1 * 10.), 2.), l1 = 1. - smoothstep(lg - aa, lg + aa * 2., large);  // lisere continu, plus ou moins charge
     float x2 = large - (.40 + .16 * (n1 - .5) + .05 * sin(lTemps * .35 + n1 * 9.)), e2 = .020 + .045 * smoothstep(.38, .62, n2), l2 = (1. - smoothstep(e2 * .4, e2 + aa, abs(x2))) * smoothstep(.36, .56, n2);
-    float ec = max(l1 * .60, l2 * .30); g3 = mix(g3, vec3(.90, .79, .72), ec); g = mix(g, g3, lEau); lOnde = 1.; lEcume = ec;
-    lPenteE = lHoule(mm * vec2(.050, .085) + vec2(.006, .003) * lTemps, vec2(.050, .085), .46) + lHoule(mm.yx * vec2(.13, .19) - vec2(.007, .010) * lTemps, vec2(.13, .19), .085).yx + t1.xy * vec2(.55, 1.) * .030; }`;
+    float ec = max(l1 * .60, l2 * .30), vg = smoothstep(.30, .56, texture2D(tTouches, mm * .42).b);
+    if (lMer > 0.) for (int i = 0; i < 2; i++) { float f = fract(lTemps * (.075 + .035 * mV) + n1 * 1.6 + float(i) * .5), dl = large - mix(.85 + .22 * mV, .06, 1. - pow(1. - f, 1.5)); ec = max(ec, mOn * smoothstep(-aa * 1.5, 0., dl) * (1. - smoothstep(.02, .17 + .05 * mV, dl)) * smoothstep(0., .3, f) * (1. - smoothstep(.72, 1., f)) * (.15 + .85 * vg) * (.52 + .09 * mV)); } /* vaguelettes qui viennent mourir au bord */
+    if (mV > 0.) { vec2 mc = mm - h1 * lTemps * .31 * (1. + .45 * mV); float u = fract(p1 / 6.2832), br = texture2D(tTouches, mc * vec2(.42, .55)).b, ou = texture2D(tNuages, mc * .15 + .3).b; ec = max(ec, hl * smoothstep(-.02, .10, u) * (1. - smoothstep(.10, .125 + aa, u)) * smoothstep(.57 - .05 * mV, .66 - .05 * mV, ou) * smoothstep(.30, .55, br) * (.26 + .13 * mV) * mix(1., .6, loinE)); } /* moutons au large, sur les cretes seulement */ g3 = mix(g3, vec3(.90, .79, .72), ec); g = mix(g, g3, lEau); lOnde = 1.; lEcume = ec;
+    lPenteE = lHoule(mm * vec2(.050, .085) + vec2(.006, .003) * lTemps, vec2(.050, .085), .46) + lHoule(mm.yx * vec2(.13, .19) - vec2(.007, .010) * lTemps, vec2(.13, .19), .085).yx + t1.xy * vec2(.55, 1.) * .030 + hl * ((h1 * cos(p1) * .060 + h2 * cos(p2) * .035) * (1. + .8 * mV) + vec2(.98, -.20) * cos(p3) * .040 * mV * pr); }`;
 export const EAU_NORMALE = ALLEGE ? '' : `if (lOnde > 0.) normal = mix(normal, lPencher(normalize(mix(normal, normalize(vNormal), .86)), lPenteE), lEau);`;
 export const EAU_REFLET = ALLEGE ? '' : `
   { vec3 V = normalize(vViewPosition), Rw = (vec4(reflect(-V, normal), 0.) * viewMatrix).xyz; float fr = .05 + .80 * pow(1. - clamp(dot(V, normal), 0., 1.), 3.6), hh = clamp(Rw.y, 0., 1.);
     float versS = clamp(dot(normalize(Rw.xz + 1e-4), normalize(lVersSoleil.xz)) * .5 + .5, 0., 1.);
     vec3 cielR = mix(mix(vec3(.36, .17, .20), vec3(1.05, .50, .24), versS * versS), vec3(.13, .13, .32), smoothstep(.15, .95, hh));
-    float so = max(dot(normalize(Rw), lVersSoleil), 0.), om = lOmbreNuage(vMonde), et = texture2D(tTouches, vMonde.xz * vec2(.35, .62) + lTemps * .012).b;
-    lueur += lEau * (1. - .9 * clamp(lEcume, 0., 1.)) * step(1e-5, lOnde) * (cielR * fr * .62 * (.4 + .6 * om) + vec3(1.0, .56, .24) * om * (pow(so, 16.) * .14 + smoothstep(.80, .95, pow(so, 11.) * .70 + et * .42) * .8)); }`;
+    float so = max(dot(normalize(Rw), lVersSoleil), 0.), om = lOmbreNuage(vMonde), et = texture2D(tTouches, vMonde.xz * vec2(.35, .62) + lTemps * .012).b; et = mix(et, (texture2D(tTouches, vMonde.xz * vec2(.35, .62) + lTemps * (1. + .7 * mV) * vec2(.034, .014)).b + texture2D(tTouches, vMonde.zx * vec2(.50, .30) - lTemps * (1. + .7 * mV) * vec2(.012, .024)).b) * (.505 + .02 * mV), mOn);
+    lueur += lEau * (1. - .9 * clamp(lEcume, 0., 1.)) * step(1e-5, lOnde) * (cielR * fr * .62 * (.4 + .6 * om) + vec3(1.0, .56, .24) * om * (pow(so, 16.) * .14 + smoothstep(.80, .95, pow(so, 11.) * .70 + et * .42) * .8 + smoothstep(.35, .95, lCrete) * smoothstep(.45, .75, et) * (.07 + .035 * mV))); }`;
 /* ---------- creux : obscurité douce dans les vallons, sous les arbres et au pied des îles ---------- */
 export function creux(monde, flou) {
   const { w, h, px, W, H, relief } = monde, N = w * h, a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = Math.max(0, relief[i]);

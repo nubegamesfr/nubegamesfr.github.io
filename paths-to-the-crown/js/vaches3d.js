@@ -1,7 +1,7 @@
 // Vie de la carte : un petit troupeau dans un pre, sans jamais marcher dans le ble.
 // Elles broutent, relevent la tete, font quelques pas, se couchent et ruminent. Modele Quaternius (CC0), poses de animaux/vache.py.
 import * as THREE from '../lib/three/three.module.js';
-import { lire, SOL, auSol } from './faune3d.js?v=beta-1.9.34';
+import { lire, SOL, auSol } from './faune3d.js?v=beta-1.9.35';
 const V3 = THREE.Vector3, LONG = .50, DUREE = { Broute: 4.6, Leve: 4.2, Couche: 4.8 };
 // races anciennes : robe, taches, part de taches
 const ROBES = [['#7a3b1c', '#8a4a26', 0], ['#cdb999', '#3a2620', .46], ['#3b2620', '#4a3028', 0], ['#d9b98c', '#c9a272', 0], ['#d3bd9c', '#8f4522', .50], ['#8d8078', '#a3968c', 0]];

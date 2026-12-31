@@ -1,12 +1,12 @@
 /* Paths to the Crown - plateau 3D (three.js r188). Remplace le dessin à plat de board.js.
    Les règles et l'interface ne changent pas : ce module lit l'état de partie, il ne le modifie jamais.
    Repère : x vers l'est, z vers le sud, y vers le haut. Une case moyenne fait environ 5,6 unités de large. */
-import { creerLimites, teintesDeMer } from './limites3d.js?v=beta-1.9.34';
+import { creerLimites, teintesDeMer } from './limites3d.js?v=beta-1.9.35';
 import * as THREE from '../lib/three/three.module.js';
-import { creerFaune } from './faune3d.js?v=beta-1.9.34';
-import { creerVaches } from './vaches3d.js?v=beta-1.9.34';
-import { creerAnimaux } from './animaux3d.js?v=beta-1.9.34';
-import * as LU from './lumiere3d.js?v=beta-1.9.34';
+import { creerFaune } from './faune3d.js?v=beta-1.9.35';
+import { creerVaches } from './vaches3d.js?v=beta-1.9.35';
+import { creerAnimaux } from './animaux3d.js?v=beta-1.9.35';
+import * as LU from './lumiere3d.js?v=beta-1.9.35';
 import { mergeGeometries } from '../lib/three/addons/utils/BufferGeometryUtils.js';
 
 const FOF = window.FOF, V3 = THREE.Vector3;
@@ -754,7 +754,7 @@ let auto = qualite !== 'haute' && qualite !== 'basse';
 if (auto) qualite = FOF.lent || matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 ? 'basse' : 'haute';
 const durees = [];
 // Normal garde lumiere, matieres, eau et brume, sans les rayons ni l'eclat des bougies sur le bois (Ultra seulement)
-function regler() { LU.REGLAGES.rayons.value = qualite === 'basse' ? 0 : 1; }
+function regler() { LU.REGLAGES.rayons.value = qualite === 'basse' ? 0 : 1; LU.REGLAGES.mer.value = qualite === 'haute' ? 2 : 0; /* lMer */ }
 regler();
 // finesse de l'image : dessinee plus grande que l'ecran puis reduite, pour des bords lisses. 6 millions de points au plus ; ramenee a l'ecran si la machine peine
 let fine = true;

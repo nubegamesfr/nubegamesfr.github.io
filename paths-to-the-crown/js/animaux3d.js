@@ -2,7 +2,7 @@
 // Un seul dessin par espece (instances) : les poses sont lues dans une texture, comme pour le renard. Modeles et auteurs : CREDITS.md.
 // Rares et discrets. Coupes avec les animations. Moins nombreux en Normal ; en Potato la 3D n'est jamais chargee.
 import * as THREE from '../lib/three/three.module.js';
-import { lire, SOL } from './faune3d.js?v=beta-1.9.34';
+import { lire, SOL } from './faune3d.js?v=beta-1.9.35';
 const V3 = THREE.Vector3, PI2 = Math.PI * 2, R = Math.random, borne = (v, a, b) => Math.max(a, Math.min(b, v)), lisse = (a, b, v) => { const t = borne((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, tour = e => Math.atan2(Math.sin(e), Math.cos(e)), entre = (a, b) => a + R() * (b - a);
 const melange = l => { for (let i = l.length; i-- > 1;) { const j = R() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } return l; };
 // taille en unites de carte (une case : 5,6) ; libre : largeur de la grille de sol, pour ceux qui sautent, volent ou se tiennent droits ; pose : l'animal suit la pente, patte par patte
