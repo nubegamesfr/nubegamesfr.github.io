@@ -1,0 +1,244 @@
+/* Entrée du jeu, préparation, salon et tchat. Base : accueil.css d'Atelier 3D ; suite : téléphone façon appli. */
+@font-face{font-family:'Grenze Gotisch';font-weight:500 700;font-display:swap;src:url(../assets/fonts/grenze-gotisch-var.woff2) format('woff2')}
+@font-face{font-family:Grenze;font-weight:400 500;font-display:swap;src:url(../assets/fonts/grenze-400.woff2) format('woff2')}
+@font-face{font-family:Grenze;font-weight:600 700;font-display:swap;src:url(../assets/fonts/grenze-600.woff2) format('woff2')}
+html.salon{--mer:#5d3a74;--nuit:#17102b;--encre:#2c1d4f;--parchemin:#ffe9d2;--rouge:#e02234;--titre:'Grenze Gotisch',Grenze,serif;--bh:0px}
+/* REFONTE - accueil, préparation, salon, arsenal. Même charte que la table : nuit, parchemin, un seul rouge peint. */
+html.salon #setup{position:fixed;inset:0;display:block;overflow:auto;padding:0;color:var(--parchemin);font:400 19px/1.35 Grenze,serif;background:#17102b url(../assets/charte/traversee.webp) 100% -240px/112% auto no-repeat local;scrollbar-width:thin;scrollbar-color:var(--mer) var(--nuit)}
+html.salon #setup[hidden]{display:none}html.salon #setup::before{display:none}
+html.salon #setup :is(h1,h2,h3,p){margin:0}
+html.salon #setup .setup-inner{display:block;max-width:none;width:auto;margin:0;padding:0}
+html.salon #setup .setup-form{max-width:none;width:auto;padding:0;margin:0}
+html.salon #setup :focus-visible{outline:3px solid var(--parchemin);outline-offset:3px}
+/* boutons */
+html.salon[data-theme] #setup :is(.peint,.btn.primary){display:inline-flex;align-items:center;justify-content:center;min-height:66px;padding:10px 38px 15px;border:0;border-radius:0;box-shadow:none;background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;color:#fff;font:600 26px/1 Grenze,serif;letter-spacing:0;text-transform:none;text-shadow:none;cursor:pointer}
+html.salon[data-theme] #setup :is(.peint,.btn.primary):hover:not(:disabled){filter:brightness(1.12);background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;color:#fff}
+html.salon[data-theme] #setup :is(.lien,.btn:not(.primary)){min-height:44px;padding:4px 2px;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:600 20px/1.2 Grenze,serif;letter-spacing:0;text-transform:none;text-align:left;text-decoration:underline;text-decoration-color:var(--rouge);text-decoration-thickness:2px;text-underline-offset:5px;cursor:pointer}
+html.salon[data-theme] #setup :is(.lien,.btn:not(.primary)):hover:not(:disabled){text-decoration-thickness:4px;background:none}
+html.salon[data-theme] #setup .btn:disabled{opacity:.6;cursor:not-allowed}
+/* barre du haut */
+html.salon #setup :is(.setup-music,.setup-lang,.setup-theme,.setup-bug){border:0;border-radius:0;box-shadow:none}
+html.salon[data-theme] #setup .setup-music{top:0;right:132px;left:auto;background:#17102bd9;padding:2px 12px}
+html.salon[data-theme] #setup .setup-lang{top:0;right:20px;background:#17102bd9;padding:8px 10px;min-height:44px}
+html.salon[data-theme] #setup .setup-theme{display:none}
+html.salon[data-theme] #setup .setup-bug{right:20px;bottom:14px;color:var(--parchemin)}
+/* ---- accueil ---- */
+html.salon #setup #stepMode{display:grid;grid-template-columns:minmax(0,1fr) clamp(420px,31.5vw,520px);column-gap:40px;padding:84px 64px 0;align-content:start}html.salon #setup #stepMode[hidden]{display:none}
+html.salon #setup #stepMode>*{grid-column:2}
+html.salon #setup h1{font:600 clamp(96px,10.4vw,168px)/.78 var(--titre);color:var(--parchemin);text-align:right;margin:0 0 26px -160px;letter-spacing:0;text-shadow:none;background:none;-webkit-text-fill-color:currentColor}html.salon #setup h1 span{display:block}
+html.salon #setup .lead{max-width:none;color:var(--parchemin);font-size:21px;text-shadow:0 1px 8px #2c1d4f,0 0 2px #2c1d4f}
+html.salon #setup .a-jouer{display:grid;justify-items:start;gap:2px;margin-top:22px;text-shadow:0 1px 8px #2c1d4f,0 0 2px #2c1d4f}.a-jouer .lien{margin-top:14px}
+html.salon #setup #resumeBox{display:grid;justify-items:start;margin:0}
+html.salon #setup .mode-grid{display:block;margin:26px 0 0}
+html.salon[data-theme] #setup .mode-card{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:end;min-height:0;padding:16px 18px 18px;border:0;border-radius:0;background:#17102be0;box-shadow:none;color:var(--parchemin);transform:none;opacity:1;filter:none}
+html.salon #setup .mode-card>b{grid-column:1/3;font:600 34px/1 var(--titre);color:inherit;text-transform:none;letter-spacing:0}html.salon #setup .mode-card>span{grid-column:1/3;color:inherit;font-size:18px}
+html.salon #setup .fld{display:grid;gap:3px;font-size:17px;letter-spacing:0;text-transform:none;color:inherit;margin:0}
+html.salon[data-theme] #setup input:not([type=checkbox],[type=range]){min-height:46px;width:100%;box-sizing:border-box;border:0;border-radius:0;background:var(--parchemin);color:var(--nuit);font:400 19px Grenze,serif;padding:4px 12px;letter-spacing:0;box-shadow:none}
+html.salon #setup input::placeholder{color:#17102b99}
+html.salon #setup .join-row{grid-column:1/3;display:grid;grid-template-columns:160px auto;gap:14px;align-items:center;margin:0;justify-content:start}
+html.salon #setup .offline .mode-card{grid-template-columns:1fr}html.salon #setup .offline .mode-card>:not(b){display:none}html.salon #setup #onlineNote{background:#17102be0;padding:0 18px 14px;margin:0;color:inherit;font-size:18px}
+html.salon #setup .err{color:#ffb8a8;font-weight:600}
+html.salon #setup #stepMode>footer{grid-column:1/3;margin:90px -64px 0;padding:34px 64px 10px;border:0;background:linear-gradient(#17102b00,#17102b 60px);max-width:none;color:#ffe9d2d9;font-size:16px;line-height:1.45}html.salon #setup footer p{max-width:900px;margin-bottom:6px;font-size:16px;color:inherit}html.salon #setup footer a{color:inherit;text-underline-offset:3px}
+html.salon[data-theme] #setup .ia-note{max-width:none;margin:0;padding:12px 64px 24px;border:0;border-radius:0;background:var(--nuit);color:#ffe9d2d9;font-size:16px}html.salon #setup .ia-note b{color:inherit}
+/* ---- arsenal ---- */
+html.salon[data-theme] #setup .catalog{max-width:none;margin:0;padding:20px 64px 70px;border:0;border-radius:0;background:var(--nuit);box-shadow:none}
+html.salon[data-theme] #setup .catalog h2,html.salon[data-theme] #setup .setup-form h2{font:600 64px/.9 var(--titre);color:var(--parchemin);background:none;-webkit-text-fill-color:currentColor;letter-spacing:0;text-transform:none;text-shadow:none}html.salon #setup :is(h2,.cat-head)::after{display:none}
+html.salon #setup .cat-head p{color:inherit;font-size:19px}
+html.salon[data-theme] #setup :is(.cat-tab,.chip,.count-pick button,.mp-b){min-height:46px;min-width:46px;padding:4px 14px 7px;border:0;border-radius:0;background:none;outline:1px solid #ffe9d266;outline-offset:-1px;box-shadow:none;color:var(--parchemin);font:600 20px/1 Grenze,serif;letter-spacing:0;text-transform:none;cursor:pointer}
+html.salon[data-theme] #setup :is(.cat-tab.on,.chip.on,.count-pick button[aria-pressed=true],.mp-b[aria-pressed=true]){background:var(--parchemin);color:var(--nuit);outline-color:var(--parchemin)}html.salon #setup :is(.cat-tab,.chip) b{color:inherit;background:none}
+/* ---- fiche d'un dirigeant ---- */
+html.salon[data-theme] #setup .hero{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 14px;padding:0 12px 0 0;min-height:104px;border:0;border-radius:0;box-shadow:none;background:var(--parchemin);color:var(--nuit);font:400 18px/1.2 Grenze,serif;text-align:left;transform:none}
+html.salon #setup .hero .portrait{width:88px;height:100%;min-height:104px;object-fit:cover;object-position:50% 20%;border:0;border-radius:0}html.salon #setup .hero .hbody{padding:7px 0 9px;gap:2px;justify-content:center}
+html.salon[data-theme] #setup .hero .ribbon{background:none;border:0;box-shadow:none;padding:0;text-align:left;color:inherit;font:600 27px/1 var(--titre);letter-spacing:0;white-space:normal}html.salon #setup .hero .power{font-size:17px;line-height:1.18;color:inherit}
+html.salon[data-theme] #setup .hero :is(.star,.arrow){width:auto;height:auto;clip-path:none;background:none;color:inherit;font:600 18px/1.1 Grenze,serif;padding:0;margin:0 8px 0 0;text-shadow:none}html.salon #setup .hero .star::before{content:"Combat\00a0"}html.salon #setup .hero .arrow::before{content:"Déplacement\00a0"}html.salon #setup .hero .star::after,html.salon #setup .hero .arrow::after{content:none}
+html.salon[data-theme] #setup .hero .tag{margin-left:auto;font:400 17px/1.1 Grenze,serif;letter-spacing:0;text-transform:none;color:inherit;text-decoration:underline;text-decoration-color:var(--rouge);text-decoration-thickness:2px;text-underline-offset:3px}html.salon[data-theme] #setup div.hero .tag{text-decoration:none}
+html.salon #setup button.hero:hover:not(:disabled){box-shadow:0 0 0 3px var(--rouge)}html.salon #setup .hero.chosen{outline:4px solid var(--rouge);outline-offset:0}
+/* ---- préparation ---- */
+html.salon #setup #stepLocal{display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;gap:12px 56px;min-height:100vh;box-sizing:border-box;padding:56px 64px 30px;background:linear-gradient(90deg,#17102bf2 0 480px,#17102bb8)}html.salon #setup #stepLocal[hidden]{display:none}
+html.salon #setup #stepLocal>*{grid-column:1}html.salon #setup #stepLocal>[data-back]{justify-self:start}html.salon #setup #stepLocal>#rows{grid-column:2;grid-row:1/6;align-self:center;display:grid;gap:10px;margin:0}
+html.salon #setup .p-regl{display:grid;gap:16px;align-content:start}html.salon #setup .muted{color:inherit}
+html.salon #setup .count-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}html.salon #setup .count-pick .muted,html.salon #setup .mp-l{width:100%;font-weight:600}
+html.salon[data-theme] #setup .count-pick .allbots{outline:0;padding-inline:0;text-decoration:underline;text-decoration-color:var(--rouge);text-decoration-thickness:2px;text-underline-offset:5px}
+html.salon[data-theme] #setup .map-pick{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;border:0;background:none}html.salon #setup .mp-grp{display:grid;gap:3px;justify-items:start}html.salon #setup .mp-grp small{font-size:16px;letter-spacing:0;text-transform:none;color:inherit;opacity:.85}
+html.salon[data-theme] #setup .tuto-opt{margin:0;padding:0;border:0;background:none}html.salon #setup .tuto-check{display:flex;gap:10px;align-items:center;font-size:18px;min-height:44px;color:inherit}html.salon #setup .tuto-check svg{display:none}html.salon #setup input[type=checkbox]{width:24px;height:24px;accent-color:var(--rouge);flex:none}
+html.salon #setup .note{font-size:18px;color:inherit}
+html.salon #setup #stepLocal .setup-actions{display:grid;justify-items:start;gap:6px;margin:0;align-self:end}
+html.salon[data-theme] #setup .prow{display:grid;grid-template-columns:56px 230px minmax(0,1fr);gap:0 14px;align-items:stretch;padding:0;margin:0;border:0!important;border-radius:0;background:#17102be0;box-shadow:none}
+html.salon #setup .swatch{width:56px;height:100%;min-height:56px;border:0;border-radius:0;box-shadow:none;cursor:pointer}html.salon #setup .pname-box{display:grid;align-content:center;gap:2px;padding:6px 0}
+/* ---- salon : voir la fin du fichier ---- */
+/* ---- fenêtres de l'accueil ---- */
+html.salon #setup .modal-bg{background:#17102bd0;z-index:70}html.salon[data-theme] #setup .modal{background:var(--encre);border:0;border-radius:0;box-shadow:0 30px 70px #000a;padding:26px 28px;color:var(--parchemin);font-size:19px}html.salon[data-theme] #setup .modal h2{font:600 44px/1 var(--titre);background:none;-webkit-text-fill-color:currentColor;color:var(--parchemin);margin-bottom:8px;letter-spacing:0;text-transform:none}html.salon[data-theme] #setup .modal .actions{background:var(--encre);bottom:-26px;padding:10px 0 14px}html.salon #setup .modal .muted{margin-bottom:14px}
+
+/* reprises après captures */
+html.salon #setup .hero .htop{flex-wrap:wrap;gap:0}html.salon[data-theme] #setup :is(.gallery,.cat-grid) .hero .tag{margin-left:0;width:100%}
+html.salon[data-theme] #setup .count-pick .allbots{margin:0;width:100%;text-align:left}
+html.salon #setup #netErr{min-height:0}html.salon #setup #netErr:empty{display:none}
+html.salon[data-theme] #setup .setup-lang{left:auto;width:auto}
+@media (max-height:760px) and (min-width:621px){html.salon #setup h1{font-size:104px}html.salon #setup #stepMode{padding-top:60px}html.salon #setup .a-jouer{margin-top:12px}html.salon #setup .mode-grid{margin-top:14px}}
+@media (min-width:621px) and (max-width:1100px){html.salon #setup #stepLocal{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding-bottom:110px;background:#17102be0}html.salon #setup #stepLocal>#rows{grid-column:1;grid-row:auto}html.salon #setup #stepLocal .setup-actions{position:sticky;bottom:0;grid-auto-flow:column;align-items:center}html.salon #setup{background-size:auto 1500px;background-position:30% -200px}}
+@media (max-width:620px){
+html.salon #setup{font-size:18px;background-size:auto 1150px;background-position:36% -168px}
+html.salon[data-theme] #setup .setup-music{display:none}html.salon[data-theme] #setup .setup-lang{right:0;top:env(safe-area-inset-top)}html.salon[data-theme] #setup .setup-bug{display:none}
+html.salon #setup #stepMode{display:block;padding:calc(300px + env(safe-area-inset-top)) 18px 0}
+html.salon #setup h1{font-size:84px;text-align:left;margin:0 0 12px}html.salon #setup .lead{font-size:18px}
+html.salon[data-theme] #setup .a-jouer .peint{width:100%}html.salon #setup .a-jouer{margin-top:14px}
+html.salon #setup #stepMode>footer{margin:40px -18px 0;padding:30px 18px 6px}html.salon[data-theme] #setup .ia-note{padding:10px 18px 20px}html.salon[data-theme] #setup .catalog{padding:16px 18px 40px}
+html.salon #setup .cat-grid.heroes{grid-template-columns:minmax(0,1fr)}
+html.salon #setup #stepLocal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:10px;min-height:100dvh;align-content:start;padding:calc(10px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));background:#17102be6}
+html.salon #setup #stepLocal>#rows{grid-column:1;grid-row:auto;align-self:start}html.salon[data-theme] #setup .setup-form h2{font-size:46px}
+html.salon #setup #stepLocal .setup-actions{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:14px;align-items:center;padding:8px 14px calc(10px + env(safe-area-inset-bottom));background:var(--nuit)}html.salon[data-theme] #setup #startBtn{flex:1;font-size:22px;padding-inline:10px;min-height:56px}html.salon[data-theme] #setup #shuffleBtn{font-size:17px;max-width:110px;line-height:1.05}
+html.salon[data-theme] #setup .prow{grid-template-columns:44px minmax(0,1fr)}html.salon #setup .swatch{width:44px;min-height:96px}html.salon[data-theme] #setup .prow .hero{grid-column:1/3}html.salon #setup .pname-box{padding-right:10px}
+html.salon[data-theme] #setup .modal{padding:18px 14px}html.salon #setup .gallery{grid-template-columns:minmax(0,1fr)}
+}
+html.salon #setup .hero.taken{opacity:.82;filter:saturate(.5)}html.salon #setup .count-pick .allbots svg{width:18px;height:18px;margin-right:4px}html.salon[data-theme] #setup .count-pick .allbots{display:inline-flex;justify-content:flex-start;align-items:center}
+
+/* ---- salon en ligne ---- */
+html.salon #setup #stepLobby{min-height:100vh;box-sizing:border-box;padding:56px 64px 30px;background:linear-gradient(90deg,#17102bf2 0 480px,#17102bb8)}html.salon #setup #stepLobby[hidden]{display:none}
+html.salon #setup #lobby{display:grid;grid-template-columns:380px minmax(0,1fr);gap:12px 56px;align-items:start}html.salon #setup #lobby>*{grid-column:1}html.salon #setup #lobby>.seats{grid-column:2;grid-row:1/9;display:grid;gap:10px;margin:0}html.salon #setup .sal-quitter{justify-self:start}
+html.salon #setup .sal-code small{font-size:18px}html.salon #setup .big-code{font:600 88px/1 Grenze,serif;color:var(--parchemin);letter-spacing:.06em;user-select:all}html.salon #setup .sal-code p{margin:2px 0 8px}
+html.salon #setup #lobby .prow{grid-template-columns:56px 250px minmax(0,1fr);min-height:104px}html.salon #setup .sal-nom{font:600 27px/1 var(--titre)}html.salon #setup .sal-etat{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;font-size:18px}
+html.salon[data-theme] #setup .sal-etat .rdy{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:inherit;font-size:18px;letter-spacing:0}html.salon[data-theme] #setup .sal-etat .rdy:not(.on){color:#ffcf9c}html.salon[data-theme] #setup .sal-etat .lien{font-size:18px;font-weight:400}
+html.salon[data-theme] #setup #lobby .prow.empty{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:60px;padding:0 18px;background:#17102b99;opacity:1;font-size:19px}
+html.salon #setup #lobby .setup-actions{display:grid;justify-items:start;gap:6px;margin:0}html.salon #setup .sal-attente{font-size:19px}html.salon #setup .mp-note{font-size:17px}
+@media (min-width:621px) and (max-width:1100px){html.salon #setup #lobby{grid-template-columns:minmax(0,1fr)}html.salon #setup #lobby>.seats{grid-column:1;grid-row:auto}}
+@media (max-width:620px){html.salon #setup #stepLobby{padding:calc(10px + env(safe-area-inset-top)) 14px calc(128px + env(safe-area-inset-bottom));background:#17102be6}html.salon #setup #lobby{grid-template-columns:minmax(0,1fr);gap:10px}html.salon #setup #lobby>.seats{grid-column:1;grid-row:auto}html.salon #setup .big-code{font-size:76px}
+html.salon[data-theme] #setup #lobby .prow{grid-template-columns:44px minmax(0,1fr)}html.salon[data-theme] #setup #lobby .prow .hero{grid-column:1/3}
+html.salon #setup #lobby .setup-actions{position:fixed;left:0;right:0;bottom:0;z-index:6;justify-items:center;padding:8px 14px calc(12px + env(safe-area-inset-bottom));background:var(--nuit)}html.salon[data-theme] #setup #lobby .setup-actions .primary{width:100%;min-height:56px;font-size:22px}}
+/* ---- la carte se dessine ---- */
+html.salon .gen-map{position:fixed;inset:0;z-index:200;display:grid;align-content:center;justify-items:center;gap:10px;padding:24px;background:linear-gradient(#17102bb8,#17102bf0),#17102b url(../assets/charte/traversee.webp) 50% 40%/cover;color:var(--parchemin);text-align:center;opacity:1;transition:opacity .3s}html.salon .gen-map.fin{opacity:0;pointer-events:none}
+html.salon .gen-map p{margin:0}html.salon .gen-map .gen-titre{font:600 clamp(44px,6vw,84px)/1 var(--titre);color:inherit;background:none;-webkit-text-fill-color:currentColor;letter-spacing:0;text-transform:none;animation:none}html.salon .gen-map .gen-etape{font:400 21px/1.35 Grenze,serif;color:inherit;letter-spacing:0;text-transform:none;max-width:560px;animation:none;opacity:1}
+html.salon .gen-trait{width:min(520px,80vw);height:22px;background:url(../assets/charte/r_trait.webp) 0 50%/100% 100% no-repeat;animation:gtrait 1.6s cubic-bezier(.5,0,.2,1) infinite}@keyframes gtrait{0%{clip-path:inset(0 100% 0 0)}65%,82%{clip-path:inset(0)}100%{clip-path:inset(0 0 0 100%)}}
+html.salon .gen-actions{display:flex;flex-wrap:wrap;gap:12px 26px;justify-content:center;align-items:center;margin-top:16px}html.salon .gen-actions button{min-height:60px;border:0;padding:8px 38px 13px;font:600 25px/1 Grenze,serif;color:#fff;background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;cursor:pointer}html.salon .gen-actions .gen-non{background:none;padding:8px 4px;font-weight:400;font-size:21px;color:var(--parchemin);text-decoration:underline;text-decoration-color:var(--rouge);text-decoration-thickness:2px;text-underline-offset:5px}html.salon .gen-actions :focus-visible{outline:3px solid var(--parchemin);outline-offset:3px}
+body.no-anim .gen-trait{animation:none}@media (prefers-reduced-motion:reduce){html.salon .gen-trait{animation:none}}
+/* tablette debout : le titre passe sous le Corbeau, comme sur téléphone */
+@media (min-width:621px) and (max-width:1100px) and (orientation:portrait){html.salon #setup #stepMode{display:block;padding:470px 64px 0}html.salon #setup h1{font-size:120px;text-align:left;margin:0 0 16px}html.salon #setup{background-size:auto 1750px;background-position:34% -250px}html.salon #setup .mode-grid{max-width:560px}}
+
+/* ==== tchat (Atelier 3D) ==== */
+html.salon[data-theme] #chatPanel{right:16px;bottom:calc(var(--bh) + 16px);width:380px;height:440px;background:var(--parchemin);color:var(--nuit);border:0;border-radius:0;box-shadow:inset 0 5px var(--rouge),0 18px 40px #000a;font:400 19px/1.3 Grenze,serif}
+html.salon[data-theme] #chatPanel .chat-head{padding:14px 8px 6px 18px;border:0;background:none;color:var(--nuit)}html.salon #chatPanel .chat-head b{font:600 30px/1 var(--titre);color:inherit;letter-spacing:0;text-transform:none}html.salon #chatPanel .chat-head b span{display:none}
+html.salon #chatList{padding:4px 18px 10px;gap:8px}html.salon #chatPanel .cmsg{font-size:19px;padding-left:10px;border-left:4px solid var(--pc)}html.salon #chatPanel .cmsg .blason{vertical-align:-4px;margin-right:6px}html.salon #chatPanel .cmsg b{color:inherit}html.salon #chatPanel .muted{color:#4b3a58}html.salon #chatPanel .err{color:#a30f20;font-weight:600}
+html.salon[data-theme] #chatPanel .chat-in{display:flex;gap:8px;padding:10px 12px 12px;border:0;border-top:1px solid #17102b33;background:none}html.salon[data-theme] #chatInput{flex:1;min-width:0;min-height:46px;padding:4px 12px;background:#fff8ee;color:var(--nuit);border:0;outline:1px solid #17102b66;border-radius:0;font:400 19px Grenze,serif}html.salon #chatInput::placeholder{color:#5b4a66;opacity:1}
+html.salon[data-theme] #chatPanel .btn{min-height:46px;min-width:46px;border:0;border-radius:0;box-shadow:none;background:none;color:var(--nuit);font:600 19px/1 Grenze,serif;letter-spacing:0;text-transform:none}html.salon[data-theme] #chatPanel .btn.primary{background:var(--nuit);color:var(--parchemin);padding:6px 16px 9px}html.salon #chatPanel :focus-visible{outline:3px solid var(--rouge);outline-offset:0}
+@media (max-width:620px){html.salon[data-theme] #chatPanel{left:0;right:0;bottom:0;width:auto;max-width:none;height:62dvh;max-height:none;padding-bottom:env(safe-area-inset-bottom)}}
+/* ==== signaler un bug, depuis l'entrée ==== */
+html.salon #bugModal{color:var(--parchemin);font:400 19px/1.3 Grenze,serif;font-variant-numeric:lining-nums}
+html.salon #bugModal .modal-bg{background:#0d0819c9;padding:20px}
+html.salon[data-theme] #bugModal .modal{width:min(660px,100%);max-width:none;max-height:calc(100dvh - 40px);padding:26px 34px 24px;background:var(--nuit);border:0;border-radius:0;box-shadow:0 24px 60px #000b;color:inherit;outline:0;scrollbar-color:var(--mer) transparent}
+html.salon[data-theme] #bugModal .modal h2{margin:0 0 12px;padding:0 0 14px;background:url(../assets/charte/r_trait.webp) 0 100%/min(300px,100%) 9px no-repeat;-webkit-text-fill-color:currentColor;color:var(--parchemin);font:600 44px/1 var(--titre);letter-spacing:0;text-transform:none;text-shadow:none}
+html.salon #bugModal .modal h2 .ic{width:30px;height:30px;color:inherit;vertical-align:-3px}
+html.salon #bugModal .modal p{margin:0 0 10px;font-size:19px;line-height:1.32}html.salon #bugModal .muted{color:#d9c3c0;font-size:18px}
+html.salon[data-theme] #bugModal .section-title{margin:14px 0 6px;font:600 19px Grenze,serif;letter-spacing:0;text-transform:none;color:var(--parchemin)}html.salon[data-theme] #bugModal .section-title::after{display:none}
+html.salon[data-theme] #bugModal .btn{min-height:46px;padding:4px 6px 6px;background:none;border:0;border-radius:0;box-shadow:none;color:var(--parchemin);font:400 20px/1.1 Grenze,serif;letter-spacing:0;text-transform:none;text-shadow:none;text-decoration:underline;text-decoration-color:var(--rouge);text-decoration-thickness:2px;text-underline-offset:6px;transform:none}
+html.salon[data-theme] #bugModal .btn:hover:not(:disabled){text-decoration-thickness:4px}
+html.salon[data-theme] #bugModal .actions .btn:is(.primary,.gold,.attack-go,.danger){min-height:58px;padding:8px 32px 13px;background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;color:#fff;font-weight:600;font-size:22px;text-decoration:none}
+html.salon[data-theme] #bugModal .actions .btn:is(.primary,.gold,.attack-go,.danger):hover:not(:disabled){filter:brightness(1.12)}
+html.salon[data-theme] #bugModal .btn:disabled{opacity:.7;background:none!important;outline:1px dashed currentColor;outline-offset:-4px;text-decoration:none;cursor:not-allowed}
+html.salon[data-theme] #bugModal .actions{position:sticky;bottom:-24px;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px 24px;margin:16px -34px -24px;padding:12px 34px 20px;background:var(--nuit)}
+html.salon #bugModal :focus-visible{outline:3px solid var(--parchemin);outline-offset:2px}html.salon #bugModal .modal:focus-visible{outline:0}
+html.salon #bugModal .pass{display:flex;align-items:center;gap:10px;margin:-26px -34px 20px;padding:8px 34px 10px;border-radius:0;text-align:left;font-size:19px;background:#2c1d4f;box-shadow:inset 0 5px var(--pc,var(--rouge))}
+html.salon #bugModal :is(.warn-line,.warn-line.danger,.lead-warn){display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:9px 14px 11px;border:0;border-radius:0;background:#3b1d44;color:#ffd9c2;font-size:18px;line-height:1.28;box-shadow:inset 4px 0 var(--ciel,#c46a7c)}html.salon #bugModal :is(.warn-line,.lead-warn) .ic{flex:none;margin-top:3px;color:inherit}
+html.salon #bugModal :is(.warn-line,.warn-line.danger,.lead-warn){display:block}html.salon #bugModal :is(.warn-line,.lead-warn) .ic{vertical-align:-3px;margin:0 6px 0 0}
+html.salon #bugModal .ed-ledger{display:grid;grid-template-columns:1fr auto;gap:0 16px;margin:14px 0;padding:0;border:0;border-radius:0;background:none;font-size:20px}html.salon #bugModal .ed-ledger>*{padding:6px 0 8px;border-bottom:1px solid #ffe9d230}html.salon #bugModal .num{font-family:Grenze,serif}
+/* ==== reprises pour le site : anglais, ordinateur ==== */
+html.salon:lang(en) #setup .hero .arrow::before{content:"Movement\00a0"}
+html.salon :is(#setup,.gen-map) .ic-accent,html.salon #bugModal .ic-accent{fill:var(--accent,#e02234)}
+html.salon #setup .hero .portrait{image-rendering:auto}
+.seg,.onglets-jeu{display:none}
+html.salon[data-theme] #setup #iaNote .btn.ia-maj{display:inline-flex;align-items:center;min-height:44px!important}html.salon #setup .sal-envoi{display:none}html.salon.partage #setup .sal-envoi{display:inline-flex}
+html.salon #setup .setup-bug .ic{width:24px;height:24px}html.salon[data-theme] #setup .setup-bug{min-width:44px;min-height:44px;text-decoration:none}
+html.salon[data-theme] #setup .lang-flag{min-height:44px}
+html.salon[data-theme] #setup .music .btn{text-decoration:none;min-width:32px;padding:0 4px;display:inline-grid;place-items:center}html.salon #setup .music input[type=range]{accent-color:var(--rouge)}
+html.salon[data-theme] #setup :is(.peint,.btn.primary):active:not(:disabled){transform:translateY(1px)}
+html.salon[data-theme] #setup .join-row .btn,html.salon[data-theme] #setup .mode-card>.btn{padding-inline:4px}
+html.salon #bugModal :is(textarea,input){border:0!important;border-radius:0!important;background:var(--parchemin)!important;color:var(--nuit)!important;font:400 19px/1.3 Grenze,serif!important}html.salon #bugModal :is(textarea,input)::placeholder{color:#17102ba6;opacity:1}
+html.salon #chatPanel .cmsg{border-left:0;padding-left:0}html.salon #chatPanel .cmsg b{color:var(--nuit)!important}
+@media (min-width:621px){html.salon #setup .mode-card{margin-bottom:0}}
+
+/* ==== téléphone : l'entrée se tient comme une appli, un écran par onglet, l'action sous le pouce ==== */
+@media (max-width:620px){
+html.salon #setup{--barre:calc(68px + env(safe-area-inset-bottom));overscroll-behavior:contain;-webkit-tap-highlight-color:transparent}
+html.salon[data-theme] #setup .setup-lang{position:absolute;padding:6px 8px;background:#17102bd9;gap:4px}
+html.salon #setup button,html.salon #setup a{touch-action:manipulation}
+/* barre d'onglets : la même que celle du site */
+html.salon #setup .onglets-jeu{position:fixed;inset:auto 0 0;z-index:12;display:grid;grid-template-columns:.85fr 1.1fr 1.3fr 1.1fr .85fr;align-items:end;padding-bottom:env(safe-area-inset-bottom);background:var(--nuit);border-top:1px solid #ffe9d233}
+html.salon #setup:not([data-etape=mode]) .onglets-jeu{display:none}
+html.salon #setup .onglets-jeu>*{position:relative;z-index:0;display:grid;justify-items:center;align-content:center;gap:4px;height:68px;padding:0;border:0;background:none;color:#d9bdbb;font:400 17px/1 Grenze,serif;text-decoration:none;cursor:pointer}
+html.salon #setup .onglets-jeu span{display:block;line-height:0}
+html.salon #setup .onglets-jeu .ic-accent{fill:currentColor}
+html.salon #setup .onglets-jeu [aria-pressed=true]{color:var(--nuit);font-weight:600}
+html.salon #setup .onglets-jeu>[aria-pressed]::before{content:"";position:absolute;z-index:-1;inset:5px 1px;-webkit-mask:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;mask:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat}
+html.salon #setup .onglets-jeu [aria-pressed=true]::before{background:var(--parchemin)}
+html.salon #setup .onglets-jeu [data-onglet-jeu=solo]{height:92px;margin-top:-24px;gap:3px;font-size:min(25px,6.4vw);font-weight:600;color:var(--parchemin)}
+html.salon #setup .onglets-jeu [data-onglet-jeu=solo]::before{inset:0 0 2px;background:var(--nuit)}
+html.salon #setup .onglets-jeu [data-onglet-jeu=solo][aria-pressed=true]{color:var(--nuit)}html.salon #setup .onglets-jeu [data-onglet-jeu=solo][aria-pressed=true]::before{background:var(--parchemin)}
+html.salon #setup:has(:is(#myName,#joinCode):focus) .onglets-jeu{position:static}
+/* un onglet = un écran */
+html.salon #setup #stepMode{min-height:calc(100dvh - var(--barre));box-sizing:border-box;padding:0 18px 28px;display:flex;flex-direction:column}html.salon #setup #stepMode[hidden]{display:none}
+html.salon #setup[data-onglet=solo] #stepMode{justify-content:flex-end}
+html.salon #setup:not([data-onglet=solo]) #stepMode>:is(h1,.lead,.a-jouer),html.salon #setup:not([data-onglet=solo],[data-onglet=ligne]) #resumeBox,html.salon #setup:not([data-onglet=ligne]) .mode-grid,html.salon #setup:not([data-onglet=ligne]) #onlineNote,html.salon #setup:not([data-onglet=arsenal]) #catalog,html.salon #setup:not([data-onglet=infos]) :is(#stepMode>footer,#iaNote){display:none}
+html.salon #setup[data-onglet=arsenal] #stepMode{display:none}
+html.salon #setup[data-etape=mode]:is([data-onglet=arsenal],[data-onglet=infos]){background:var(--nuit)}
+html.salon #setup h1{font-size:min(84px,21.5vw);margin-bottom:10px}
+html.salon #setup .a-jouer .lien{margin-top:10px}html.salon #setup .a-jouer span{font-size:17px}
+/* en ligne */
+html.salon #setup[data-onglet=ligne] #stepMode{justify-content:flex-end;gap:12px}
+html.salon #setup .mode-grid{margin:0}html.salon[data-theme] #setup .mode-card{grid-template-columns:minmax(0,1fr);gap:12px;margin:0 -18px -28px;padding:20px 18px 40px;background:var(--nuit)}html.salon #setup .mode-card>*{grid-column:1!important}
+html.salon #setup .mode-card>b{font-size:46px}
+html.salon[data-theme] #setup .mode-card [data-mode=create]{min-height:58px;padding:8px 20px 13px;background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;color:#fff;font-size:24px;text-align:center;text-decoration:none;justify-content:center}
+html.salon #setup .join-row{grid-template-columns:minmax(0,1fr) auto;border-top:1px solid #ffe9d233;padding-top:16px}html.salon #setup #joinCode{letter-spacing:.12em;text-transform:uppercase}
+html.salon[data-theme] #setup #joinBtn{min-height:46px;padding:4px 18px 7px;background:var(--parchemin);color:var(--nuit);text-decoration:none}
+html.salon #setup #netErr:not(:empty){order:-1;padding:10px 14px;background:var(--nuit)}
+/* arsenal */
+html.salon[data-theme] #setup .catalog{padding:18px 14px calc(var(--barre) + 34px)}html.salon[data-theme] #setup .catalog h2{font-size:46px}html.salon #setup .cat-head{padding-right:84px;display:block}html.salon #setup .cat-tabs{display:flex;margin:12px -84px 12px 0}html.salon #setup .cat-tabs>*{flex:1}
+/* infos */
+html.salon #setup[data-onglet=infos] #stepMode{min-height:0;padding-top:70px}html.salon #setup[data-onglet=infos] #stepMode>footer{margin:0;padding:0;background:none;font-size:17px}html.salon #setup[data-onglet=infos] footer p{font-size:18px;margin-bottom:14px}
+html.salon #setup .setup-legal a{display:inline-block;padding:9px 0}
+html.salon[data-theme] #setup .ia-note{margin:0;padding:0 18px calc(var(--barre) + 40px);display:block}html.salon #setup .ia-note p{font-size:18px}
+html.salon[data-theme] #setup[data-onglet=infos][data-etape=mode] .setup-bug{display:block;position:absolute;top:8px;left:12px;right:auto;bottom:auto}
+html.salon[data-theme] #setup[data-onglet=infos][data-etape=mode] .setup-music{display:block;position:absolute;top:8px;left:62px;right:auto;max-width:210px;overflow:hidden;background:none;padding:0}html.salon #setup .mtitle{display:none}
+/* deux vues : les joueurs, puis la carte */
+html.salon #setup .seg{display:grid;grid-template-columns:1fr 1fr;grid-column:1;margin:2px 0}
+html.salon[data-theme] #setup .seg button{min-height:46px;border:0;border-bottom:2px solid #ffe9d233;background:none;color:#d9bdbb;font:400 20px/1 Grenze,serif;cursor:pointer}
+html.salon[data-theme] #setup .seg button[aria-pressed=true]{position:relative;z-index:0;color:var(--nuit);font-weight:600;border-color:transparent}
+html.salon #setup .seg button[aria-pressed=true]::before{content:"";position:absolute;z-index:-1;inset:0 0 -2px;background:var(--parchemin);-webkit-mask:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;mask:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat}
+html.salon #setup[data-vue=joueurs] :is(#mapPick,#winInfo,#tutoOpt,#lobby>.map-pick,#lobby>.note),html.salon #setup[data-vue=carte] :is(#rows,#countPick,#lobby>.seats){display:none!important}
+/* préparation */
+html.salon #setup #stepLocal{gap:8px;padding-inline:12px;background:#17102bf0}html.salon #setup #stepLocal[hidden]{display:none}html.salon #setup #stepLocal>.lead{display:none}
+html.salon #setup .count-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}html.salon #setup .count-pick .muted{display:none}html.salon #setup .count-pick .allbots{grid-column:1/-1}
+html.salon #setup[data-vue=carte] .p-regl{padding-top:10px;gap:22px}
+/* une ligne par joueur : couleur, portrait, nom, dirigeant */
+html.salon[data-theme] #setup .prow,html.salon[data-theme] #setup #lobby .prow{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto;min-height:0;gap:0;background:var(--parchemin);color:var(--nuit)}
+html.salon #setup .prow .swatch{grid-area:1/1;width:44px;height:100%;min-height:92px}
+html.salon[data-theme] #setup .prow .hero,html.salon[data-theme] #setup #lobby .prow .hero{grid-area:1/2;grid-template-columns:76px minmax(0,1fr);min-height:92px;gap:0 10px;padding:0;box-shadow:none!important}
+html.salon #setup .prow .hero .portrait{width:76px;min-height:92px}
+html.salon #setup .prow .hero .hbody{justify-content:flex-start;padding:52px 8px 8px 0;gap:3px}html.salon #setup #lobby .prow:not(.mine) .hero .hbody{padding-top:44px}
+html.salon #setup .prow .hero .ribbon{font-size:22px}html.salon #setup .prow .hero .htop:has(.star){display:none}html.salon #setup .prow:not(.mine) .hero .power{display:none}html.salon #setup .prow .hero .power{font-size:16px}
+html.salon[data-theme] #setup .prow button.hero .ribbon{text-decoration:underline;text-decoration-color:var(--rouge);text-decoration-thickness:2px;text-underline-offset:4px}
+html.salon[data-theme] #setup .prow .pname-box,html.salon[data-theme] #setup #lobby .prow .pname-box{grid-area:1/2;z-index:1;align-self:start;display:flex;flex-direction:row;align-items:center;gap:4px 10px;flex-wrap:nowrap;margin-left:86px;padding:4px 8px 0 0}
+html.salon[data-theme] #setup .prow .pname-box input{flex:1 1 0;min-width:0;min-height:44px;height:44px;padding:0;background:none;font:600 21px/1 Grenze,serif;border-bottom:1px solid #17102b59}
+html.salon[data-theme] #setup .prow .bot-toggle{flex:none;font-size:17px;font-weight:400;gap:4px}
+html.salon #setup .sal-nom{font:600 21px/1 Grenze,serif;padding:10px 0 8px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.salon[data-theme] #setup .prow .sal-etat{margin:0;flex:none;flex-wrap:nowrap;gap:10px;font-size:17px}html.salon[data-theme] #setup .sal-etat .rdy{font-size:17px}html.salon[data-theme] #setup .sal-etat .rdy:not(.on){color:#8a2a10}html.salon[data-theme] #setup .sal-etat .lien{font-size:17px;min-height:44px;padding:0}
+html.salon[data-theme] #setup #lobby .prow.empty{display:flex;min-height:50px;background:none;color:var(--parchemin);outline:1px dashed #ffe9d266;outline-offset:-1px;padding:0 12px;font-size:18px}html.salon[data-theme] #setup #lobby .prow.empty .lien{font-size:18px}
+html.salon #setup .prow .pname-box{pointer-events:none}html.salon #setup .prow .pname-box>*{pointer-events:auto}
+/* salon : le code et l'invitation restent en haut */
+html.salon #setup #stepLobby{padding-inline:12px;background:#17102bf0}html.salon #setup #stepLobby>h2{display:none}
+html.salon #setup #stepLobby:not([hidden]){display:flex;flex-direction:column}html.salon #setup #lobby{display:contents}
+html.salon #setup #lobby>.sal-quitter{order:-3;align-self:flex-start;font-size:18px}html.salon #setup #lobby>.sal-code{order:-2}html.salon #setup #stepLobby>.seg{order:-1;margin-bottom:10px}
+html.salon #setup #lobby>.map-pick,html.salon #setup #lobby>.note{margin-top:14px}
+html.salon #setup .sal-code{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:2px 0 6px}html.salon #setup .sal-code :is(small,p){grid-column:1/3;font-size:17px;margin:0}html.salon #setup .sal-code small{display:none}
+html.salon #setup .big-code{grid-row:1/3;font-size:min(64px,16.5vw)}
+html.salon #setup #roomLink{position:absolute;width:1px!important;height:1px;min-height:0!important;padding:0!important;opacity:0;pointer-events:none}
+html.salon[data-theme] #setup .sal-code [data-copy]{grid-area:1/2/3/3}html.salon.partage[data-theme] #setup .sal-code [data-copy]{grid-area:2/2;justify-self:end}
+html.salon[data-theme] #setup .sal-envoi{grid-area:1/2;min-height:46px;padding:4px 14px 7px;background:var(--parchemin);color:var(--nuit);text-decoration:none;align-items:center}
+html.salon #setup .sal-attente{text-align:center;font-size:18px}
+/* choix du dirigeant : pleine page, on fait défiler */
+html.salon #setup .modal-bg{padding:0;align-items:stretch}html.salon[data-theme] #setup .modal{width:100%;max-width:none!important;max-height:100dvh;min-height:100dvh;margin:0;padding:calc(16px + env(safe-area-inset-top)) 12px 0;background:var(--nuit);overflow:auto;box-sizing:border-box}
+html.salon[data-theme] #setup .modal h2{font-size:36px}html.salon #setup .modal .muted{font-size:17px;margin-bottom:10px}
+html.salon #setup .gallery{gap:8px}html.salon[data-theme] #setup .modal .actions{position:sticky;bottom:0;margin:10px -12px 0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--nuit);justify-content:center}
+html.salon[data-theme] #setup .modal .actions .btn:not(.primary){flex:1;min-height:50px;background:var(--parchemin);color:var(--nuit);text-align:center;text-decoration:none}
+/* tchat */
+html.salon[data-theme] #chatPanel{height:min(62dvh,520px)}
+}
+@media (max-width:620px) and (max-height:700px){html.salon #setup h1{font-size:60px}html.salon #setup .a-jouer span{display:none}html.salon #setup .lead{font-size:17px}}
+@media (prefers-reduced-motion:no-preference) and (max-width:620px){html.salon #setup[data-onglet] #stepMode>:not(footer),html.salon #setup .catalog>*{animation:sal-entre .28s cubic-bezier(.2,.7,.2,1)}@keyframes sal-entre{from{opacity:0;transform:translateY(8px)}}}

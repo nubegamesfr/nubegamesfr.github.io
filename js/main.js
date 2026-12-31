@@ -36,11 +36,16 @@ const SITE = {
   const tel = matchMedia('(max-width: 760px)');
   const modele = $('.app-regles'), titre = document.title;
   let app = null;                                                   // les règles, gardées dans l'accueil : pas de rechargement
-  const prepare = () => { if (modele && !app) { modele.after(modele.content.cloneNode(true)); app = $('.app'); plie(app); } };
-  // téléphone : dans chaque écran, seul le premier groupe est ouvert, les autres s'ouvrent au toucher
-  const plie = (z) => { if (tel.matches) $$('[data-ecran]', z).forEach(e => $$('details.g', e).forEach((d, n) => { d.open = !n && !e.querySelector('.lit>dl'); })); };
-  if ($('main.regles')) plie($('main.regles'));
-  tel.addEventListener('change', () => $$('details.g').forEach(d => { d.open = true; }));
+  const prepare = () => { if (modele && !app) { modele.after(modele.content.cloneNode(true)); app = $('.app'); suit(app); } };
+  // règles : le sommaire souligne la partie qu'on est en train de lire
+  const suit = (z) => {
+    const liens = $$('.cats a', z), vu = new IntersectionObserver((l) => l.forEach(x => {
+      if (!x.isIntersecting) return;
+      liens.forEach(a => { if (a.hash === '#' + x.target.id) { a.setAttribute('aria-current', 'true'); const c = a.parentNode; c.scrollTo({ left: a.offsetLeft - (c.clientWidth - a.offsetWidth) / 2 }); } else a.removeAttribute('aria-current'); });
+    }), { rootMargin: '-30% 0px -65% 0px' });
+    $$('.texte>section', z).forEach(s => vu.observe(s));
+  };
+  if ($('main.regles')) suit($('main.regles'));
   const montre = () => {
     const h = decodeURIComponent(location.hash.slice(1));
     if (!tel.matches) { if (modele && h.startsWith('r-')) location.replace($('.onglets [data-onglet="regles"]').href + '#' + h.slice(2)); return; }
@@ -51,19 +56,16 @@ const SITE = {
     if (cible && cible.id === 'main') return;                       // lien « aller au contenu »
     const ecran = (cible && cible.closest('[data-ecran]')) || ecrans[0];
     if (ecran.dataset.ecran === 'ordi') { location.replace('#r-' + h); return; }   // tour et carte : sur téléphone, ils sont dans les règles
+    const deja = ecran.classList.contains('la') && scrollY > 0;
     ecrans.forEach(e => e.classList.toggle('la', e === ecran));
     if (window.ngEssai) window.ngEssai();
-    const regles = ecran.closest('.regles'), cats = regles && $('.cats', regles);
+    const regles = ecran.closest('.regles');
     if (app) app.classList.toggle('ouverte', !!regles);
     if (modele) document.title = regles ? modele.dataset.titre : titre;
     allume(regles ? 'regles' : ecran.dataset.ecran === 'essai' ? 'jouer' : ecran.dataset.ecran);
-    let haut = 0;
-    if (cats) $$('a', cats).forEach((a, n) => {
-      const ici = a.hash === '#' + ecran.id;
-      if (ici) { a.setAttribute('aria-current', 'true'); cats.scrollTo({ left: a.offsetLeft - (cats.clientWidth - a.offsetWidth) / 2 }); if (n) haut = cats.offsetTop; } else a.removeAttribute('aria-current');
-    });
-    scrollTo({ top: haut, behavior: 'instant' });
-    requestAnimationFrame(() => { if (Math.abs(scrollY - haut) > 1) scrollTo({ top: haut, behavior: 'instant' }); });   // après le saut du navigateur vers l'ancre
+    const but = regles && cible && cible !== $('section', regles) ? cible : null;      // une partie des règles, sinon le haut de l'écran
+    const place = () => { if (but) but.scrollIntoView({ behavior: deja ? 'smooth' : 'instant' }); else scrollTo({ top: 0, behavior: 'instant' }); };
+    place(); if (!deja) requestAnimationFrame(place);                // après le saut du navigateur vers l'ancre
   };
   const allume = (k) => $$('.onglets a').forEach(a => { if (a.dataset.onglet === k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if ($('[data-ecran]')) {
