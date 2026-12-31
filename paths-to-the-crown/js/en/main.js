@@ -53,37 +53,41 @@
     var el = $('genMap');
     if (!on) {
       if (!el || el.classList.contains('fin')) return;
-      el.classList.add('fin'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
-      clearInterval(el._t); return;
+      el.classList.add('fin'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 350);
+      return;
     }
-    if (el) return;
-    // v1.9.11 - une carte d'hexagones qui se dessine en vagues depuis le centre, sous une rose des
-    // vents. Tout est en SVG + CSS : aucun fichier ni bibliothèque en plus.
-    var W = 13, H = 8, R = 13, sq = Math.sqrt(3) * R, cx = (W - 1) / 2, cy = (H - 1) / 2, hx = [];
-    var TERRE = ['#b3d65a', '#2d6b2f', '#aca596', '#526043', '#8fb04a'], MER = ['#1d3d62', '#24507d', '#1a3453'];
-    function pts(x, y) { var a = []; for (var k = 0; k < 6; k++) { var an = Math.PI / 180 * (60 * k - 30); a.push((x + R * .94 * Math.cos(an)).toFixed(1) + ',' + (y + R * .94 * Math.sin(an)).toFixed(1)); } return a.join(' '); }
-    for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) {
-      var x = sq * (c + .5 * (r & 1)) + sq, y = R * 1.5 * r + R + 4;
-      var d = Math.sqrt(Math.pow((c - cx) / W * 2, 2) + Math.pow((r - cy) / H * 2, 2));
-      var terre = Math.random() > d * .9 - .05, col = terre ? TERRE[(Math.random() * TERRE.length) | 0] : MER[(Math.random() * MER.length) | 0];
-      hx.push('<polygon class="gh' + (terre ? ' t' : '') + '" points="' + pts(x, y) + '" style="fill:' + col + ';--d:' + (d * .7 + Math.random() * .2).toFixed(2) + 's"/>');
-    }
-    var vw = Math.ceil(sq * (W + 1.5)), vh = Math.ceil(R * 1.5 * H + R + 8);
-    var rose = '<g class="gr-rose"><circle r="46" /><circle r="38" class="fine"/>' +
-      [0, 45, 90, 135, 180, 225, 270, 315].map(function (a, i) { return '<path transform="rotate(' + a + ')" d="M0 -' + (i % 2 ? 30 : 44) + ' L5 0 L0 5 L-5 0 Z" class="' + (i % 2 ? 'b' : 'a') + '"/>'; }).join('') + '<circle r="4" class="c"/></g>';
+    if (el && !el.classList.contains('fin')) return;
+    if (el) el.parentNode.removeChild(el);
     el = document.createElement('div'); el.id = 'genMap'; el.className = 'gen-map';
     el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<div class="gen-scene">' +
-      '<svg class="gen-hex" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true">' + hx.join('') + '</svg><div class="gen-halo" aria-hidden="true"></div>' +
-      '<svg class="gen-rose" viewBox="-50 -50 100 100" aria-hidden="true">' + rose + '</svg>' +
-      '<p class="gen-titre">Generating the map…</p><p class="gen-etape" id="genEtape">Raising the continents</p></div>';
+    el.innerHTML = '<p class="gen-titre">Drawing the map</p><i class="gen-trait" aria-hidden="true"></i><p class="gen-etape" id="genEtape">Every game gets its own map.</p>';
     document.body.appendChild(el);
-    var etapes = ['Raising the continents', 'Drawing the coastlines', 'Dividing the seas', 'Drawing the borders'], ie = 0;
-    el._t = setInterval(function () { var e = $('genEtape'); if (!e) return; ie = (ie + 1) % etapes.length; e.classList.remove('in'); void e.offsetWidth; e.textContent = etapes[ie]; e.classList.add('in'); }, 900);
+  }
+  // partie locale : si une carte ne convient pas, on en redessine une seul, trois fois ; ensuite on propose de réessayer
+  function carteSure(n, choix, utiliser, abandon) {
+    var essai = 0;
+    function rate(err) {
+      if (window.console) console.warn('Carte ratée, essai ' + (essai + 1), err && err.message);
+      if (++essai < 4) { var e = $('genEtape'); if (e) e.textContent = 'That map didn’t work out, here comes another one.'; return setTimeout(lancer, 60); }
+      ecranGeneration(false); echecCarte(function () { essai = 0; if (choix === 'proc') ecranGeneration(true); lancer(); }, abandon);
+    }
+    function lancer() { FOF.prepareMap(n, function (pg) { try { utiliser(pg); } catch (e) { rate(e); } }, rate, choix); }
+    if (choix === 'proc') ecranGeneration(true);
+    lancer();
+  }
+  function echecCarte(encore, abandon) {
+    var el = document.createElement('div'); el.className = 'gen-map gen-echec'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-label', 'The map couldn’t be drawn');
+    el.innerHTML = '<p class="gen-titre">The map couldn’t be drawn</p><p class="gen-etape">Your settings are kept.</p><div class="gen-actions"><button type="button" class="gen-oui">Try again</button><button type="button" class="gen-non">Go back</button></div>';
+    document.body.appendChild(el);
+    el.querySelector('.gen-oui').onclick = function () { el.remove(); encore(); };
+    el.querySelector('.gen-non').onclick = function () { el.remove(); abandon(); };
+    el.querySelector('.gen-oui').focus();
   }
   function myName() { var v = ($('myName').value || '').trim().slice(0, 16); try { localStorage.setItem('fof-name', v); } catch (e) {} return v; }
 
   function show(s) {
+    if (step !== s) { $('setup').scrollTop = 0; if (FOF.salonVue) FOF.salonVue('joueurs'); }
+    $('setup').dataset.etape = s;
     step = s;
     $('stepMode').hidden = s !== 'mode'; $('stepLocal').hidden = s !== 'local'; $('stepLobby').hidden = s !== 'lobby';
     var ian = $('iaNote'); if (ian) ian.hidden = s !== 'mode';
@@ -130,18 +134,18 @@
     for (var i = 0; i < 6; i++) rows.push({ name: DEFAULT_NAMES[i], color: FOF.PLAYER_COLORS[i].id, leader: ls[i] });
   }
   function renderLocal() {
-    $('countPick').innerHTML = '<span class="muted" style="margin-right:6px">Players</span>' + [3, 4, 5, 6].map(function (n) { return '<button type="button" aria-pressed="' + (n === count) + '" data-count="' + n + '">' + n + '</button>'; }).join('') + '<button type="button" class="allbots" data-allbots="1" title="You against the computer">' + FOF.ic('helm', 15) + ' Play against bots</button>';
+    $('countPick').innerHTML = '<span class="muted" style="margin-right:6px">Players</span>' + [3, 4, 5, 6].map(function (n) { return '<button type="button" aria-pressed="' + (n === count) + '" data-count="' + n + '">' + n + '</button>'; }).join('') + '<button type="button" class="allbots" data-allbots="1" title="You against the computer">' + FOF.icS('helm', 15) + ' Play against bots</button>';
     $('rows').innerHTML = rows.slice(0, count).map(function (r, i) {
       var hex = colorHex(r.color);
-      return '<div class="prow" style="border-left:4px solid ' + hex + '"><button type="button" class="swatch" data-swatch="' + i + '" style="background:' + hex + '" aria-label="Change color"></button>' +
+      return '<div class="prow"><button type="button" class="swatch" data-swatch="' + i + '" style="background:' + hex + '" aria-label="Change color"></button>' +
         '<div class="pname-box"><input id="pname' + i + '" data-name="' + i + '" value="' + esc(r.name) + '" maxlength="16" aria-label="Name of player ' + (i + 1) + '">' +
-        '<button type="button" class="btn small bot-toggle' + (r.bot ? ' on' : '') + '" data-bot="' + i + '" aria-pressed="' + !!r.bot + '" title="Human or computer player">' + (r.bot ? FOF.ic('helm', 14) + ' Computer' : FOF.ic('person', 14) + ' Human') + '</button></div>' +
-        FOF.heroHTML(r.leader, { button: true, attrs: 'type="button" data-pickhero="' + i + '" title="Change leader"', note: TRIAL.indexOf(r.leader) >= 0 ? 'trial · change ▾' : 'change ▾' }) + '</div>';
+        '<button type="button" class="btn small bot-toggle' + (r.bot ? ' on' : '') + '" data-bot="' + i + '" aria-pressed="' + !!r.bot + '" title="Human or computer player">' + (r.bot ? FOF.icS('helm', 14) + ' Computer' : FOF.icS('person', 14) + ' Human') + '</button></div>' +
+        FOF.heroHTML(r.leader, { button: true, attrs: 'type="button" data-pickhero="' + i + '" title="Change leader"', note: TRIAL.indexOf(r.leader) >= 0 ? 'trial · change' : 'change' }) + '</div>';
     }).join('');
     $('mapPick').innerHTML = mapPickHTML(carte, true);
     $('winInfo').textContent = winText(count, carte);
     var tw = document.getElementById('tutoOpt');
-    if (tw) tw.innerHTML = '<label class="tuto-check"><input type="checkbox" id="tutoChk"' + (tutoWanted ? ' checked' : '') + '> ' + FOF.ic('book', 15) + ' Tutorial (3 rounds, you can stop it anytime)</label>';
+    if (tw) tw.innerHTML = '<label class="tuto-check"><input type="checkbox" id="tutoChk"' + (tutoWanted ? ' checked' : '') + '> ' + FOF.icS('book', 15) + ' Tutorial (3 rounds, you can stop it anytime)</label>';
   }
 
   /* ---------- salon en ligne ---------- */
@@ -152,33 +156,36 @@
     var row = room.row, me = room.seatIndex(), n = row.seats.length, host = room.isHost();
     var nRdy = row.seats.filter(function (s) { return seatReady(s, row); }).length, allRdy = nRdy === n;
     var link = location.origin + location.pathname + '?salon=' + row.code;
-    var h = ['<div class="lobby-head"><div><div class="section-title">Room code</div><div class="big-code" id="roomCode">' + row.code + '</div></div>' +
-      '<div class="share"><p>Give this code to the other players (“Join a game” button), or send them the link:</p><div class="linkbox"><input readonly value="' + esc(link) + '" id="roomLink"><button class="btn small" type="button" data-copy="1">Copy link</button></div></div></div>'];
+    var cs = carteDuSalon(row);
+    var h = ['<button class="lien sal-quitter" type="button" data-oleave="1">Leave room</button>' +
+      '<div class="sal-code"><small>Room code</small><div class="big-code" id="roomCode">' + row.code + '</div>' +
+      '<p>Give this code to your friends, or send them the link.</p><input readonly value="' + esc(link) + '" id="roomLink" aria-label="Room link"><button class="lien" type="button" data-copy="1">Copy link</button><button class="lien sal-envoi" type="button" data-partager="Join my Paths to the Crown game. Code:">Send link</button></div>'];
     h.push('<div class="seats">');
     row.seats.forEach(function (s, i) {
-      var mine = i === me, hex = colorHex(s.color);
-      var rdy = seatReady(s, row);
-      var badge = '<span class="rdy' + (rdy ? ' on' : '') + '">' + FOF.ic(rdy ? 'check' : 'hourglass', 13) + ' ' + (rdy ? 'ready' : 'not ready') + '</span>';
-      if (mine && !host) badge = '<button type="button" class="rdy btn-rdy' + (rdy ? ' on' : '') + '" data-oready="' + (rdy ? '0' : '1') + '">' + FOF.ic(rdy ? 'check' : 'hourglass', 13) + ' ' + (rdy ? 'ready' : 'I’m ready') + '</button>';
-      h.push('<div class="prow seat' + (mine ? ' mine' : '') + '" style="border-left:4px solid ' + hex + '">' +
-        (mine ? '<button type="button" class="swatch" data-oswatch="1" style="background:' + hex + '" aria-label="Change color"></button>' : '<span class="swatch" style="background:' + hex + '"></span>') +
-        (mine ? '<input id="seatName" value="' + esc(s.name) + '" maxlength="16" aria-label="Your name">' : '<div class="seat-name"><b>' + esc(s.name) + '</b>' + (s.cid === row.host_id ? '<small>host</small>' : s.bot ? '<small>' + FOF.ic('helm', 12) + ' computer' + (host ? ' · <button type="button" class="linkbtn" data-rmbot="' + esc(s.cid) + '">remove</button>' : '') + '</small>' : host ? '<small><button type="button" class="linkbtn" data-rmbot="' + esc(s.cid) + '" title="Remove this player from the room">remove</button></small>' : '') + '</div>') +
-        badge +
-        (mine ? FOF.heroHTML(s.leader, { button: true, attrs: 'type="button" data-opick="1" title="Change leader"', note: 'you · change ▾' }) : FOF.heroHTML(s.leader, { note: 'player ' + (i + 1) })) + '</div>');
+      var mine = i === me, hex = colorHex(s.color), rdy = seatReady(s, row);
+      var role = s.cid === row.host_id ? 'Host' : s.bot ? 'Computer' : '';
+      var etat = s.cid === row.host_id || s.bot ? '' : '<span class="rdy' + (rdy ? ' on' : '') + '">' + FOF.icS(rdy ? 'check' : 'hourglass', 16) + ' ' + (rdy ? 'Ready' : 'Not ready yet') + '</span>';
+      var sortir = host && !mine ? '<button type="button" class="lien" data-rmbot="' + esc(s.cid) + '">' + (s.bot ? 'Remove' : 'Remove') + '</button>' : '';
+      h.push('<div class="prow seat' + (mine ? ' mine' : '') + '">' +
+        (mine ? '<button type="button" class="swatch" data-oswatch="1" style="background:' + hex + '" aria-label="Change color" title="Change color"></button>' : '<span class="swatch" style="background:' + hex + '"></span>') +
+        '<div class="pname-box">' + (mine ? '<input id="seatName" value="' + esc(s.name) + '" maxlength="16" aria-label="Your name">' : '<b class="sal-nom">' + esc(s.name) + '</b>') +
+        '<div class="sal-etat">' + (role ? '<span>' + role + '</span>' : '') + etat + sortir + '</div></div>' +
+        (mine ? FOF.heroHTML(s.leader, { button: true, attrs: 'type="button" data-opick="1" title="Change leader"', note: 'change' }) : FOF.heroHTML(s.leader, { note: '' })) + '</div>');
     });
-    for (var k = n; k < 6; k++) h.push('<div class="prow seat empty"><span class="swatch"></span><div class="seat-name muted">Open seat' + (k < 3 ? ' · 3 players minimum' : '') + '</div></div>');
-    var cs = carteDuSalon(row);
-    h.push('</div><div class="map-pick">' + mapPickHTML(cs, host) + (host ? '' : '<small class="muted mp-note">picked by the host</small>') + '</div>');
+    for (var k = n; k < 6; k++) h.push('<div class="prow seat empty"><span>Open seat' + (k < 3 ? ', you need at least 3 players' : '') + '</span>' +
+      (host && k === n ? '<button class="lien" type="button" data-addbot="1">Add a computer</button>' : '') + '</div>');
+    h.push('</div><div class="map-pick">' + mapPickHTML(cs, host) + (host ? '' : '<small class="mp-note">Picked by the host</small>') + '</div>');
     h.push('<p class="note">' + winText(Math.max(3, n), cs) + '</p><div class="setup-actions">');
-    if (host && n < 6) h.push('<button class="btn" type="button" data-addbot="1">' + FOF.ic('helm', 15) + ' Add a bot</button>');
     if (host) {
       var lock = n < 3 || !allRdy;
-      var lbl = n < 3 ? 'Waiting for players (' + n + '/3 minimum)'
-        : !allRdy ? 'Waiting for players to be ready (' + nRdy + '/' + n + ')'
-        : 'Start the game with ' + n + ' players';
-      h.push('<button class="btn primary" type="button" data-ostart="1" ' + (lock ? 'disabled' : '') + '>' + lbl + '</button>');
-    } else h.push('<span class="waiting">' + (allRdy ? 'Everyone’s ready - waiting for the host to start…' : 'Click ready once you’re all set (' + nRdy + '/' + n + ' ready).') + '</span>');
-    h.push('<button class="btn" type="button" data-oleave="1">Leave room</button></div>');
+      h.push('<button class="btn primary" type="button" data-ostart="1" ' + (lock ? 'disabled' : '') + '>Start the game</button>');
+      if (lock) h.push('<p class="sal-attente">' + (n < 3 ? 'You need ' + (3 - n) + ' more player' + (3 - n > 1 ? 's' : '') + ' to start.' : nRdy + ' of ' + n + ' players ready.') + '</p>');
+    } else {
+      var moi = me >= 0 && seatReady(row.seats[me], row);
+      h.push(moi ? '<button class="lien" type="button" data-oready="0">I’m not ready anymore</button>' : '<button class="btn primary" type="button" data-oready="1">I’m ready</button>');
+      h.push('<p class="sal-attente">' + (allRdy ? 'Everyone’s ready. The host can start the game.' : nRdy + ' of ' + n + ' players ready.') + '</p>');
+    }
+    h.push('</div>');
     $('lobby').innerHTML = h.join('');
   }
   function enterRoom(r) {
@@ -226,7 +233,7 @@
     }
     el.hidden = false;
     el.innerHTML = '<div class="modal-bg"><div class="modal wide"><h2>Choose a leader for <span style="color:' + colorHex(who.color) + '">' + esc(who.name || 'this player') + '</span></h2>' +
-      '<p class="muted">Each card shows the leader’s combat modifier (star), movement (arrow) and power.' + (online ? ' A leader already picked by another player isn’t available.' : ' A leader who’s already taken can be swapped: click it to trade.') + '</p>' +
+      '<p class="muted">Each card shows the leader’s combat strength, movement and power.' + (online ? ' A leader already picked by another player isn’t available.' : ' A leader who’s already taken can be swapped: click it to trade.') + '</p>' +
       '<div class="gallery">' + LEAD_KEYS.map(function (k) {
         var o = owner[k], mine = k === myKey, taken = o !== undefined && !mine;
         var name = taken ? (online ? room.row.seats[o].name : rows[o].name) : '';
@@ -326,6 +333,8 @@
         return;
       }
       if (d.bot !== undefined) { var rb = rows[+d.bot]; rb.bot = !rb.bot; if (rb.bot && (/^(Joueur|Player|Eudes|Félicie|Bot )/.test(rb.name) || DEFAULT_NAMES.indexOf(rb.name) >= 0)) rb.name = 'Bot ' + FOF.LEADERS[rb.leader].name.split(' ')[0]; return renderLocal(); }
+      // « Jouer maintenant » : vous contre trois ordinateurs, carte neuve
+      if (d.mode === 'vite') { count = 4; carte = 'proc'; initRows(); rows[0].name = myName() || 'You'; rows.slice(1, 4).forEach(function (r) { r.bot = true; r.name = FOF.LEADERS[r.leader].name.split(' ')[0]; }); renderLocal(); return $('startBtn').click(); }
       if (d.allbots) { rows.slice(1, count).forEach(function (r) { r.bot = true; r.name = 'Bot ' + FOF.LEADERS[r.leader].name.split(' ')[0]; }); return renderLocal(); }
       if (d.addbot) {
         return room.mutate(function (row) {
@@ -420,15 +429,13 @@
       tutoWanted = chk ? chk.checked : tutoWanted;
       try { localStorage.setItem('fof-tuto', tutoWanted ? '1' : '0'); localStorage.removeItem('fof-widesea'); } catch (e) {}
       var btn = $('startBtn'); if (btn.disabled) return;
-      btn.disabled = true; if (carte === 'proc') ecranGeneration(true);
-      FOF.prepareMap(players.length, function (pg) {
+      btn.disabled = true;
+      carteSure(players.length, carte, function (pg) {
+        var nv = FOF.newGame({ players: players, pregen: pg });
         ecranGeneration(false); btn.disabled = false;
-        FOF.startUI(FOF.newGame({ players: players, pregen: pg }));
+        FOF.startUI(nv);
         if (tutoWanted && FOF.tutorialStart) FOF.tutorialStart();
-      }, function (err) {
-        ecranGeneration(false); btn.disabled = false;
-        $('winInfo').textContent = 'The map couldn’t be generated (' + err.message + '). Please restart the game.';
-      }, carte);
+      }, function () { btn.disabled = false; btn.focus(); });
     });
     FOF.showSetup();
     // reprise automatique seulement dans l'onglet qui était déjà assis dans ce salon (après un rechargement)
