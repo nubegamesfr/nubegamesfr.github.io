@@ -10,9 +10,11 @@ Site vitrine de Nube Games et hébergement du prototype **Fields of Fire**.
 | `index.html` | accueil français |
 | `en/index.html` | accueil anglais |
 | `mentions-legales.html`, `confidentialite.html`, `conditions.html` | pages légales |
+| `regles.html`, `en/rules.html` | règles du jeu |
 | `404.html` | page d'erreur |
 | `css/style.css`, `js/main.js` | feuille de style et script du site |
-| `assets/images/` | visuels du site |
+| `assets/images/site/` | peinture, ruban, logo |
+| `assets/images/jeu/` | images du jeu, à remplacer sous le même nom (voir `IMAGES.md`) |
 | `fields-of-fire/` | le jeu, avec son propre README et son journal de versions |
 | `.nojekyll` | désactive Jekyll côté GitHub Pages |
 | `robots.txt`, `sitemap.xml` | indexation |
