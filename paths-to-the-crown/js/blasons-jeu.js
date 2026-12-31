@@ -11,11 +11,21 @@
   // texte du blason d'un joueur ; moi : c'est le mien, je vois toujours mon dessin
   function texte(t, couleur, moi) { if (!t || !lire(t)) return SECOURS[couleur] || SECOURS.crimson; return moi || montre() ? t : t.slice(0, 8); }
   function lire(t) { if (!(t in lus)) lus[t] = B.lire(t); return lus[t]; }
+  // sièges = [{ color, blason }] : rend un texte par siège. Un blason choisi n'est jamais changé ; qui n'en a pas (ordinateur, ancienne page)
+  // prend celui de sa couleur, ou un modèle encore libre si quelqu'un le porte. Même calcul chez tous les joueurs, sans hasard ni envoi.
+  function repartir(sieges, moi) {
+    var pris = {}, r = [], noms = B.MODELES.map(function (m) { return B.ecrire(m); }), sec = Object.keys(SECOURS).map(function (k) { return SECOURS[k]; }), suite = noms.filter(function (t) { return sec.indexOf(t) < 0; }).concat(noms), reste = [];
+    sieges.forEach(function (x, i) { if (x.blason && lire(x.blason)) { r[i] = texte(x.blason, x.color, i === moi); pris[x.blason.slice(0, 8)] = 1; } else reste.push(i); });
+    reste = reste.filter(function (i) { var t = SECOURS[sieges[i].color] || SECOURS.crimson; if (pris[t]) return true; pris[t] = 1; r[i] = t; });
+    reste.sort(function (a, b) { return sieges[a].color < sieges[b].color ? -1 : 1; });   // l'ordre des places change entre le salon et la partie
+    reste.forEach(function (i) { var t = suite.filter(function (x) { return !pris[x]; })[0] || SECOURS.crimson; pris[t] = 1; r[i] = t; });
+    return r;
+  }
   function pour(pid) {
     var st = F.currentState && F.currentState(), p = st && st.players[pid]; if (!p) return SECOURS.crimson;
     var net = F.currentNet && F.currentNet();
-    if (net && net.row) { var s = net.row.seats.filter(function (x) { return x.color === p.color; })[0]; var moi = s && s.cid === net.cid; return texte(s && s.blason || (moi ? mien() : null), p.color, moi); }
-    return texte(pid === 0 && !p.bot ? mien() : null, p.color, true);
+    var moi = -1, l = st.players.map(function (q, i) { var s = net && net.row ? net.row.seats.filter(function (x) { return x.color === q.color; })[0] : null, m = net && net.row ? !!(s && s.cid === net.cid) : i === 0 && !q.bot; if (m) moi = i; return { color: q.color, blason: s && s.blason || (m ? mien() : null) }; });
+    return repartir(l, moi)[pid];
   }
   function image(t, hex, px) {
     if (!pret) return ''; var cle = t + hex + px; if (images[cle]) return images[cle];
@@ -52,7 +62,7 @@
     var g = c.getContext('2d'), w = c.width, h = c.height; g.clearRect(0, 0, w, h); g.fillStyle = hex; g.fillRect(0, 0, w, h); var o = g.createLinearGradient(0, 0, w, 0); [[0, .22], [.25, 0], [.5, .14], [.75, 0], [1, .2]].forEach(function (q) { o.addColorStop(q[0], 'rgba(23,16,43,' + q[1] + ')'); }); g.fillStyle = o; g.fillRect(0, 0, w, h);
     if (!pret) return; var e = document.createElement('canvas'); e.width = Math.round(w * .92); e.height = Math.round(e.width * 131 / 116); B.rendre(e, lire(pour(pid)), '#ffe9d2', true); g.drawImage(e, w * .04, h * .07);
   }
-  F.Blasons = { pour: pour, texte: texte, mien: mien, image: image, html: html, envoyer: envoyer, reduire: reduire, alleger: alleger, etendard: etendard, montre: montre, get pret() { return pret; },
+  F.Blasons = { pour: pour, texte: texte, repartir: repartir, mien: mien, image: image, html: html, envoyer: envoyer, reduire: reduire, alleger: alleger, etendard: etendard, montre: montre, get pret() { return pret; },
     montrer: function (oui) { try { localStorage.setItem('fof-dessins', oui ? '1' : '0'); } catch (e) {} F.Blasons.change(); },
     change: function () { if (F.Plateau && F.Plateau.blasons) F.Plateau.blasons(); if (F.rerender) F.rerender(); } };
   B.quandPret(function () { pret = true; F.Blasons.change(); if (F.surBlasons) F.surBlasons(); });

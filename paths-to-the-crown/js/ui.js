@@ -60,6 +60,7 @@
     if (net) {
       net.on(function (row) {
         if (!row.state || !st) return;
+        if (row.status === 'closed') { FOF.clearOnline(); return versAccueil('La partie est terminée : il ne restait que des ordinateurs.'); }
         var mine = myTurn();
         // une écriture venue d'ailleurs (autre joueur, Espion) rend la pile d'annulation caduque
         try { if (JSON.stringify(row.state) !== JSON.stringify(st)) undoStack.length = 0; } catch (eU) { undoStack.length = 0; }
@@ -133,6 +134,24 @@
      actif : l'état était rechargé et l'Espion perdu, alors que la carte avait déjà été montrée. On
      passe donc par net.mutate, qui relit le dernier état du salon, y rejoue l'action et réessaie en
      cas de conflit. La carte n'est montrée qu'une fois l'écriture acceptée. */
+  /* Quand le dernier humain abandonne, il ne resterait que des ordinateurs : la partie s'arrête là, sans vainqueur (créateur, 31/12/2026). */
+  function quiAbandonne() {   // en local, jamais l'ordinateur dont c'est le tour
+    if (net) return net.seatIndex();
+    var c = FOF.cur(st); if (!c.bot && c.alive) return c.id;
+    var h = st.players.filter(function (p) { return !p.bot && p.alive; })[0]; return h ? h.id : -1;
+  }
+  function dernierHumain(pid) { return !st.players.some(function (p) { return p.alive && !p.bot && p.id !== pid; }); }
+  function versAccueil(msg) {
+    if (net) { net.stop(); net = null; }
+    document.body.classList.remove('online'); if (paused) setPause(false);
+    st = null; mode = null; pop = null; modal = null; undoStack.length = 0; $('modal').hidden = true; $('game').hidden = true; FOF.showSetup();
+    if (msg && $('netErr')) $('netErr').textContent = msg;
+  }
+  function arreterPartie() {
+    var r = net; FOF.statsAbandon(st);
+    if (r) { FOF.clearOnline(); r.mutate(function (row) { return row.status === 'playing' ? { status: 'closed' } : null; }).catch(function () {}); } else FOF.clearSaved();
+    versAccueil();
+  }
   function espionEnLigne(a, ok) {
     net.mutate(function (row) {
       if (!row.state) return null;
@@ -1279,14 +1298,15 @@
         '<div class="actions"><button class="btn primary" data-resume="1">' + FOF.ic('play', 15) + ' Reprendre</button></div></div>';
     }
     else if (modal && modal.kind === 'surrender') {
-      var me = net ? st.players[net.seatIndex()] : FOF.cur(st);
+      var qa = quiAbandonne(), me = st.players[qa] || st.players.filter(function (p) { return !p.bot; })[0] || FOF.cur(st), fin = dernierHumain(qa);
       // v1.8 : quitter ne veut pas forcément dire abandonner. On propose d'abord la mise en pause.
       h = '<div class="modal surrender"><h2>' + FOF.ic('flag', 22) + ' Quitter la partie ?</h2>' +
         '<p><b>' + esc(me.name) + '</b> s’apprête à quitter. Deux possibilités :</p>' +
         '<p><b>Mettre en pause 48 h</b> - la partie est conservée telle quelle. ' +
         (net ? 'Reprenez-la quand vous voulez avec le code <b>' + net.code + '</b>. ' : 'Vous la retrouverez depuis l’accueil. ') +
         'Si personne n’y touche pendant 48 heures, elle est abandonnée automatiquement.</p>' +
-        '<p><b>Abandonner maintenant</b> - vos territoires redeviennent neutres, vos aménagements sont détruits et vos unités défaussées.</p>' +
+        (fin ? '<p><b>Abandonner maintenant</b> - la partie s’arrête tout de suite, sans vainqueur : il ne resterait que des ordinateurs.</p>' :
+        '<p><b>Abandonner maintenant</b> - vos territoires redeviennent neutres, vos aménagements sont détruits et vos unités défaussées.</p>') +
         '<p class="warn-line">L’abandon est irréversible.</p>' +
         '<div class="actions"><button class="btn" data-close="1">Continuer la partie</button>' +
         '<button class="btn primary" data-pause="1">Mettre en pause 48 h</button>' +
@@ -1606,7 +1626,8 @@
     if (ds.kick !== undefined) { modal = { kind: 'kickc', pid: +ds.kick }; return render(); }
     if (ds.kickgo !== undefined) { modal = null; if (net && net.isHost()) espionEnLigne({ type: 'exclure', pid: +ds.kickgo }); return render(); }
     if (ds.surrender) {
-      var sid = net ? net.seatIndex() : st.cur;
+      var sid = quiAbandonne();
+      if (dernierHumain(sid)) return arreterPartie();
       modal = null;
       return dispatch({ type: 'surrender', pid: sid }, false, true);
     }
@@ -1708,7 +1729,7 @@
   function clickSound(ds) {
     if (ds.next) return st.phase === 'build' ? 'bell' : 'page';
     if (ds.collectgo) return 'page';
-    if (ds.buy !== undefined || ds.reserve !== undefined || ds.resrecrut) return 'coins';
+    if (ds.buy !== undefined || ds.reserve !== undefined || ds.resrecrut) return 'paiement';
     if (ds.discard !== undefined || ds.resdrop) return 'card';
     if (ds.build || ds.replace || ds.capital) return 'mallet';
     if (ds.pacify || ds.act === 'edouard' || ds.act === 'edouardgo') return 'dip';
@@ -1717,7 +1738,7 @@
     if (ds.effect) return 'magic';
     if (ds.go || ds.attack || ds.tsel) return 'click';   // v1.9.15 : plus de bruits de bataille (cri, épée tirée)
     if (ds.dcoin || ds.defgo) return 'spend';
-    if (ds.spy !== undefined || ds.spydecide !== undefined) return 'card';
+    if (ds.spy !== undefined || ds.spydecide !== undefined || ds.showmarket) return 'etal';
     return 'click';
   }
   document.addEventListener('change', function (e) { if (e.target.id === 'withLeader' && modal) { modal.withLeader = e.target.checked; render(); } });

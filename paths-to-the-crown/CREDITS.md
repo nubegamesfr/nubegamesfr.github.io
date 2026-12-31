@@ -111,3 +111,20 @@ Les sons de la v1.9.24 (enregistrements CC0 de Freesound) ne sont plus utilisés
 | `assets/animaux/vache.bin` | « Cow », Quaternius, CC0, allégé et repeint, poses ajoutées, https://poly.pizza/m/26zM1outCr |
 | `assets/batiments/campement.bin` (grande tente et charrette) | « Medieval Tent », rakutin, CC BY 4.0, simplifié et repeint (Sketchfab) |
 | `assets/sons/chantier-*.mp3`, `arrivee.mp3` | Montage d'enregistrements CC0 : « 100 CC0 metal and wood SFX » (rubberduck, OpenGameArt) et Freesound n° 812116, 841053, 733143, 658043, 394222, 516610, 675071, 480675, 325268, 429402, 701647, 640542 |
+
+## Bruitages, salon et fond d'ambiance (v1.9.32)
+
+Montages faits pour le jeu, choisis à l'écoute par le créateur. Aucun fichier d'origine n'est distribué, seulement nos montages.
+Deux sortes de sources :
+
+- **Sonniss, GDC Game Audio Bundle** (https://sonniss.com/gdc-bundle-license/) : usage commercial permis, crédit non exigé,
+  interdit de revendre les sons tels quels. Effectsworks (pièces), Ivo Vicic (cloche, feu), Epic Stock Media (bouton, toile,
+  pions en bois), Double Trouble Audio, Cinematic Sound Design, InMotionAudio (clé d'instrument, carton, panier, tissu), Just Sound Effects (vagues, campagne), David Dumais
+  (combat) et d'autres bibliothèques du même lot.
+- **CC0** : Kenney (kenney.nl), « Casino Audio » (carte posée), archives USC (tonneau, bois traîné) et Freesound n° 640542 (mer), 759918 (vent), 394222 (cordages).
+
+| Fichiers | Moment |
+|---|---|
+| `assets/sons/piece-*`, `pieces-2`, `payer-1`, `tour-cloche`, `clic-*`, `carte-*`, `des-*`, `deplacement-*`, `gagne-*`, `perdu-*` | pendant la partie |
+| `assets/sons/lobby/*` | arrivée en bateau et salon |
+| `assets/sons/ambiance-*` | fond permanent de la carte |

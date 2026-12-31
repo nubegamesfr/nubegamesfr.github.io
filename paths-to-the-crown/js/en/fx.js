@@ -204,6 +204,9 @@
         if (l.k === 'build') snd.push('build');
         if (l.k === 'dip+') snd.push('dip');
       });
+      // une cloche quand c'est à moi, puis mes pièces
+      var humain = o.online ? o.seat === st.cur : !st.players[st.cur].bot, gain = cur.gold[st.cur] - prev.gold[st.cur];
+      if (cur.turnNo !== prev.turnNo && humain && !cur.winner) { FOF.sfx('turn'); if (gain > 0) setTimeout(function () { FOF.sfx(gain > 1 ? 'coins' : 'coin'); }, 700); }
       if (cur.combat && cur.combat !== prev.combat) {
         var c = st.lastCombat, mine = o.online ? (o.seat === c.att ? c.win : o.seat === c.def ? !c.win : null) : c.win;
         FOF.sfx('dice3d'); if (mine !== null && !FOF.combatEnPlusieursFois(c)) setTimeout(function () { FOF.sfx(mine ? 'win' : 'loss'); }, 1350);   // v1.9.15 : plus de fracas d'épées, seulement les dés puis cor ou luth
@@ -212,11 +215,10 @@
         if (FOF.sonVictoire) FOF.sonVictoire(st.winner.type);
       } else if (Date.now() - (FOF.sfxLast || 0) < 700) { /* le clic a déjà fait son bruit */ }
       else if (snd.length) FOF.sfx(snd[0]);
-      else if (cur.turnNo !== prev.turnNo) FOF.sfx(o.online && o.seat === st.cur ? 'turn' : 'phase');
+      else if (cur.turnNo !== prev.turnNo) FOF.sfx('phase');
       else if (cur.phase !== prev.phase) FOF.sfx('phase');
       else if (document.querySelector('#tokens .tk.fx-moved') || (FOF.p3d && FOF.Plateau && FOF.Plateau.vientDeBouger)) FOF.sfx('move');
-      else if (cur.gold[st.cur] > prev.gold[st.cur]) FOF.sfx('coin');
-      else if (cur.gold[st.cur] < prev.gold[st.cur]) FOF.sfx('spend');
+      else if (humain && gain) FOF.sfx(gain > 1 ? 'coins' : gain > 0 ? 'coin' : 'spend');   // l'or des autres ne sonne pas
       prev = cur;
     },
     reset: function () { prev = null; tyransAttente.length = 0; }

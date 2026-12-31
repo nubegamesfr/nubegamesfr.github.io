@@ -15,6 +15,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function hex(id) { var c = F.PLAYER_COLORS.filter(function (x) { return x.id === id; })[0]; return c ? c.hex : '#c8413a'; }
   function sobre() { return F.animOn === false || matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  function son(q, k, D) { if (F.sonLobby) F.sonLobby(q, k, D); }
   function visible() { return !!(lb && lb.isConnected && lb.getClientRects().length); }
   function icone(n) { var d = F.PEINTES && F.PEINTES.dessins[n]; return d ? '<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">' + d[0].map(function (l, i) { return l.map(function (p) { return '<path fill-rule="evenodd"' + (i ? ' fill="#e02234"' : '') + ' d="' + p + '"/>'; }).join(''); }).join('') + '</svg>' : ''; }
   // n'écrit dans la page que ce qui a changé : le clavier et le lecteur d'écran gardent leur place
@@ -64,30 +65,32 @@
   }
   function pretDe(s, row) { return inf.pret ? inf.pret(s, row) : !!(s.bot || s.cid === row.host_id || s.ready); }
   function accorder() {
-    var row = room.row, moi = room.seatIndex(), nouveau = !ordre.length, vus = {}; ordre = [];
+    var row = room.row, moi = room.seatIndex(), nouveau = !ordre.length, vus = {}, bl = F.Blasons.repartir && F.Blasons.repartir(row.seats.map(function (s, i) { return { color: s.color, blason: s.blason || (i === moi ? F.Blasons.mien() : null) }; }), moi); ordre = [];
     row.seats.forEach(function (s, i) {
-      var j = gens[s.cid], c = hex(s.color), b = F.Blasons.texte(s.blason || (i === moi ? F.Blasons.mien() : null), s.color, i === moi); vus[s.cid] = 1;
-      if (!j) { j = gens[s.cid] = { cid: s.cid, img: {}, la: nouveau || !!s.bot || i === moi || sobre() }; if (nouveau && !arrive) j.d = 1; if (!j.la) { S.nefs.push({ j: j, t: Math.max(t, S.intro ? S.intro + F.Salle.DUREE : 0) }); } }
+      var j = gens[s.cid], c = hex(s.color), b = bl ? bl[i] : F.Blasons.texte(s.blason || (i === moi ? F.Blasons.mien() : null), s.color, i === moi); vus[s.cid] = 1;
+      if (!j) { j = gens[s.cid] = { cid: s.cid, img: {}, la: nouveau || i === moi || sobre() }; if (nouveau && !arrive) j.d = 1; if (!j.la) { S.nefs.push({ j: j }); } }
       if (j.texte !== b || j.hex !== c) { if (j.texte) j.d = 0; j.texte = b; j.hex = c; j.blason = F.Blason.lire(b); j.img = {}; }
-      j.nom = s.name || L('Joueur ', 'Player ') + (i + 1); j.color = s.color; j.dir = s.leader; j.bot = !!s.bot; j.hote = s.cid === row.host_id; j.pret = pretDe(s, row); j.moi = i === moi; if (j.moi) ordre.unshift(j); else ordre.push(j);
+      j.nom = s.name || L('Joueur ', 'Player ') + (i + 1); j.color = s.color; j.dir = s.leader; j.bot = !!s.bot; j.sansBlason = !s.blason && !s.bot; j.hote = s.cid === row.host_id; var pr0 = j.pret; j.pret = pretDe(s, row); if (pr0 === false && j.pret && !S.intro) son('pret'); j.moi = i === moi; if (j.moi) ordre.unshift(j); else ordre.push(j);
     });
-    Object.keys(gens).forEach(function (k) { if (!vus[k]) delete gens[k]; }); S.nefs = S.nefs.filter(function (n) { return vus[n.j.cid]; });
+    Object.keys(gens).forEach(function (k) { if (!vus[k]) delete gens[k]; }); S.nefs = S.nefs.filter(function (n) { return vus[n.j.cid] || n.t !== undefined; });   // parti en pleine traversée : son navire finit sa route
     S.sieges = []; for (var k = 0; k < 6; k++) S.sieges.push(ordre[k] || null);
-    if (nouveau) { if (arrive && !sobre()) { S.intro = t; lb.classList.add('part', 'mer'); q('.lb-passer').hidden = false; var s0 = S; setTimeout(function () { if (lb && S === s0) finArrivee(); }, 8000); } else S.jour = 1; }   // appareil lent ou image absente : on n'attend jamais plus de 8 s
+    if (nouveau) { if (arrive && !sobre()) { S.intro = t; lb.classList.add('part', 'mer'); q('.lb-passer').hidden = false; garde(S); } else { S.jour = 1; son('salle'); } }
     arrive = false; if (fiche && !gens[fiche]) fermer(); if (fiche && fiche !== 'x') ouvrirFiche(fiche, true);
     var h = ordre.filter(function (j) { return j.hote; })[0], nh = h ? h.nom : ''; q('.lb-tete h2').textContent = EN ? nh + '’s room' : 'Salon ' + (/^[aeiouyhàâéèêëîïôûü]/i.test(nh) ? 'd’' : 'de ') + nh; q('#roomCode').textContent = row.code;
     etiquettes(); agir();
   }
-  function finArrivee() { if (!S.intro) return; S.intro = 0; lb.classList.remove('part', 'mer'); q('.lb-passer').hidden = true; etiquettes(); }
+  // l'arrivée ne peut jamais rester bloquée : décor pas prêt en 6 s, ou 12 s écoulées à la montre (fenêtre cachée, appareil très lent), on entre dans la salle
+  function garde(s0) { setTimeout(function () { if (lb && S === s0 && !S.vu) finArrivee(); }, 6000); setTimeout(function () { if (lb && S === s0) finArrivee(); }, 12000); }
+  function finArrivee() { if (!S.intro) return; S.intro = 0; son('salle'); lb.classList.remove('part', 'mer'); q('.lb-passer').hidden = true; etiquettes(); }
 
   // où poser le nom, et la zone sensible du blason
   function ancre(p) { return { x: p.x, y: p.y, cy: p.yt + p.h * .4, cw: Math.max(44, p.w * .8), ch: Math.max(44, p.h * .44) }; }
   function etiquettes() {
     if (!S.places.length) return; var h = [], n = ordre.length, hote = room.isHost(), pc = mode === 'pc';
     S.places.forEach(function (p, i) { var j = S.sieges[i], a = ancre(p), st = 'left:' + a.x.toFixed(1) + 'px;top:' + a.y.toFixed(1) + 'px;' + (pc ? 'max-width:' + (p.w * 1.86).toFixed(0) + 'px;' : '');
-      if (!j || !j.la) { h.push('<div class="lb-j vide" style="' + st + '">' + (!j && i === n ? '<button class="lb-lien" type="button" data-lb="inviter">' + L('Inviter', 'Invite') + '</button>' + (hote ? '<button class="lb-lien" type="button" data-addbot="1">' + (pc ? L('Ajouter un ordinateur', 'Add a computer') : L('Ordinateur', 'Computer')) + '</button>' : '') : '<span>' + (j ? L('Accoste', 'Landing') : L('Place libre', 'Open seat')) + '</span>') + '</div>'); return; }
+      if (!j) { h.push('<div class="lb-j vide" style="' + st + '">' + (i === n ? '<button class="lb-lien" type="button" data-lb="inviter">' + L('Inviter', 'Invite') + '</button>' + (hote ? '<button class="lb-lien" type="button" data-addbot="1">' + (pc ? L('Ajouter un ordinateur', 'Add a computer') : L('Ordinateur', 'Computer')) + '</button>' : '') : '<span>' + L('Place libre', 'Open seat') + '</span>') + '</div>'); return; }
       if (j.moi) h.push('<button class="lb-cible" type="button" data-blason="1" aria-label="' + L('Changer mon blason', 'Change my crest') + '" style="left:' + a.x + 'px;top:' + a.cy + 'px;width:' + a.cw + 'px;height:' + a.ch + 'px"><i>' + L('Changer mon blason', 'Change my crest') + '</i></button>');
-      h.push('<button class="lb-j" type="button" data-fiche="' + esc(j.cid) + '" style="' + st + '--c:' + j.hex + '">' + portrait(j.dir) + '<b>' + esc(j.nom) + '</b><span class="' + (j.pret ? 'pret' : 'non') + '">' + (j.bot ? L('Ordinateur', 'Computer') : j.hote ? L('Hôte', 'Host') : j.pret ? L('Prêt', 'Ready') : L('Se prépare', 'Not ready yet')) + '</span></button>'); });
+      h.push('<button class="lb-j" type="button" data-fiche="' + esc(j.cid) + '" style="' + st + '--c:' + j.hex + '">' + portrait(j.dir) + '<b>' + esc(j.nom) + '</b><span class="' + (j.pret ? 'pret' : 'non') + '">' + (!j.la ? L('Accoste', 'Landing') : j.bot ? L('Ordinateur', 'Computer') : j.hote ? L('Hôte', 'Host') : j.pret ? L('Prêt', 'Ready') : L('Se prépare', 'Not ready yet')) + '</span></button>'); });
     ecrire('.lb-joueurs', h.join(''));
   }
   function cartes() { return [{ cle: 'proc', nom: L('Aléatoire', 'Random') }].concat(F.historicList ? F.historicList() : []); }
@@ -128,7 +131,8 @@
   function listeTchat() { var l = q('.lb-msgs'), i = q('.lb-gestes i'); l.innerHTML = chat.msgs.map(function (m) { return '<p style="--c:' + hex(m.color) + '"><b>' + esc(m.name) + L(' :', ':') + '</b> ' + esc(dit(m.msg)) + '</p>'; }).join('') || '<p>' + L('Aucun message. Dites bonjour !', 'No messages yet. Say hello!') + '</p>'; l.scrollTop = l.scrollHeight; i.hidden = !chat.nouveaux; i.textContent = chat.nouveaux; }
   function envoyer(m, rate) { F.chatSend(room, m).then(lire, function (e) { erreur(L('Message non envoyé : ', 'Message not sent: ') + e.message); if (rate) rate(); }); }
   function bulle(j, m) {
-    var i = S.sieges.indexOf(j), p = S.places[i]; if (!p || !j.la || S.intro || S.depart) return; var g = geste(m), d = document.createElement('div'), pc = mode === 'pc', l = pc ? 130 : 84, v = lb.querySelector('.lb-bulle[data-de="' + i + '"]'); if (v) v.remove();
+    if (!lb) return;
+    var i = S.sieges.indexOf(j), p = S.places[i]; if (!p || S.intro || S.depart) return; var g = geste(m), d = document.createElement('div'), pc = mode === 'pc', l = pc ? 130 : 84, v = lb.querySelector('.lb-bulle[data-de="' + i + '"]'); if (v) v.remove();
     // ordinateur : au-dessus de la tringle. Téléphone : sur le nom, sous l'étendard, pour ne jamais cacher un blason
     d.className = 'lb-bulle' + (pc ? '' : ' bas'); d.dataset.de = i; d.style.cssText = 'left:' + Math.min(S.W - l, Math.max(l, p.x)) + 'px;top:' + (pc ? p.yt - 12 : p.y + 3) + 'px'; d.innerHTML = (g ? icone(g[0]) : '') + '<span>' + esc(dit(m)) + '</span>'; lb.appendChild(d); setTimeout(function () { d.remove(); }, g ? 3000 : 5000);
   }
@@ -150,21 +154,28 @@
     var c = q('.lb-scene'), W = lb.clientWidth, H = lb.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2); if (!W || !H) return; var m = modeDe(W, H); mode = m; lb.dataset.mode = m;
     F.Salle.charger(m).then(function () { if (!lb || mode !== m || !visible()) return; S.W = W; S.H = H; S.mode = m; c.width = W * dpr; c.height = H * dpr; S.dpr = dpr; F.Salle.placer(S); S.vu = 1; etiquettes(); if (sobre()) une(); });
   }
-  function une(dt) { if (!S.vu) return; var x = q('.lb-scene').getContext('2d'); x.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); F.Salle.dessiner(x, t, dt === undefined ? 10 : dt, S); }
+  function une(dt) { if (!S.vu) return; var x = q('.lb-scene').getContext('2d'); S.sobre = sobre(); x.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); F.Salle.dessiner(x, t, dt === undefined ? 10 : dt, S); }
   function image(ms) {
-    if (!visible()) return arreter(); var n = ms / 1000, dt = Math.min(.05, n - avant); avant = n; var k = lb.clientWidth + 'x' + lb.clientHeight; if (k !== taille) { taille = k; placer(); }
-    if (S.vu && !document.querySelector('.bz')) { if (!sobre()) { t += dt; if (S.intro && t > S.intro + F.Salle.DUREE) finArrivee(); S.nefs.forEach(function (n) { if (!n.j.la && t > n.t + 1.4) { n.j.la = true; etiquettes(); } }); une(dt); } else if (!S.fixe || S.fixe !== etat()) { S.fixe = etat(); une(); } }
-    requestAnimationFrame(image);
+    if (!visible()) return arreter(); requestAnimationFrame(image); try { pas(ms); } catch (e) { rate(e); }
   }
+  function pas(ms) {
+    var n = ms / 1000, dt = Math.max(0, Math.min(.2, n - avant)); avant = n; var k = lb.clientWidth + 'x' + lb.clientHeight; if (k !== taille) { taille = k; placer(); }
+    if (S.vu && !document.querySelector('.bz')) { if (!sobre()) { t += dt; if (S.intro) son('mer', t - S.intro, F.Salle.DUREE); if (S.intro && t > S.intro + F.Salle.DUREE) finArrivee(); if (!S.intro) { var la = F.Salle.flotte(S, t); if (la.length) { etiquettes(); if (la.some(function (j) { return !j.bot; })) son('ami'); } } une(dt); } else if (S.nefs.length || !S.fixe || S.fixe !== etat()) { if (S.nefs.length) { S.nefs.forEach(function (n) { n.j.la = true; }); S.nefs = []; etiquettes(); } S.fixe = etat(); une(); } }
+  }
+  // un dessin qui échoue ne doit pas arrêter la page : on le signale une fois et on garde les noms et les boutons
+  var plainte = false; function rate(e) { if (!plainte && window.console) console.error('Lobby, dessin', e); plainte = true; if (S.intro) finArrivee(); }
+  F.Salle.arrivee = function () { taille = ''; ordre.forEach(function (j) { j.img = {}; }); };   // une image en retard est là
   function etat() { return ordre.map(function (j) { return j.cid + j.texte + j.hex + j.la + j.pret; }).join() + S.but + taille; }
   function demarrer() { if (tourne) return; tourne = true; taille = ''; avant = performance.now() / 1000; requestAnimationFrame(image); clearInterval(chat.minuteur); lire(); chat.minuteur = setInterval(function () { if (visible()) lire(); }, 2500); }
-  function arreter() { tourne = false; oublier(); document.documentElement.classList.remove('au-lobby'); if (lb) lb.remove(); lb = null; room = null; }
+  function arreter() { tourne = false; son('fin'); oublier(); document.documentElement.classList.remove('au-lobby'); if (lb) lb.remove(); lb = null; room = null; }
   function oublier() { clearInterval(chat.minuteur); chat = { ouvert: false, dernier: 0, msgs: [], nouveaux: 0, minuteur: null, premier: true, envoi: 0 }; if (tourne && lb) chat.minuteur = setInterval(function () { if (visible()) lire(); }, 2500); if (obs) obs.disconnect(); }
 
   /* ---------- départ : toutes les bougies s'allument, on plonge vers la table, puis le jeu prend le relais ---------- */
   function partir(suite) {
-    if (!visible() || sobre() || !S.vu || document.hidden) return suite(); finArrivee(); if (fiche) fermer(); S.but = 1; S.depart = t; lb.classList.add('part', 'depart'); clearInterval(chat.minuteur);
+    if (visible() && !document.hidden) son('depart');
+    if (!visible() || sobre() || !S.vu || document.hidden) return suite(); finArrivee(); if (fiche) fermer(); S.but = 1; S.depart = t; S.nefs.forEach(function (n) { n.j.la = true; }); lb.classList.add('part', 'depart'); clearInterval(chat.minuteur);
     setTimeout(function () { try { suite(); } finally { if (lb) lb.classList.remove('depart'); } }, 1900);
   }
+  F.Blason.quandPret(function () { ordre.forEach(function (j) { j.img = {}; }); });   // blasons redessinés avec leur matière si le pinceau est arrivé après
   F.Lobby = { embarquer: embarquer, rendre: rendre, partir: partir };
 })(window.FOF = window.FOF || {});

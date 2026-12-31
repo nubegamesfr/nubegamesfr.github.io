@@ -1,0 +1,28 @@
+/* Paths to the Crown - sons du salon : enregistrements choisis par le créateur (31/12/2026). lobby.js annonce les moments, ce fichier joue. */
+(function (F) {
+  'use strict';
+  var mer = null, salle = null, k0 = 0, suite = 0, dernier = '', DOS = 'lobby/';
+  var TOUS = ['voile-2', 'coque-1', 'coque-2', 'coque-3', 'corde-1', 'corde-2', 'accostage', 'bougie-1', 'lancement'];
+  function un(n, f) { F.son(DOS + n, f || 1); }
+  function craque() { var l = TOUS.slice(1, 6).filter(function (n) { return n !== dernier; }); dernier = l[Math.random() * l.length | 0]; un(dernier); }
+  function entrer() { if (!salle) salle = F.boucle(DOS + 'salle-boucle', 1, 32, 1.5); }
+  function finMer(s) { if (mer) mer.arreter(s); mer = null; }
+  // k = secondes depuis le début de la traversée, D = sa durée
+  var M = {
+    mer: function (k, D) {
+      if (!mer) { mer = F.boucle(DOS + 'bateau-boucle', 1, 24, .4); k0 = 0; suite = 1.1 + Math.random() * .5; }
+      if (k0 < .3 && k >= .3) un('voile-2');
+      if (k >= suite && k < D - 1) { craque(); suite = k + 1.5 + Math.random() * 1.5; }
+      if (k0 < D - .15 && k >= D - .15) un('accostage');
+      k0 = k;
+    },
+    salle: function () { finMer(1.5); entrer(); },
+    ami: function () { un('accostage', .5); },
+    pret: function () { un('bougie-1'); },
+    depart: function () { un('lancement'); },
+    fin: function () { finMer(.5); if (salle) salle.arreter(1.2); salle = null; }
+  };
+  F.sonLobby = function (quoi, k, D) { try { if (F.boucle) M[quoi](k, D); } catch (e) {} };
+  // chargés dès qu'on demande un salon, pour être là quand le bateau part
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mode="create"],[data-mode="join"],.lb-debut') && F.sonPret) F.sonPret(TOUS.map(function (n) { return DOS + n; }), [DOS + 'bateau-boucle', DOS + 'salle-boucle']); }, true);
+})(window.FOF = window.FOF || {});

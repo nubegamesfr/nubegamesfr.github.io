@@ -152,6 +152,7 @@
   // une partie sans action depuis plus de 48 h est close automatiquement
   function checkStale(r) {
     var row = r.row;
+    if (row && row.status === 'closed') { if (FOF.clearOnline) FOF.clearOnline(); throw new Error('This game is over.'); }
     if (row && row.status === 'playing' && row.state && row.state.t0 < FOF.PURGE_BEFORE) {
       FOF.statsAbandon(row.state);
       return r.cas({ status: 'closed' }).catch(function () {}).then(function () {

@@ -16,3 +16,9 @@ html.p3d #boardWrap > canvas:not(#cv3d), html.p3d #tokens { display: none; }
   html.p3d #game .banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; }
 }
 @media (min-width: 1151px) { html.p3d #game .market.compact { padding-left: 212px; } html.p3d #game .market.compact h3 { min-width: 0; margin: 0; } }
+/* avis : la 3D est coupée parce que le navigateur n'utilise pas la carte graphique */
+.avis3d{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(680px,calc(100vw - 24px));box-sizing:border-box;padding:16px 20px;background:#17102b;color:#ffe9d2;box-shadow:0 10px 34px #000a;font:400 18px/1.35 Grenze,Georgia,serif}
+.avis3d p{margin:0}.avis3d b{display:block;font:600 26px/1.1 "Grenze Gotisch",Georgia,serif;margin-bottom:4px}.avis3d div{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
+.avis3d button{min-height:44px;padding:6px 18px 9px;border:0;background:#ffe9d2;color:#17102b;font:600 18px/1 Grenze,Georgia,serif;cursor:pointer}.avis3d button+button{background:none;color:#ffe9d2;box-shadow:inset 0 -3px #e02234;padding-inline:4px}.avis3d button:focus-visible{outline:3px solid #f0a878;outline-offset:3px}
+body:has(#game:not([hidden])) .avis3d{bottom:auto;top:calc(100px + env(safe-area-inset-top))}
+html:is(.embarque,.au-lobby) .avis3d{display:none}
