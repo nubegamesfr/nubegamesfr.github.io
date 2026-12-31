@@ -25,8 +25,10 @@
   function portrait(k) { return '<img src="' + (F.LOBBY_ASSETS || 'assets/lobby/') + 'h_' + k + '.webp" alt="">'; }
 
   /* ---------- embarquement : son nom, son blason, un seul bouton. faire(nom) rend une promesse (créer ou rejoindre le salon) ---------- */
+  // opt.mode 'table' : partie sur cet écran, sans serveur. Nom et blason connus : on embarque directement
   function embarquer(opt, faire) {
     var G = F.Graphismes; if (G && G.attend()) return G.demander(function () { embarquer(opt, faire); });   // avant toute image lourde
+    if (opt.mode === 'table' && opt.nom && F.Blason.charger()) { F.Salle.charger(modeDe(innerWidth, innerHeight), potato()); arrive = true; return faire(opt.nom); }
     var B = F.Blason, z = document.createElement('div'), nom = opt.nom || '', deja = B.charger(), occupe = false, avantLui = document.activeElement; document.body.appendChild(z); F.Salle.charger(modeDe(innerWidth, innerHeight), potato());   // les images arrivent pendant qu'on choisit son blason
     function dire(s) { z.querySelector('.bz-dit').textContent = s; }
     document.documentElement.classList.add('embarque'); function clore() { z.remove(); document.documentElement.classList.remove('embarque'); }
@@ -34,7 +36,7 @@
     B.ouvrir(z, { nom: nom || L('Votre nom', 'Your name'), couleur: F.PLAYER_COLORS[0].hex, blason: B.MODELES[Math.random() * B.MODELES.length | 0], sansGarder: true, ferme: fin, garde: function (texte) {
       if (occupe) return; nom = nom.trim().slice(0, 16); if (!nom) { dire(L('Écrivez votre nom pour embarquer.', 'Enter your name to set sail.')); return z.querySelector('.lb-moi input').focus(); }
       try { localStorage.setItem('fof-blason', texte); localStorage.setItem('fof-name', nom); } catch (e) {}
-      occupe = true; b.disabled = true; dire(opt.mode === 'join' ? L('On rejoint le salon ', 'Joining room ') + opt.code + '…' : L('On ouvre votre salon…', 'Opening your room…')); arrive = true;
+      occupe = true; b.disabled = true; dire(opt.mode === 'table' ? '' : opt.mode === 'join' ? L('On rejoint le salon ', 'Joining room ') + opt.code + '…' : L('On ouvre votre salon…', 'Opening your room…')); arrive = true;
       Promise.resolve(faire(nom)).then(clore, function (e) { arrive = false; occupe = false; b.disabled = false; dire(e && e.message || L('Le salon ne répond pas. Réessayez.', 'The room isn’t responding. Try again.')); }); } });
     var d = z.firstChild, b = d.querySelector('[data-bz=garder]'); d.classList.add('lb-debut'); d.querySelector('h1').textContent = L('Votre nom, votre blason', 'Your name, your crest'); b.textContent = L('Embarquer', 'Set sail');
     d.querySelector('.bz-cote').insertAdjacentHTML('afterbegin', '<label class="lb-moi">' + L('Votre nom', 'Your name') + '<input maxlength="16" autocomplete="nickname" value="' + esc(nom) + '"></label>'); var i = d.querySelector('.lb-moi input');
@@ -48,7 +50,7 @@
   function monter() {
     boite = document.getElementById('lobby'); htmls = {}; fiche = null;
     boite.innerHTML = '<div class="lb"><canvas class="lb-scene" aria-hidden="true"></canvas><div class="lb-voile"></div>' +
-      '<header class="lb-tete"><h2></h2><button class="lb-lien" type="button" data-oleave="1">' + L('Quitter', 'Leave') + '</button>' + (F.Graphismes ? '<button class="lb-lien" type="button" data-lb="graphismes">' + L('Graphismes', 'Graphics') + '</button>' : '') + '</header>' +
+      '<header class="lb-tete"><h2></h2><button class="lb-lien" type="button" data-oleave="1">' + L('Quitter', 'Leave') + '</button>' + '</header><section class="lb-graph"></section>' +
       '<div class="lb-code"><small>' + L('Code du salon', 'Room code') + '</small><strong id="roomCode"></strong><button class="lb-clair" type="button" data-lb="inviter">' + L('Inviter des amis', 'Invite friends') + '</button></div>' +
       '<div class="lb-joueurs"></div><section class="lb-carte" aria-label="' + L('Carte', 'Map') + '"></section>' +
       '<div class="lb-gestes" role="group" aria-label="' + L('En attendant', 'While you wait') + '">' + GESTES.map(function (g, i) { return '<button type="button" data-geste="' + i + '">' + icone(g[0]) + g[1] + '</button>'; }).join('') + '<button type="button" data-lb="tchat" aria-expanded="false">' + icone('bulle') + '<span>' + L('Tchat', 'Chat') + '</span><i hidden></i></button></div>' +
@@ -56,7 +58,8 @@
       '<p class="lb-err" role="alert"></p><p class="lb-regles"></p>' +
       '<section class="lb-tchat" aria-label="' + L('Tchat', 'Chat') + '" hidden><header><b>' + L('Tchat', 'Chat') + '</b><button class="lb-lien" type="button" data-lb="tchat">' + L('Fermer', 'Close') + '</button></header><div class="lb-msgs" role="log"></div><form><input maxlength="300" aria-label="' + L('Votre message', 'Your message') + '" placeholder="' + L('Votre message', 'Your message') + '" autocomplete="off"><button class="lb-clair" type="submit">' + L('Envoyer', 'Send') + '</button></form></section>' +
       '<button class="lb-lien lb-passer" type="button" data-lb="passer" hidden>' + L('Passer l’arrivée', 'Skip the voyage') + '</button><div class="lb-fiche" hidden></div></div>';
-    lb = boite.firstChild; lb.addEventListener('click', clic); lb.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var i = q('.lb-tchat input'), m = i.value.trim(); if (m) { i.value = ''; envoyer(m, function () { i.value = m; }); } });
+    lb = boite.firstChild; lb.addEventListener('click', clic); setTimeout(peinture, 1500); if (!gardeCarte) { gardeCarte = true; document.getElementById('setup').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-carte]'); if (b && !b.isConnected) e.stopPropagation(); }); }   // bouton de carte redessiné par main.js : la table du jeu ne doit pas le prendre pour une carte du marché
+    if (room.local) { lb.classList.add('table'); q('.lb-code').remove(); q('.lb-gestes').outerHTML = '<div class="lb-solo"><button class="lb-lien" type="button" data-lb="melanger">' + L('Mélanger les dirigeants', 'Shuffle the leaders') + '</button><label><input type="checkbox" id="tutoChk"' + (room.tuto() ? ' checked' : '') + '>' + L('Didacticiel, 3 tours', 'Tutorial, 3 turns') + '</label></div>'; } lb.addEventListener('change', function (e) { if (room.local && e.target.dataset.name !== undefined) { e.target.blur(); room.nommer(+e.target.dataset.name); } }); lb.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var i = q('.lb-tchat input'), m = i.value.trim(); if (m) { i.value = ''; envoyer(m, function () { i.value = m; }); } });
     // les messages d'erreur du jeu s'affichent aussi ici
     var ne = document.getElementById('netErr'); if (obs) obs.disconnect(); if (ne) { obs = new MutationObserver(function () { if (visible()) erreur(ne.textContent); }); obs.observe(ne, { childList: true, characterData: true, subtree: true }); }
   }
@@ -74,14 +77,14 @@
       var j = gens[s.cid], c = hex(s.color), b = bl ? bl[i] : F.Blasons.texte(s.blason || (i === moi ? F.Blasons.mien() : null), s.color, i === moi); vus[s.cid] = 1;
       if (!j) { j = gens[s.cid] = { cid: s.cid, img: {}, la: nouveau || i === moi || sobre() }; if (nouveau && !arrive) j.d = 1; if (!j.la) { S.nefs.push({ j: j }); } }
       if (j.texte !== b || j.hex !== c) { if (j.texte) j.d = 0; j.texte = b; j.hex = c; j.blason = F.Blason.lire(b); j.img = {}; }
-      j.nom = s.name || L('Joueur ', 'Player ') + (i + 1); j.color = s.color; j.dir = s.leader; j.bot = !!s.bot; j.sansBlason = !s.blason && !s.bot; j.hote = s.cid === row.host_id; var pr0 = j.pret; j.pret = pretDe(s, row); if (pr0 === false && j.pret && !S.intro) son('pret'); j.moi = i === moi; if (j.moi) ordre.unshift(j); else ordre.push(j);
+      j.nom = s.name || L('Joueur ', 'Player ') + (i + 1); j.color = s.color; j.dir = s.leader; j.bot = !!s.bot; j.sansBlason = !s.blason && !s.bot && !room.local; j.hote = s.cid === row.host_id; var pr0 = j.pret; j.pret = pretDe(s, row); if (pr0 === false && j.pret && !S.intro) son('pret'); j.moi = i === moi; if (j.moi) ordre.unshift(j); else ordre.push(j);
     });
     Object.keys(gens).forEach(function (k) { if (!vus[k]) delete gens[k]; }); S.nefs = S.nefs.filter(function (n) { return vus[n.j.cid] || n.t !== undefined; });   // parti en pleine traversée : son navire finit sa route
     S.sieges = []; for (var k = 0; k < 6; k++) S.sieges.push(ordre[k] || null);
     if (nouveau) { if (arrive && !sobre()) { S.intro = t; lb.classList.add('part', 'mer'); q('.lb-passer').hidden = false; garde(S); } else { S.jour = 1; son('salle'); } }
     arrive = false; if (fiche && !gens[fiche]) fermer(); if (fiche && fiche !== 'x') ouvrirFiche(fiche, true);
-    var h = ordre.filter(function (j) { return j.hote; })[0], nh = h ? h.nom : ''; q('.lb-tete h2').textContent = EN ? nh + '’s room' : 'Salon ' + (/^[aeiouyhàâéèêëîïôûü]/i.test(nh) ? 'd’' : 'de ') + nh; q('#roomCode').textContent = row.code;
-    etiquettes(); agir();
+    var h = ordre.filter(function (j) { return j.hote; })[0], nh = h ? h.nom : ''; q('.lb-tete h2').textContent = EN ? nh + '’s room' : 'Salon ' + (/^[aeiouyhàâéèêëîïôûü]/i.test(nh) ? 'd’' : 'de ') + nh; if (room.local) q('.lb-tete h2').textContent = L('Votre table', 'Your table'); else q('#roomCode').textContent = row.code;
+    etiquettes(); agir(); blocGraphismes();
   }
   // l'arrivée ne peut jamais rester bloquée : décor pas prêt en 6 s, ou 12 s écoulées à la montre (fenêtre cachée, appareil très lent), on entre dans la salle
   function garde(s0) { setTimeout(function () { if (lb && S === s0 && !S.vu) finArrivee(); }, 6000); setTimeout(function () { if (lb && S === s0) finArrivee(); }, 12000); }
@@ -92,9 +95,9 @@
   function etiquettes() {
     if (!S.places.length) return; var h = [], n = ordre.length, hote = room.isHost(), pc = mode === 'pc';
     S.places.forEach(function (p, i) { var j = S.sieges[i], a = ancre(p), st = 'left:' + a.x.toFixed(1) + 'px;top:' + a.y.toFixed(1) + 'px;' + (pc ? 'max-width:' + (p.w * 1.86).toFixed(0) + 'px;' : '');
-      if (!j) { h.push('<div class="lb-j vide" style="' + st + '">' + (i === n ? '<button class="lb-lien" type="button" data-lb="inviter">' + L('Inviter', 'Invite') + '</button>' + (hote ? '<button class="lb-lien" type="button" data-addbot="1">' + (pc ? L('Ajouter un ordinateur', 'Add a computer') : L('Ordinateur', 'Computer')) + '</button>' : '') : '<span>' + L('Place libre', 'Open seat') + '</span>') + '</div>'); return; }
+      if (!j) { h.push('<div class="lb-j vide" style="' + st + '">' + (i === n ? (room.local ? '<button class="lb-lien" type="button" data-lb="ami">' + (pc ? L('Ajouter un ami ici', 'Add a friend here') : L('Ami ici', 'Friend here')) + '</button>' : '<button class="lb-lien" type="button" data-lb="inviter">' + L('Inviter', 'Invite') + '</button>') + (hote ? '<button class="lb-lien" type="button" data-addbot="1">' + (pc ? L('Ajouter un ordinateur', 'Add a computer') : L('Ordinateur', 'Computer')) + '</button>' : '') : '<span>' + L('Place libre', 'Open seat') + '</span>') + '</div>'); return; }
       if (j.moi) h.push('<button class="lb-cible" type="button" data-blason="1" aria-label="' + L('Changer mon blason', 'Change my crest') + '" style="left:' + a.x + 'px;top:' + a.cy + 'px;width:' + a.cw + 'px;height:' + a.ch + 'px"><i>' + L('Changer mon blason', 'Change my crest') + '</i></button>');
-      h.push('<button class="lb-j" type="button" data-fiche="' + esc(j.cid) + '" style="' + st + '--c:' + j.hex + '">' + portrait(j.dir) + '<b>' + esc(j.nom) + '</b><span class="' + (j.pret ? 'pret' : 'non') + '">' + (!j.la ? L('Accoste', 'Landing') : j.bot ? L('Ordinateur', 'Computer') : j.hote ? L('Hôte', 'Host') : j.pret ? L('Prêt', 'Ready') : L('Se prépare', 'Not ready yet')) + '</span></button>'); });
+      h.push('<button class="lb-j" type="button" data-fiche="' + esc(j.cid) + '" style="' + st + '--c:' + j.hex + '">' + portrait(j.dir) + '<b>' + esc(j.nom) + '</b><span class="' + (j.pret ? 'pret' : 'non') + '">' + (!j.la ? L('Accoste', 'Landing') : j.bot ? L('Ordinateur', 'Computer') : room.local ? j.moi ? L('Vous', 'You') : L('Sur cet écran', 'On this screen') : j.hote ? L('Hôte', 'Host') : j.pret ? L('Prêt', 'Ready') : L('Se prépare', 'Not ready yet')) + '</span></button>'); });
     ecrire('.lb-joueurs', h.join(''));
   }
   function cartes() { return [{ cle: 'proc', nom: L('Aléatoire', 'Random') }].concat(F.historicList ? F.historicList() : []); }
@@ -113,27 +116,51 @@
   function poser(h, garder) { var f = q('.lb-fiche'); if (!garder) retour = document.activeElement; f.innerHTML = '<div class="lb-f" role="dialog" aria-modal="true">' + h + '</div>'; f.hidden = false; if (!garder) { var b = f.querySelector('[data-lb=fermer]'); if (b) b.focus(); } }
   function fermer() { fiche = null; htmls.quoi = htmls.fiche = ''; var f = q('.lb-fiche'); f.hidden = true; f.innerHTML = ''; if (retour && retour.isConnected) retour.focus(); }
   var FERME = '<button class="lb-clair" type="button" data-lb="fermer">' + L('Fermer', 'Close') + '</button>';
+  // partie sur cet écran : la fiche de chacun est à vous. Nom (écouté par main.js, data-name), couleur, ami ou ordinateur, dirigeant (data-pickhero)
+  function ficheTable(j, garder) {
+    var k = room.rang(j.cid), n = ordre.length, h = '<div class="lb-qui"><canvas width="260" height="294"></canvas><div><label>' + L('Nom', 'Name') + '<input data-name="' + k + '" maxlength="16" autocomplete="off" value="' + esc(j.nom) + '"></label>' +
+      '<div class="lb-choix" role="group" aria-label="' + L('Qui joue', 'Who plays') + '"><button type="button" data-role="0" aria-pressed="' + !j.bot + '">' + (j.moi ? L('Moi', 'Me') : L('Ami, sur cet écran', 'Friend, on this screen')) + '</button><button type="button" data-role="1" aria-pressed="' + j.bot + '">' + L('Ordinateur', 'Computer') + '</button></div>' +
+      '<div class="lb-coul" role="group" aria-label="' + L('Couleur', 'Color') + '">' + F.PLAYER_COLORS.map(function (c) { var o = ordre.some(function (x) { return x !== j && x.color === c.id; }); return '<button type="button" data-couleur="' + c.id + '" aria-label="' + esc(c.name || c.id) + '" title="' + esc(c.name || c.id) + '" style="--c:' + c.hex + '" aria-pressed="' + (c.id === j.color) + '"' + (o ? ' disabled' : '') + '></button>'; }).join('') + '</div>' + (j.moi ? '<button class="lb-lien" type="button" data-blason="1">' + L('Changer mon blason', 'Change my crest') + '</button>' : '') + '</div></div>' +
+      '<div class="lb-dir">' + portrait(j.dir) + '<div><b>' + esc(F.LEADERS[j.dir].name) + '</b><p>' + esc(F.LEADERS[j.dir].text) + '</p></div></div><div class="lb-bas"><button class="lb-lien" type="button" data-pickhero="' + k + '">' + L('Changer de dirigeant', 'Change leader') + '</button>' + (j.moi || n < 4 ? '' : '<button class="lb-lien" type="button" data-rmbot="' + esc(j.cid) + '">' + L('Retirer', 'Remove') + '</button>') + FERME + '</div>';
+    var e = document.activeElement, m = h + j.texte; if (garder && (htmls.fiche === m || e && e.dataset && e.dataset.name !== undefined)) return; var g = garder && e && lb.contains(e) ? e.dataset.role !== undefined ? '[data-role="' + e.dataset.role + '"]' : e.dataset.couleur ? '[data-couleur="' + e.dataset.couleur + '"]' : '' : '';
+    fiche = j.cid; htmls.fiche = m; htmls.quoi = 'qui'; poser(h, garder); if (g) q('.lb-f ' + g).focus(); F.Blason.rendre(q('.lb-f canvas'), j.blason, j.hex);
+  }
   function ouvrirFiche(cid, garder) {
-    var j = gens[cid]; if (!j) return; var pris = ordre.filter(function (x) { return x !== j; }).map(function (x) { return x.color; });
+    var j = gens[cid]; if (!j) return; if (room.local) return ficheTable(j, garder); var pris = ordre.filter(function (x) { return x !== j; }).map(function (x) { return x.color; });
     var h = '<div class="lb-qui"><canvas width="260" height="294"></canvas><div>' + (j.moi ? '<label>' + L('Votre nom', 'Your name') + '<input id="seatName" maxlength="16" autocomplete="nickname" value="' + esc(j.nom) + '"></label><div class="lb-coul" role="group" aria-label="' + L('Votre couleur', 'Your color') + '">' + F.PLAYER_COLORS.map(function (c) { return '<button type="button" data-couleur="' + c.id + '" aria-label="' + esc(c.name || c.id) + '" title="' + esc(c.name || c.id) + '" style="--c:' + c.hex + '" aria-pressed="' + (c.id === j.color) + '"' + (pris.indexOf(c.id) >= 0 ? ' disabled' : '') + '></button>'; }).join('') + '</div><button class="lb-lien" type="button" data-blason="1">' + L('Changer mon blason', 'Change my crest') + '</button>' : '<h3>' + esc(j.nom) + '</h3><span>' + (j.bot ? L('Joué par l’ordinateur', 'Played by the computer') : j.hote ? L('Hôte du salon', 'Room host') : j.pret ? L('Prêt', 'Ready') : L('Se prépare', 'Not ready yet')) + '</span>') + '</div></div>' +
       '<div class="lb-dir">' + portrait(j.dir) + '<div><b>' + esc(F.LEADERS[j.dir].name) + '</b><p>' + esc(F.LEADERS[j.dir].text) + '</p></div></div><div class="lb-bas">' + (j.moi ? '<button class="lb-lien" type="button" data-opick="1">' + L('Changer de dirigeant', 'Change leader') + '</button>' : room.isHost() ? '<button class="lb-lien" type="button" data-rmbot="' + esc(j.cid) + '">' + (j.bot ? L('Retirer', 'Remove') : L('Exclure', 'Kick')) + '</button>' : '<span></span>') + FERME + '</div>';
     if (garder && (htmls.fiche === h + j.texte || document.activeElement && document.activeElement.id === 'seatName')) return; fiche = cid; htmls.fiche = h + j.texte; htmls.quoi = 'qui'; poser(h, garder); F.Blason.rendre(q('.lb-f canvas'), j.blason, j.hex);
   }
   function ficheCarte() { var hote = room.isHost(), c = inf.carte || 'proc', h = '<h3>' + L('La carte', 'The map') + '</h3>' + (hote ? '<div class="lb-choix grand">' + cartes().map(function (x) { return '<button type="button" data-carte="' + x.cle + '" aria-pressed="' + (x.cle === c) + '">' + esc(x.nom) + '</button>'; }).join('') + '</div>' : '<p>' + L('Choisie par l’hôte : ', 'Picked by the host: ') + esc((cartes().filter(function (x) { return x.cle === c; })[0] || {}).nom) + '.</p>') + (inf.victoire ? '<p>' + inf.victoire + '</p>' : '') + '<div class="lb-bas"><span></span>' + FERME + '</div>'; if (htmls.quoi === 'carte' && htmls.fiche === h) return; var deja = htmls.quoi === 'carte'; fiche = 'x'; htmls.quoi = 'carte'; htmls.fiche = h; poser(h, deja); }
-  function ficheGraphismes() { fiche = 'x'; htmls.quoi = 'graphismes'; poser('<h3>' + L('Graphismes', 'Graphics') + '</h3><p>' + L('Pour votre appareil seulement.', 'For your device only.') + '</p>' + F.Graphismes.boutons(F.Graphismes.niveau()) + '<div class="lb-bas"><span></span>' + FERME + '</div>'); q('.lb-f').classList.add('large'); }
+  /* ---------- plein écran, sur ordinateur seulement ---------- */
+  var plein = { possible: !!document.fullscreenEnabled && matchMedia('(hover: hover) and (pointer: fine)').matches, part: false,
+    actif: function () { return !!document.fullscreenElement; }, garder: function (v) { try { localStorage.setItem('fof-plein', v ? '1' : '0'); } catch (e) {} }, voulu: function () { try { return localStorage.getItem('fof-plein') === '1'; } catch (e) { return false; } },
+    entrer: function () { var r = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); return r && r.catch(function () {}); }, basculer: function () { if (plein.actif()) document.exitFullscreen(); else plein.entrer(); },
+    mot: function () { return plein.actif() ? L('Quitter le plein écran', 'Exit full screen') : L('Plein écran', 'Full screen'); } };
+  if (plein.possible) {
+    window.addEventListener('pagehide', function () { plein.part = true; });
+    document.addEventListener('fullscreenchange', function () { if (!plein.part) plein.garder(plein.actif()); if (lb && S && visible()) blocGraphismes(); var b = document.getElementById('pleinBtn'); if (b) b.lastChild.textContent = plein.mot(); });
+    // le navigateur exige un clic : le choix gardé revient au premier bouton pressé sur l'accueil
+    document.addEventListener('click', function (e) { if (plein.voulu() && !plein.actif() && e.target.closest && e.target.closest('[data-mode],[data-resume]')) plein.entrer(); }, true);
+    var menuPlein = function () { var m = document.getElementById('tMenu'), avant = document.getElementById('setBtn'); if (!m || !avant || document.getElementById('pleinBtn')) return; var b = document.createElement('button'); b.type = 'button'; b.id = 'pleinBtn'; b.className = 'btn ghost'; b.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span></span>'; b.lastChild.textContent = plein.mot(); b.addEventListener('click', plein.basculer); m.insertBefore(b, avant.parentNode === m ? avant : null); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', menuPlein); else menuPlein();
+  }
+  // le bloc Graphismes, toujours visible dans la salle
+  function blocGraphismes() { var G = F.Graphismes; if (!G) return; var n = G.niveau(), ici = G.niveaux.filter(function (x) { return x[0] === n; })[0], e = document.activeElement, g = e && e.dataset && e.dataset.gq && lb.contains(e);
+    ecrire('.lb-graph', '<h3>' + L('Graphismes', 'Graphics') + '</h3><div role="group" aria-label="' + L('Graphismes', 'Graphics') + '">' + G.niveaux.map(function (x) { return '<button type="button" data-gq="' + x[0] + '" aria-pressed="' + (x[0] === n) + '"' + (x[0] !== 'potato' && !F.webgl ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' + (plein.possible ? '<button class="lb-plein" type="button" data-lb="plein">' + plein.mot() + '</button>' : '') + '<p>' + ici[2] + '</p>'); if (g) q('.lb-graph [data-gq=' + n + ']').focus(); }
   // changé depuis le salon : on recharge les peintures du bon poids et on redessine
-  if (F.Graphismes) F.Graphismes.change = function () { if (!lb || !S) return; taille = ''; S.fixe = null; ordre.forEach(function (j) { j.img = {}; }); if (sobre() && S.intro) finArrivee(); };
+  if (F.Graphismes) F.Graphismes.change = function () { if (!lb || !S) return; blocGraphismes(); taille = ''; S.fixe = null; ordre.forEach(function (j) { j.img = {}; }); if (sobre() && S.intro) finArrivee(); };
   function lien() { return location.origin + location.pathname + '?salon=' + room.code; }
   function inviter(b) {
     if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: 'Paths to the Crown', text: L('Rejoins ma partie de Paths to the Crown. Code : ', 'Join my Paths to the Crown game. Code: ') + room.code, url: lien() }).catch(function () {});
     function main() { fiche = 'x'; htmls.quoi = 'lien'; poser('<h3>' + L('Inviter des amis', 'Invite friends') + '</h3><label>' + L('Envoyez ce lien, ou donnez le code ', 'Send this link, or share the code ') + esc(room.code) + '<input id="roomLink" readonly value="' + esc(lien()) + '"></label><div class="lb-bas"><span></span>' + FERME + '</div>'); q('#roomLink').select(); }
     if (!navigator.clipboard) return main(); var v = b.textContent; navigator.clipboard.writeText(lien()).then(function () { b.textContent = L('Lien copié', 'Link copied'); setTimeout(function () { if (b.isConnected) b.textContent = v; }, 2000); }, main);
   }
-  function couleur(id) { room.mutate(function (row) { var i = room.seatIndex(), s = row.seats.filter(function (x) { return x.cid === room.cid; })[0]; if (i < 0 || !s || row.status !== 'lobby' || row.seats.some(function (x) { return x !== s && x.color === id; })) return null; s.color = id; return { seats: row.seats }; }).catch(function (e) { erreur(e.message); }); }
+  function couleur(id) { if (room.local) return room.regler(fiche, { color: id }); room.mutate(function (row) { var i = room.seatIndex(), s = row.seats.filter(function (x) { return x.cid === room.cid; })[0]; if (i < 0 || !s || row.status !== 'lobby' || row.seats.some(function (x) { return x !== s && x.color === id; })) return null; s.color = id; return { seats: row.seats }; }).catch(function (e) { erreur(e.message); }); }
 
   /* ---------- tchat et gestes : un geste est un message du tchat, rien de plus n'est demandé au serveur ---------- */
   function lire() {
-    if (!room || !F.chatList) return; var r = room; F.chatList(r, chat.dernier).then(function (l) { if (room !== r) return; var neufs = (l || []).filter(function (m) { return m.id > chat.dernier; }); neufs.forEach(function (m) { chat.dernier = Math.max(chat.dernier, m.id); chat.msgs.push(m); var j = ordre.filter(function (x) { return m.cid ? x.cid === m.cid : x.color === m.color; })[0]; if (!chat.premier) { if (j) bulle(j, m.msg); if (!chat.ouvert && !(j && j.moi) && !geste(m.msg)) chat.nouveaux++; } }); chat.premier = false; if (neufs.length) { chat.msgs = chat.msgs.slice(-200); listeTchat(); } }).catch(function () {});
+    if (!room || room.local || !F.chatList) return; var r = room; F.chatList(r, chat.dernier).then(function (l) { if (room !== r) return; var neufs = (l || []).filter(function (m) { return m.id > chat.dernier; }); neufs.forEach(function (m) { chat.dernier = Math.max(chat.dernier, m.id); chat.msgs.push(m); var j = ordre.filter(function (x) { return m.cid ? x.cid === m.cid : x.color === m.color; })[0]; if (!chat.premier) { if (j) bulle(j, m.msg); if (!chat.ouvert && !(j && j.moi) && !geste(m.msg)) chat.nouveaux++; } }); chat.premier = false; if (neufs.length) { chat.msgs = chat.msgs.slice(-200); listeTchat(); } }).catch(function () {});
   }
   function listeTchat() { var l = q('.lb-msgs'), i = q('.lb-gestes i'); l.innerHTML = chat.msgs.map(function (m) { return '<p style="--c:' + hex(m.color) + '"><b>' + esc(m.name) + L(' :', ':') + '</b> ' + esc(dit(m.msg)) + '</p>'; }).join('') || '<p>' + L('Aucun message. Dites bonjour !', 'No messages yet. Say hello!') + '</p>'; l.scrollTop = l.scrollHeight; i.hidden = !chat.nouveaux; i.textContent = chat.nouveaux; }
   function envoyer(m, rate) { F.chatSend(room, m).then(lire, function (e) { erreur(L('Message non envoyé : ', 'Message not sent: ') + e.message); if (rate) rate(); }); }
@@ -145,13 +172,15 @@
   }
   function ouvrirTchat(o) { chat.ouvert = o; q('.lb-tchat').hidden = !o; q('.lb-gestes [data-lb=tchat]').setAttribute('aria-expanded', o); chat.nouveaux = 0; listeTchat(); if (o) q('.lb-tchat input').focus({ preventScroll: true }); else q('.lb-gestes [data-lb=tchat]').focus({ preventScroll: true }); }
 
+  var gardeCarte = false;
   function clic(e) {
     if (S.intro) { e.stopPropagation(); return finArrivee(); }
     if (e.target.classList.contains('lb-fiche')) return fermer(); var b = e.target.closest('button'); if (!b) return; var d = b.dataset;
     if (d.fiche) return ouvrirFiche(d.fiche); if (d.couleur) return couleur(d.couleur);
     if (d.geste !== undefined) { if (Date.now() - chat.envoi < 2500) return; chat.envoi = Date.now(); return envoyer(L(GESTES[+d.geste][2], GESTES[+d.geste][3])); }
-    if (d.lb === 'inviter') return inviter(b); if (d.lb === 'fermer') return fermer(); if (d.lb === 'carte') return ficheCarte(); if (d.lb === 'graphismes') return ficheGraphismes(); if (d.gq) { F.Graphismes.mettre(d.gq); q('.lb-f').querySelectorAll('[data-gq]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.gq === d.gq); }); return; } if (d.lb === 'tchat') return ouvrirTchat(!chat.ouvert);
-    if (d.blason || d.opick || d.rmbot) { if (fiche) fermer(); }   // la suite est faite par main.js
+    if (d.role !== undefined) return room.regler(fiche, { bot: d.role === '1' }); if (d.lb === 'ami') return room.asseoir(false); if (d.lb === 'plein') return plein.basculer(); if (d.lb === 'melanger') return room.melanger();
+    if (d.lb === 'inviter') return inviter(b); if (d.lb === 'fermer') return fermer(); if (d.lb === 'carte') return ficheCarte(); if (d.gq) return F.Graphismes.mettre(d.gq); if (d.lb === 'tchat') return ouvrirTchat(!chat.ouvert);
+    if (d.blason || d.opick || d.rmbot || d.pickhero) { if (fiche) fermer(); }   // la suite est faite par main.js
   }
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !visible() || document.querySelector('.bz')) return; if (S.intro) return finArrivee(); if (fiche) return fermer(); if (chat.ouvert) ouvrirTchat(false); });
 
@@ -178,11 +207,44 @@
   function oublier() { clearInterval(chat.minuteur); chat = { ouvert: false, dernier: 0, msgs: [], nouveaux: 0, minuteur: null, premier: true, envoi: 0 }; if (tourne && lb) chat.minuteur = setInterval(function () { if (visible()) lire(); }, 2500); if (obs) obs.disconnect(); }
 
   /* ---------- départ : toutes les bougies s'allument, on plonge vers la table, puis le jeu prend le relais ---------- */
+  // l'élan part de la table, une brume dorée monte avant que la peinture ne grossisse trop, le jeu s'ouvre derrière elle, et la vraie carte finit le même mouvement
   function partir(suite) {
-    if (visible() && !document.hidden) son('depart');
-    if (!visible() || sobre() || !S.vu || document.hidden) return suite(); finArrivee(); if (fiche) fermer(); S.but = 1; S.depart = t; S.nefs.forEach(function (n) { n.j.la = true; }); lb.classList.add('part', 'depart'); clearInterval(chat.minuteur);
-    setTimeout(function () { try { suite(); } finally { if (lb) lb.classList.remove('depart'); } }, 1900);
+    if (document.hidden) return suite(); if (!visible()) return charger(suite); son('depart'); var calme = sobre() || !S.vu; finArrivee(); if (fiche) fermer(); clearInterval(chat.minuteur); lb.classList.add('part');
+    if (!calme) { S.but = 1; S.depart = t; S.nefs.forEach(function (n) { n.j.la = true; }); }
+    voile(suite, calme ? 'calme' : '', calme ? 380 : 1200);
+  }
+  // sans passer par la salle (partie reprise) : l'écran de chargement seul
+  function charger(suite) { if (document.hidden) return suite(); voile(suite, 'direct' + (F.p3d ? '' : ' calme'), 120); }
+
+  /* ---------- écran de chargement : une carte peinte, et un trait de pinceau qui suit le vrai travail ---------- */
+  var PEINTURES = ['ecumeurs', 'boutefeu'], toileCh = null;
+  function peinture() {   // une seule image, choisie et décodée pendant que l'on est à table
+    if (toileCh || !F.p3d) return toileCh; var i = 0; try { i = (+localStorage.getItem('fof-charge') || 0) % PEINTURES.length; localStorage.setItem('fof-charge', (i + 1) % PEINTURES.length); } catch (e) {}
+    toileCh = new Image(); toileCh.alt = ''; toileCh.src = (F.LOBBY_ASSETS || 'assets/lobby/') + 'charge-' + PEINTURES[i] + (innerWidth < innerHeight ? '-tel' : '') + '.webp'; if (toileCh.decode) toileCh.decode().catch(function () {}); return toileCh;
+  }
+  function apresImage(f) { requestAnimationFrame(function () { setTimeout(f, 30); }); }   // laisse le temps d'afficher l'étape avant un long calcul
+  function voile(suite, classe, delai) {
+    var v = document.createElement('div'), im = peinture(), E = [L('Les cartographes déballent leurs outils', 'The mapmakers unpack their tools'), L('Les îles sortent de l’eau', 'The islands rise from the sea'), L('Le soleil se couche sur la table', 'The sun sets over the table'), L('Tout est prêt', 'All set')], fini = false, faite = -1;
+    v.className = 'lb-brume ' + classe; v.innerHTML = '<i></i><i></i><i></i><div class="lb-ch"><div class="lb-ch-t" role="status"><h2>' + L('La carte se dessine', 'Drawing the map') + '</h2><div class="lb-trait"><b><u></u></b></div><p></p></div></div>'; if (im && !/calme/.test(classe)) { v.querySelector('.lb-ch').prepend(im); toileCh = null; } document.body.appendChild(v);
+    function etape(n) { if (n <= faite) return; faite = n; v.style.setProperty('--fait', [.12, .4, .72, 1][n]); v.querySelector('p').textContent = E[n]; }
+    etape(F.p3d && !F.Plateau ? 0 : 1);
+    setTimeout(function () {
+      var n0 = F.Plateau ? F.Plateau.images : 0, debut = performance.now(), B = F.Board, prep = B.prepare, pret = F.surPlateauPret;
+      // chaque étape vient du jeu : fichiers 3D arrivés, relief construit, première image dessinée
+      function monter(f) { etape(1); apresImage(function () { var P = F.Plateau; if (P && P.figer) P.figer(true); try { f(); } finally { if (P) { etape(2); apresImage(function () { if (P.figer) P.figer(false); }); } } }); }
+      function rendreMain() { B.prepare = prep; F.surPlateauPret = pret; }
+      if (F.p3d) { B.prepare = function (st, c, f) { return prep.call(B, st, c, F.Plateau ? function () { monter(f); } : f); }; F.surPlateauPret = function () { monter(pret); }; }
+      try { suite(); } catch (e) { rendreMain(); v.remove(); throw e; }
+      (function attendre(deja) {   // le voile ne se lève que sur une carte déjà dessinée, vingt secondes au plus. Le premier dessin de la 3D bloque la page : tout ce qui bouge ici est en CSS
+        if (F.p3d && !(F.Plateau && F.Plateau.images > n0 + 1) && performance.now() - debut < 20000) return setTimeout(attendre, 40);
+        if (!F.p3d && deja !== 2) return setTimeout(function () { requestAnimationFrame(function () { attendre((deja || 0) + 1); }); }, 120);   // carte à plat : elle se peint juste après
+        if (fini) return; fini = true; rendreMain(); etape(3); var vu = +getComputedStyle(v.querySelector('.lb-ch')).opacity > .05;   // affiché : on laisse le trait finir. Pas encore affiché : on ne le montre pas du tout
+        if (!vu) v.classList.add('vite'); setTimeout(function () {
+          var c = /calme/.test(classe) ? null : document.getElementById(F.p3d ? 'cv3d' : 'baseCv'); v.classList.add('leve'); if (c && c.animate) c.animate([{ transform: 'scale(.93)' }, { transform: 'none' }], { duration: 1500, easing: 'cubic-bezier(.16,.8,.3,1)' }); setTimeout(function () { v.remove(); }, 1500);
+        }, vu ? 450 : 0);
+      })(0);
+    }, delai);
   }
   F.Blason.quandPret(function () { ordre.forEach(function (j) { j.img = {}; }); });   // blasons redessinés avec leur matière si le pinceau est arrivé après
-  F.Lobby = { embarquer: embarquer, rendre: rendre, partir: partir };
+  F.Lobby = { embarquer: embarquer, rendre: rendre, partir: partir, charger: charger };
 })(window.FOF = window.FOF || {});

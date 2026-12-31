@@ -57,38 +57,25 @@ Alegreya Sans (Juan Pablo del Peral), Cinzel (Natanael Gama), Grenze (Omnibus-Ty
 IBM Plex Mono (IBM, Bold Monday), toutes sous licence SIL Open Font License 1.1, hébergées
 sur notre propre serveur.
 
-## Musique
+## Musique (v1.9.34)
 
-Toutes les pistes sont en CC0 (domaine public) et chargées depuis OpenGameArt.
-Le crédit n'est pas exigé par cette licence ; il est donné ici par courtoisie.
-Voir `js/music.js` pour les adresses exactes.
+Treize morceaux choisis par le créateur, servis par notre site (`music/`). Modifications : volume baissé pour les égaliser,
+silences raccourcis au début et à la fin. Les morceaux gardent la licence de leur auteur ; les deux Recercadas modifiées
+restent donc sous CC BY-SA 4.0. Licences : https://creativecommons.org/licenses/by/4.0/ et https://creativecommons.org/licenses/by-sa/4.0/
 
-### Ambiance
-
-- *A Legend Will Rise* - CodeManu
-- *Treasure Hunter* - TAD
-- *Minstrel Dance* - RandomMind
-- *King's Feast* - RandomMind
-- *The Bard's Tale* - RandomMind
-- *Harvest Season* - RandomMind
-- *Exploration* - RandomMind
-- *Market Day* - RandomMind
-- *Rejoicing* - RandomMind
-- *Victory Theme* - RandomMind
-- *Lament for a Warrior's Soul* - RandomMind
-- *The Ancient Legend* - vitalezzz
-- *Adventurer's Path* - vitalezzz
-- *Journey With No Name* - iamoneabe
-
-### Combat
-
-- *Battle Theme A* - cynicmusic
-- *Battle* - Wolfgang_
-- *Medieval Battle* - RandomMind
-- *War Theme* - Spring Spring
-- *Orcs Victorious* - bobjt
-- *Hope* - MintoDog
-- *Prepare Your Swords* - bojidar-bg (v1.9.19)
+- `music/the-great-sea.mp3` : 'The Great Sea' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/the-great-sea/
+- `music/path-through-the-mountains.mp3` : 'Path Through The Mountains' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/path-through-the-mountains/
+- `music/memories-of-stone.mp3` : 'Memories Of Stone' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/memories-of-stone/
+- `music/village-ambiance.mp3` : Village Ambiance by Alexander Nakarada (CreatorChords), https://creatorchords.com, Royalty Free Music by https://www.free-stock-music.com, Creative Commons / Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/. https://www.free-stock-music.com/alexander-nakarada-village-ambiance.html
+- `music/recercada-primera.mp3` : Recercada primera sobre tenores italianos (Diego Ortiz, 1553), interprétée par Phillip W. Serna, Wikimedia Commons, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. https://commons.wikimedia.org/wiki/File:Diego_Ortiz_(1510-1570)_-_Recercada_primera_sobre_tenores_italianos_from_Trattado_de_Glosas,_Libro_Secundo_(1553).ogg
+- `music/song-of-the-forge.mp3` : 'Song Of The Forge' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/song-of-the-forge/
+- `music/legionnaire-2022.mp3` : 'Legionnaire (2022 Remaster)' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/legionnaire-2022/
+- `music/into-the-wilds.mp3` : 'Into The Wilds' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/into-the-wilds/
+- `music/eidolon.mp3` : 'Eidolon' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/eidolon/
+- `music/last-and-first-light.mp3` : 'Last And First Light' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/last-and-first-light/
+- `music/recercada-segunda.mp3` : Recercada segunda sobre tenores italianos (Diego Ortiz, 1553), interprétée par Phillip W. Serna, Wikimedia Commons, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. https://commons.wikimedia.org/wiki/File:Diego_Ortiz_(1510-1570)_-_Recercada_segunda_sobre_tenores_italianos_from_Trattado_de_Glosas_(1553).ogg
+- `music/passage-of-time.mp3` : 'Passage Of Time' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/passage-of-time/
+- `music/jade.mp3` : 'Jade' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au. https://www.scottbuckley.com.au/library/jade/
 
 
 ## Sons de victoire (v1.9.25)
@@ -116,6 +103,22 @@ Les sons de la v1.9.24 (enregistrements CC0 de Freesound) ne sont plus utilisés
 | `assets/batiments/campement.bin` (grande tente et charrette) | « Medieval Tent », rakutin, CC BY 4.0, simplifié et repeint (Sketchfab) |
 | `assets/sons/chantier-*.mp3`, `arrivee.mp3` | Montage d'enregistrements CC0 : « 100 CC0 metal and wood SFX » (rubberduck, OpenGameArt) et Freesound n° 812116, 841053, 733143, 658043, 394222, 516610, 675071, 480675, 325268, 429402, 701647, 640542 |
 
+## Animaux de la carte 3D (v1.9.34)
+
+Modèles repris, retaillés, repeints et réanimés pour le jeu. Chacun vient de https://poly.pizza/m/ suivi de son code.
+
+| Animal | Modèle d'origine | Auteur | Licence |
+|---|---|---|---|
+| Canards et canetons | Mallard duck, frSLi6b6Vid | Poly by Google | CC BY 3.0 |
+| Bouquetins | Goat, d7dImmjtF8E | Poly by Google | CC BY 3.0 |
+| Héron | Heron, 74guNhJR5Ij | Poly by Google | CC BY 3.0 |
+| Mouettes | Flying seagull, 6Tpj_vcWP3f | Poly by Google | CC BY 3.0 |
+| Corbeaux | Flying Raven, p4puYPVor6 | Google Data Arts Team | CC BY 3.0 |
+| Aigle | Flying Eagle, Ug45M2A4Vv | Google Data Arts Team | CC BY 3.0 |
+| Chevaux, cerf et biches, moutons, grenouilles, dauphins, baleine | qvTrSG9pZF, T6Cs7tmMHJ, C39AUXUUes, 9Z2V8fpazF, 3LzFgI3GLO, JGFwp6xWgk | Quaternius | CC0 1.0 |
+
+CC BY 3.0 : https://creativecommons.org/licenses/by/3.0/ . Usage commercial permis, auteur à citer.
+
 ## Bruitages, salon et fond d'ambiance (v1.9.32)
 
 Montages faits pour le jeu, choisis à l'écoute par le créateur. Aucun fichier d'origine n'est distribué, seulement nos montages.
@@ -132,3 +135,63 @@ Deux sortes de sources :
 | `assets/sons/piece-*`, `pieces-2`, `payer-1`, `tour-cloche`, `clic-*`, `carte-*`, `des-*`, `deplacement-*`, `gagne-*`, `perdu-*` | pendant la partie |
 | `assets/sons/lobby/*` | arrivée en bateau et salon |
 | `assets/sons/ambiance-*` | fond permanent de la carte |
+
+## Bruitages de la partie, liste complète (v1.9.34)
+
+Chaque nom couvre aussi ses variantes -2 et -3. Nos montages seulement, aucun fichier d’origine.
+
+### CC0 (domaine public)
+
+| Sons du jeu | Source |
+|---|---|
+| canards-a-net, canards-b-net | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/Red_Library_Animals_Birds |
+| deplacement-c | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/Red_Library_Foley_Props_3 |
+| camp-c, fort-a | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/Red_Library_Tools |
+| chevaux-a | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/SSE_Library_ANIMALS |
+| cite-a | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/SSE_Library_METAL |
+| renard-a | felix.blume, https://freesound.org/s/832436/ |
+| renard-c | gadzooks, https://freesound.org/s/397655/ |
+| vache-n | JarredGibb, https://freesound.org/s/233134/ |
+| corbeau-b | Joseph SARDIN, https://bigsoundbank.com/crows-s0754.html |
+| carte-b | Kenney, https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips |
+| renard-b | Setzilla, https://freesound.org/s/173208/ |
+
+### Sonniss, GDC Game Audio Bundle
+
+| Sons du jeu | Source |
+|---|---|
+| effet-e | 344 Audio - Antique Books, Sonniss GDC 2026 |
+| ambassade-a | 344 Audio - Antique Luggage, Sonniss GDC 2026 |
+| ambassade-b, effet-e | 344 Audio - Christmas Vol. 1, Sonniss GDC 2026 |
+| foret-a | 344 Audio - East Coast America Vol. 1, Sonniss GDC 2026 |
+| montagne-a | 344 Audio - Extreme Winds Vol. 1, Sonniss GDC 2026 |
+| effet-d | 344 Audio - Historical Weapons Vol. 2, Sonniss GDC 2026 |
+| montagne-b | Alexander Kopeikin - 100 kHz Designed Ice, Sonniss GDC 2026 |
+| conquete-a | Cinematic Sound Design - Cartoon Bloopers, Sonniss GDC 2026 |
+| pacte-a | Cinematic Sound Design - Paper Foley, Sonniss GDC 2026 |
+| carte-b | Cinematic Sound Design - Ultra Transitions & Impacts, Sonniss GDC 2026 |
+| conquete-b, effet-d, effet-f, gagne-a, perdu-c | David Dumais Audio - Melee Weapons Sound Effects Pack 2, Sonniss GDC 2026 |
+| deplacement-b, recrue-a | Double Trouble Audio - Medieval Armor and Impacts, GDC 2017 partie 3 |
+| refus-a | Double Trouble Audio - Tools and Wood, GDC 2017 partie 3 |
+| ambassade-c, cite-c, payer-1, piece-1, piece-3, pieces-2 | Effectsworks - COINAGE, GDC 2018 partie 3 |
+| port-c | Effectsworks – CREAKS, SQUEAKS & SQUEALS, GDC 2018 partie 3 |
+| temple-c | Eiravaein Sound - Meridian, GDC 2017 partie 3 |
+| clic-a, des-b | Epic Stock Media - Board Game - Sound Set Kit for Tabletop and Digital Games, Sonniss GDC 2026 |
+| carte-a | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms, Sonniss GDC 2026 |
+| effet-e, refus-c | Epic Stock Media - HD Lock And Mechanism Sound Design Kit, Sonniss GDC 2026 |
+| port-b | Epic Stock Media - Public Spaces - Storms Lakes Parks and Rural Nature Exteriors, Sonniss GDC 2026 |
+| fort-c | FLYSOUND – Ice Fury, GDC 2018 partie 3 |
+| vaches-a-net, vaches-b-net | Fox Audio Post-Production - Countryside – Nature & Field, GDC 2018 partie 3 |
+| malheur-f | InMotionAudio - Chimney Wind, Sonniss GDC 2026 |
+| carte-c | InMotionAudio - Christmas Cracker, Sonniss GDC 2026 |
+| effet-f, recrue-b, refus-b | InMotionAudio - Foley T-Shirt, Sonniss GDC 2026 |
+| reserve-a | InMotionAudio - Instrument Case, Sonniss GDC 2026 |
+| clic-c | InMotionAudio - Saxophone, Sonniss GDC 2026 |
+| camp-a | Ivo Vicic - Campfire - Bonfire FX, Sonniss GDC 2026 |
+| temple-a, tour-cloche | Ivo Vicic - Church Bells, Sonniss GDC 2026 |
+| marais-a | Just Sound Effects - Highlands of Norway, Sonniss GDC 2026 |
+| cote-a, cote-b, port-a | Just Sound Effects - Rocky Coast of Norway, Sonniss GDC 2026 |
+| etape-d | Sonic Bat - Music Boxes, Sonniss GDC 2026 |
+| malheur-d, tyran-a | The Noisery - Moaning Metal, Sonniss GDC 2026 |
+
+Licence Sonniss : https://sonniss.com/gdc-bundle-license/ . Usage commercial permis, sans crédit. Interdit de revendre les sons tels quels ou d'entraîner une IA avec.

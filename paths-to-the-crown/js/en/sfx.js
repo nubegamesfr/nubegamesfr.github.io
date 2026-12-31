@@ -16,7 +16,7 @@
      et FOF.sonVictoire. Un nom absent de cette liste reste silencieux, en attendant son enregistrement. */
   var S = {
     // le plateau en 3D joue lui-meme les bruits du chantier, cales sur l'animation ; ailleurs, un seul son
-    build: function () { if (!(FOF.Plateau && FOF.Plateau.chantierSonore && FOF.Plateau.chantierSonore())) FOF.son('arrivee', 0.13); }
+    build: function () { if (!(FOF.Plateau && FOF.Plateau.chantierSonore && FOF.Plateau.chantierSonore())) { FOF.son('arrivee', 0.13); if (neuf) FOF.sonBatiment(neuf); } }
   };
   /* sons gardés par le créateur (31/12/2026) : moment -> [fichier, force]. Plusieurs fichiers : au hasard, jamais deux fois le même de suite. */
   var SONS = {
@@ -33,19 +33,73 @@
     mallet: [['deplacement-c', .249], ['deplacement-c-2', .249], ['deplacement-c-3', .249]],
     dice3d: [['des-b', .395], ['des-b-2', .395], ['des-b-3', .395]],
     win: [['gagne-a', .395], ['gagne-a-2', .395], ['gagne-a-3', .395]],
-    loss: [['perdu-c', .352], ['perdu-c-2', .352], ['perdu-c-3', .352]]
+    loss: [['perdu-c', .352], ['perdu-c-2', .352], ['perdu-c-3', .352]],
+    // troisième nombre : secondes pendant lesquelles le même moment ne sonne pas une deuxième fois (on ne coupe jamais une fin)
+    conquer: [['conquete-a', .384, 1.1], ['conquete-a-2', .369, 1.1], ['conquete-a-3', .375, 1.1], ['conquete-b', .352, 1.5], ['conquete-b-2', .352, 1.6], ['conquete-b-3', .352, 1.5]],
+    recruit: [['recrue-a', .334, 0.6], ['recrue-a-2', .313, 0.6], ['recrue-a-3', .317, 0.6], ['recrue-b', .28, 1.2], ['recrue-b-2', .28, 1.2], ['recrue-b-3', .28, 1.2]],
+    dip: [['pacte-a', .291, 1.4], ['pacte-a-2', .283, 1.4], ['pacte-a-3', .286, 1.4]],
+    error: [['refus-a', .222, 0.8], ['refus-a-2', .257, 0.8], ['refus-a-3', .222, 0.7], ['refus-b', .346, 0.4], ['refus-b-2', .34, 0.5], ['refus-b-3', .348, 0.4], ['refus-c', .48, 0.4], ['refus-c-2', .473, 0.4], ['refus-c-3', .484, 0.4]],
+    tyran: [['tyran-a', .395, 5.2], ['tyran-a-2', .395, 5.4], ['tyran-a-3', .395, 5]],
+    garder: [['reserve-a', .307, 0.7], ['reserve-a-2', .31, 0.7], ['reserve-a-3', .311, 0.7]],
+    bad: [['malheur-d', .314, 6], ['malheur-d-2', .314, 6.2], ['malheur-d-3', .314, 5.8], ['malheur-f', .314, 5.7], ['malheur-f-2', .314, 5.9], ['malheur-f-3', .314, 5.5]],
+    page: [['etape-d', .205, 1.1], ['etape-d-2', .198, 1.1], ['etape-d-3', .198, 1.1]],
+    batF: [['fort-a', .199, 1.2], ['fort-a-2', .199, 1.3], ['fort-a-3', .199, 1.2], ['fort-c', .236, 1.5], ['fort-c-2', .249, 1.6], ['fort-c-3', .242, 1.5]],
+    batC: [['camp-a', .608, 3.5], ['camp-a-2', .552, 3.6], ['camp-a-3', .614, 3.4], ['camp-c', .199, 1.8], ['camp-c-2', .199, 1.8], ['camp-c-3', .199, 1.8]],
+    batP: [['port-a', .199, 5.8], ['port-a-2', .199, 6], ['port-a-3', .199, 5.6], ['port-b', .226, 2.8], ['port-b-2', .213, 2.9], ['port-b-3', .279, 2.7], ['port-c', .37, 1.8], ['port-c-2', .369, 1.9], ['port-c-3', .374, 1.8]],
+    batCi: [['cite-a', .199, 1.7], ['cite-a-2', .199, 1.7], ['cite-a-3', .199, 1.7], ['cite-c', .226, 1.1], ['cite-c-2', .238, 1.1], ['cite-c-3', .222, 1.1]],
+    batT: [['temple-a', .199, 3.8], ['temple-a-2', .199, 4], ['temple-a-3', .199, 3.7], ['temple-c', .47, 1.7], ['temple-c-2', .47, 1.7], ['temple-c-3', .474, 1.6]],
+    batA: [['ambassade-a', .199, 1.9], ['ambassade-a-2', .202, 2], ['ambassade-a-3', .199, 1.9], ['ambassade-b', .246, 2.5], ['ambassade-b-2', .25, 2.6], ['ambassade-b-3', .25, 2.5], ['ambassade-c', .199, 1.4], ['ambassade-c-2', .199, 1.4], ['ambassade-c-3', .199, 1.4]],
+    chevaux: [['chevaux-a', .199, 2.7], ['chevaux-a-2', .199, 2.8], ['chevaux-a-3', .199, 2.7]],
+    marais: [['marais-a', .198, 6], ['marais-a-2', .198, 6.2], ['marais-a-3', .198, 5.8]],
+    cote: [['cote-a', .198, 6], ['cote-a-2', .198, 6.2], ['cote-a-3', .198, 5.8], ['cote-b', .198, 5.1], ['cote-b-2', .198, 5.3], ['cote-b-3', .198, 4.9]],
+    montagne: [['montagne-a', .198, 6], ['montagne-a-2', .198, 6.2], ['montagne-a-3', .198, 5.8], ['montagne-b', .198, 5], ['montagne-b-2', .198, 5.2], ['montagne-b-3', .198, 4.8]],
+    foret: [['foret-a', .198, 6], ['foret-a-2', .198, 6.2], ['foret-a-3', .198, 5.8]],
+    canards: [['canards-a-net', .133, 1.2], ['canards-a-net-2', .133, 1.2], ['canards-a-net-3', .133, 1.2], ['canards-b-net', .133, 3.2], ['canards-b-net-2', .133, 3.2], ['canards-b-net-3', .133, 3.1]],
+    vaches: [['vaches-a-net', .133, 2.5], ['vaches-a-net-2', .133, 2.5], ['vaches-a-net-3', .133, 2.4], ['vaches-b-net', .133, 3.8], ['vaches-b-net-2', .133, 4], ['vaches-b-net-3', .133, 3.7], ['vache-n', .133, 2.5], ['vache-n-2', .133, 2.6], ['vache-n-3', .133, 2.5]],
+    renard: [['renard-a', .133, 2.2], ['renard-a-2', .133, 2.3], ['renard-a-3', .133, 2.2], ['renard-b', .133, 1.7], ['renard-b-2', .133, 1.8], ['renard-b-3', .133, 1.7], ['renard-c', .133, 1.7], ['renard-c-2', .133, 1.7], ['renard-c-3', .133, 1.6]],
+    corbeau: [['corbeau-b', .155, 3.1], ['corbeau-b-2', .155, 3.2], ['corbeau-b-3', .155, 3]],
+    lame: [['effet-d', .249, 2.1], ['effet-d-2', .249, 2.2], ['effet-d-3', .249, 2.1]],
+    parchemin: [['effet-e', .249, 1.2], ['effet-e-2', .249, 1.3], ['effet-e-3', .249, 1.2]],
+    drape: [['effet-f', .267, 4.2], ['effet-f-2', .263, 4.4], ['effet-f-3', .257, 4.1]]
   };
   // prise = carte achetée ou réservée, card = posée ou défaussée, etal = marché ouvert ou carte retournée, mallet = bâtiment posé
-  var PAREIL = { tap: 'select', page: 'click', bell: 'click', flag: 'click', magic: 'click', march: 'move', draw: 'etal' }, avant = {};
+  var PAREIL = { tap: 'select', phase: 'page', bell: 'click', flag: 'conquer', magic: 'drape', march: 'move', draw: 'etal' }, avant = {}, libre = {};
   function jouer(nom) {
+    if (Date.now() < (libre[nom] || 0)) return false;
     var l = SONS[nom], n = Math.random() * l.length | 0; if (l.length > 1 && n === avant[nom]) n = (n + 1) % l.length;
-    avant[nom] = n; FOF.son(l[n][0], l[n][1]);
+    avant[nom] = n; if (l[n][2]) libre[nom] = Date.now() + l[n][2] * 1000; FOF.son(l[n][0], l[n][1]); return true;
   }
   Object.keys(SONS).forEach(function (n) { S[n] = function () { jouer(n); }; });
   S.paiement = function () { jouer('spend'); setTimeout(function () { jouer('prise'); }, 180); };
+  S.reserve = function () { jouer('spend'); setTimeout(function () { jouer('garder'); }, 180); };
+  S.cheval = function () { jouer('move'); jouer('chevaux'); };
+  S.oiseau = function () { jouer('move'); jouer('corbeau'); };
+  /* les bâtiments : le plateau en 3D appelle FOF.sonBatiment quand le chantier s'ouvre ; ailleurs, le bruitage « build » s'en charge */
+  var bati = null, neuf = null;
+  FOF.sonBatiment = function (t) { if (on && SONS['bat' + t]) jouer('bat' + t); };
+  FOF.sfxRegard = function (st) { var c = {}; st.map.terr.forEach(function (t) { (t.blds || []).forEach(function (b) { c[b.t] = (c[b.t] || 0) + 1; }); }); neuf = null; if (bati) Object.keys(c).forEach(function (k) { if (c[k] > (bati[k] || 0)) neuf = k; }); bati = c; };
+  /* les lieux et les animaux : discrets, un seul à la fois, et jamais le même lieu deux fois en 15 s */
+  var lieuFin = 0, lieux = {}, LIEU = { M: 'montagne', F: 'foret', Ma: 'marais' };
+  function nature(nom, repos) {
+    var n = Date.now(); if (!on || n < lieuFin || n < (lieux[nom] || 0)) return; if (jouer(nom)) { lieuFin = n + SONS[nom][avant[nom]][2] * 1000; lieux[nom] = n + repos * 1000; }
+  }
+  FOF.sonLieu = function (st, loc) { if (loc[0] === 's') return nature('cote', 15); var t = st.map.terr[+loc.slice(1)]; if (t && LIEU[t.biome]) nature(LIEU[t.biome], 15); };
+  FOF.sonAnimal = function (nom) { nature(nom, 25); };
+  /* les animaux du plateau 3D : seulement ceux qui ont un bruitage validé, au plus un toutes les 40 s */
+  var CRI = { canard: 'canards', corbeau: 'corbeau', galop: 'chevaux' }, criLibre = 0;
+  FOF.surAnimal = function (nom, x, z, quoi) { if (nom === 'cheval' && quoi === 'galop') nom = 'galop';
+    var g = document.getElementById('game'), n = Date.now(); if (!CRI[nom] || n < criLibre || document.hidden || !g || g.hidden || document.querySelector('#modal:not([hidden])')) return;
+    criLibre = n + 40000; FOF.sonAnimal(CRI[nom]);
+  };
+  (function auLoin() { setTimeout(function () {
+    var jeu = document.getElementById('game'), st = FOF.currentState && FOF.currentState();
+    if (jeu && !jeu.hidden && st && !st.winner && !document.hidden && on && ctx && FOF.animOn !== false && !document.querySelector('#modal:not([hidden])')) {
+      var B = {}; st.map.terr.forEach(function (t) { B[t.biome] = 1; }); var l = [['P', 'vaches'], ['Ma', 'canards'], ['F', 'corbeau']].filter(function (x) { return B[x[0]]; }); if (l.length) FOF.sonAnimal(l[Math.random() * l.length | 0][1]);
+    }
+    auLoin(); }, 50000 + Math.random() * 60000); })();
   Object.keys(PAREIL).forEach(function (n) { S[n] = S[PAREIL[n]]; });
   var last = {};
-  var UI = { march: 1, coins: 1, card: 1, spend: 1, paiement: 1 };   // après ceux-là, l'effet du même geste ne sonne pas une deuxième fois
+  var UI = { march: 1, coins: 1, card: 1, spend: 1, paiement: 1, reserve: 1, flag: 1, dip: 1, cheval: 1, oiseau: 1 };   // après ceux-là, l'effet du même geste ne sonne pas une deuxième fois
   FOF.sfxLast = 0;
   /* v1.9.24 - sons de victoire (créateur, 08/10/2026), 5 s au plus, enregistrements CC0 de Freesound
      montés pour le jeu (détail dans CREDITS.md) : militaire = cri de guerre et boucliers, religieuse =

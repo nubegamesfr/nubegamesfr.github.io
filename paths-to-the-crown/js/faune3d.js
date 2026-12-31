@@ -63,6 +63,7 @@ export function creerFaune(O) { // O : U (valeurs communes), hauteur, lieuEn, pl
     const om = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: O.nuee(), color: '#120a1c', transparent: true, depthWrite: false, opacity: .8 })); om.scale.set(LONG * .62, 1, LONG * 1.25); om.position.y = .012; g.add(me, om); g.name = 'renard'; m.add(g);
     // il marche, s'arrete pour observer, repart, et finit parfois en courant
     const arret = ch.halte ? ch.lg * ch.halte : 1e9, fuite = Math.random() < .6 ? ch.lg * (.3 + .7 * (ch.halte || .5)) : 1e9;
+    if (window.FOF && FOF.sonAnimal && Math.random() < .5) setTimeout(() => FOF.sonAnimal('renard'), 1200);
     r = { g, me, om, mat, u, ch, s: 0, v: 0, arret, fuite, pause: 0, vu: false, clip: 'Walk', ph: Math.random(), avant: null, phA: 0, mix: 1, age: 0, cap: null }; return true;
   }
   const image = (c, ph) => { const C = modele.clips[c], x = (ph % 1) * C.k, i = Math.floor(x) % C.k; return [C.s + i, C.s + (i + 1) % C.k, x - Math.floor(x)]; };

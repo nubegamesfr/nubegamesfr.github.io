@@ -1,18 +1,18 @@
-Musique de Paths to the Crown (optionnel)
-======================================
-Le jeu lit ces morceaux directement depuis OpenGameArt. Pour qu'ils soient servis par nubegames.fr
-(plus rapide et plus fiable), téléchargez-les et déposez-les dans ce dossier avec EXACTEMENT ces noms :
+Musique de Paths to the Crown
+=============================
+Treize morceaux, un fichier chacun, chargés un par un pendant le jeu (js/music.js). Ne pas renommer.
+Volume baissé et silences raccourcis par rapport aux originaux.
 
-Ambiance :
-a-legend-will-rise.mp3   <- https://opengameart.org/sites/default/files/A%20Legend%20Will%20Rise.mp3   (CodeManu)
-treasure-hunter.mp3      <- https://opengameart.org/sites/default/files/treasure_hunter_0.mp3          (TAD)
-minstrel-dance.mp3       <- https://opengameart.org/sites/default/files/Minstrel_Dance_0.mp3           (RandomMind)
-kings-feast.mp3          <- https://opengameart.org/sites/default/files/Kings_Feast_0.mp3             (RandomMind)
-the-bards-tale.mp3       <- https://opengameart.org/sites/default/files/The_Bards_Tale.mp3            (RandomMind)
-harvest-season.mp3       <- https://opengameart.org/sites/default/files/harvestseason_2.mp3           (RandomMind)
-
-Combat :
-battle-theme-a.mp3       <- https://opengameart.org/sites/default/files/battleThemeA.mp3              (cynicmusic)
-battle.mp3               <- https://opengameart.org/sites/default/files/Battle.mp3                    (Wolfgang_)
-
-Tous ces morceaux sont sous licence CC0 (domaine public).
+the-great-sea.mp3  :  'The Great Sea' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+path-through-the-mountains.mp3  :  'Path Through The Mountains' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+memories-of-stone.mp3  :  'Memories Of Stone' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+village-ambiance.mp3  :  Village Ambiance by Alexander Nakarada (CreatorChords), https://creatorchords.com, Royalty Free Music by https://www.free-stock-music.com, Creative Commons / Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+recercada-primera.mp3  :  Recercada primera sobre tenores italianos (Diego Ortiz, 1553), interprétée par Phillip W. Serna, Wikimedia Commons, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+song-of-the-forge.mp3  :  'Song Of The Forge' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+legionnaire-2022.mp3  :  'Legionnaire (2022 Remaster)' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+into-the-wilds.mp3  :  'Into The Wilds' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+eidolon.mp3  :  'Eidolon' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+last-and-first-light.mp3  :  'Last And First Light' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+recercada-segunda.mp3  :  Recercada segunda sobre tenores italianos (Diego Ortiz, 1553), interprétée par Phillip W. Serna, Wikimedia Commons, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+passage-of-time.mp3  :  'Passage Of Time' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+jade.mp3  :  'Jade' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au

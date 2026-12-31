@@ -15,6 +15,7 @@
     if (pg && pg.n === st.n) { st.seed = pg.seed; if (pg.graine !== undefined) st.graine = pg.graine;   /* REFONTE : numéro de la carte, pour la refaire à l'identique */ st.map = JSON.parse(JSON.stringify(pg.map)); }
     else if (pg && pg.carte) st.map = FOF.historicMap(pg.carte, st.n);   // v1.9.17 : le nombre de joueurs a changé
     else st.map = FOF.generateMap(st, st.n);
+    st.noms = 2;
     if ((cfg.regles || FOF.REGLES) >= 2) st.regles = 2;
     st.players = cfg.players.map(function (p, i) {
       return { id: i, name: p.name, color: p.color, leader: p.leader, bot: !!p.bot, mod: FOF.LEADERS[p.leader].mod, gold: 3, dip: 2, tyran: false, tyranStamp: null,
@@ -140,7 +141,9 @@
   FOF.terrOf = function (st, pid) { return st.map.terr.filter(function (t) { return t.ctrl === pid; }); };
   FOF.countBld = function (st, pid, type) { var n = 0; st.map.terr.forEach(function (t) { t.blds.forEach(function (b) { if (b.o === pid && b.t === type) n++; }); }); return n; };
   FOF.army = function (st, pid) { return st.units.filter(function (u) { return u.owner === pid; }); };
-  FOF.locName = function (st, loc) { var z = loc[0] === 's' && st.map.seas[+loc.slice(1)]; if (z && z.name) return z.name; return loc[0] === 't' ? T(st, +loc.slice(1)).name : 'Mer ' + ['du Nord','des Brumes','d’Argent','des Tempêtes','Pourpre','de Jade','d’Ambre','des Soupirs','des Sirènes','du Couchant','des Corbeaux','de Cendre','des Rois','du Large','des Écueils','de Fer','des Moines','du Levant','des Aulnes','de Givre'][+loc.slice(1) % 20]; };
+  FOF.locName = function (st, loc) { var z = loc[0] === 's' && st.map.seas[+loc.slice(1)]; if (z && z.name) return z.name; return loc[0] === 't' ? T(st, +loc.slice(1)).name : nomMer(st, +loc.slice(1)); };
+  // v1.9.34 : noms revus par le créateur. Une partie commencée avant garde les siens (st.noms absent).
+  function nomMer(st, i) { return st.noms ? 'Mer ' + ['de Cuivre','des Brumes','d’Argent','des Tempêtes','Pourpre','de Jade','d’Ambre','des Soupirs','des Sirènes','Dorée','des Corbeaux','de Cendre','des Rois','Turquoise','des Écueils','de Fer','des Moines','de Diamant','des Aulnes','des Brises','Jaune','du Naufrage'][i % 22] : 'Mer ' + ({0:'du Nord',9:'du Couchant',13:'du Large',17:'du Levant',19:'de Givre'}[i % 20] || ['de Cuivre','des Brumes','d’Argent','des Tempêtes','Pourpre','de Jade','d’Ambre','des Soupirs','des Sirènes','Dorée','des Corbeaux','de Cendre','des Rois','Turquoise','des Écueils','de Fer','des Moines','de Diamant','des Aulnes','des Brises','Jaune','du Naufrage'][i % 20]); }
   FOF.pName = function (st, pid) { return st.players[pid].name; };
 
   FOF.bldCost = function (st, p, type) {
@@ -718,7 +721,7 @@
       case 'calomniateur': {
         var vic = st.players[t.ctrl], perte = Math.min(2, vic.dip);
         vic.dip -= perte;   // jusqu'à 0 : la calomnie ne fait jamais basculer en Tyran
-        log(st, 'Le Calomniateur de ' + p.name + ' répand des rumeurs à ' + t.name + ' : ' + vic.name + ' perd ' + perte + ' de diplomatie.', p.id, 'dip-');
+        log(st, 'La Calomniatrice de ' + p.name + ' répand des rumeurs à ' + t.name + ' : ' + vic.name + ' perd ' + perte + ' de diplomatie.', p.id, 'dip-');
         discardUnit(st, u); break;
       }
       case 'pelerin':

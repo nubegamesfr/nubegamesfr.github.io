@@ -206,6 +206,7 @@
         if (l.k === 'build') snd.push('build');
         if (l.k === 'dip+') snd.push('dip');
       });
+      if (FOF.sfxRegard) FOF.sfxRegard(st);
       // une cloche quand c'est à moi, puis mes pièces
       var humain = o.online ? o.seat === st.cur : !st.players[st.cur].bot, gain = cur.gold[st.cur] - prev.gold[st.cur];
       if (cur.turnNo !== prev.turnNo && humain && !cur.winner) { FOF.sfx('turn'); if (gain > 0) setTimeout(function () { FOF.sfx(gain > 1 ? 'coins' : 'coin'); }, 700); }
@@ -217,8 +218,8 @@
         if (FOF.sonVictoire) FOF.sonVictoire(st.winner.type);
       } else if (Date.now() - (FOF.sfxLast || 0) < 700) { /* le clic a déjà fait son bruit */ }
       else if (snd.length) FOF.sfx(snd[0]);
-      else if (cur.turnNo !== prev.turnNo) FOF.sfx('phase');
-      else if (cur.phase !== prev.phase) FOF.sfx('phase');
+      else if (cur.turnNo !== prev.turnNo) {}   // nouveau tour : la cloche suffit
+      else if (cur.phase !== prev.phase) { if (humain) FOF.sfx('phase'); }   // les étapes des autres ne sonnent pas
       else if (document.querySelector('#tokens .tk.fx-moved') || (FOF.p3d && FOF.Plateau && FOF.Plateau.vientDeBouger)) FOF.sfx('move');
       else if (humain && gain) FOF.sfx(gain > 1 ? 'coins' : gain > 0 ? 'coin' : 'spend');   // l'or des autres ne sonne pas
       prev = cur;

@@ -1,185 +1,146 @@
-/* Paths to the Crown - musique (v1.9.14 : fondus enchaînés, sonie égalisée) : playlist fantasy + playlist épique pendant les combats.
-   Morceaux libres de droits (CC0) hébergés sur OpenGameArt ; un fichier local music/<nom>.mp3 est utilisé s'il existe.
+/* Paths to the Crown - musique (v1.9.34). Treize morceaux choisis par le créateur, une liste par moment, fondu enchaîné partout.
+   Un seul morceau chargé à la fois, à la demande, depuis music/. Crédits (CC BY et CC BY-SA) : credits.html et CREDITS.md.
    Volumes séparés : musique et effets sonores. Non synchronisé entre joueurs. */
 (function (FOF) {
   'use strict';
-  var OGA = 'https://opengameart.org/sites/default/files/';
-  /* v1.9.14 - playlist revue avec le créateur :
-     - retirées : The Old Tower Inn (et sa version chiptune), The Field of Dreams, Once Upon a Time,
-       Defeat Theme ;
-     - l'ambiance préférée est « exploration » : les morceaux marqués x reviennent deux fois plus
-       souvent que les autres ;
-     - g = gain de sonie. Mesurées (EBU R128), les pistes allaient de -8 à -23 LUFS : 15 dB d'écart,
-       d'où des morceaux qui éclataient et d'autres qu'on n'entendait pas. Chaque piste est ramenée
-       vers -16 LUFS. d = début utile en secondes (silence d'ouverture sauté). */
-  function g(lufs) { return Math.pow(10, (-16 - lufs) / 20); }
-  var LISTS = {
-    calm: [
-      { t: 'Exploration', a: 'RandomMind', f: 'exploration.mp3', u: OGA + 'Exploration_0.mp3', x: 1, fav: 1, g: g(-22.0), d: 1.1 },
-      { t: 'Adventurer’s Path', a: 'vitalezzz', f: 'adventurers-path.mp3', u: OGA + 'adventurers_path_0.mp3', x: 1, g: g(-13.6) },
-      { t: 'Journey With No Name', a: 'iamoneabe', f: 'journey-with-no-name.mp3', u: OGA + 'cresttest_0.mp3', x: 1, g: g(-17.3) },
-      { t: 'The Ancient Legend', a: 'vitalezzz', f: 'the-ancient-legend.mp3', u: OGA + 'the_ancient_legend_2.mp3', x: 1, g: g(-15.7) },
-      { t: 'A Legend Will Rise', a: 'CodeManu', f: 'a-legend-will-rise.mp3', u: OGA + 'A%20Legend%20Will%20Rise.mp3', x: 1, g: g(-10.1) },
-      { t: 'Treasure Hunter', a: 'TAD', f: 'treasure-hunter.mp3', u: OGA + 'treasure_hunter_0.mp3', g: g(-11.9) },
-      { t: 'Minstrel Dance', a: 'RandomMind', f: 'minstrel-dance.mp3', u: OGA + 'Minstrel_Dance_0.mp3', g: g(-12.9) },
-      { t: 'King’s Feast', a: 'RandomMind', f: 'kings-feast.mp3', u: OGA + 'Kings_Feast_0.mp3', g: g(-14.1), d: 1.2 },
-      { t: 'The Bard’s Tale', a: 'RandomMind', f: 'the-bards-tale.mp3', u: OGA + 'The_Bards_Tale.mp3', g: g(-17.6), d: 2.2 },
-      { t: 'Harvest Season', a: 'RandomMind', f: 'harvest-season.mp3', u: OGA + 'harvestseason_2.mp3', x: 1, fav: 1, g: g(-11.1), d: 0.5 },
-      { t: 'Market Day', a: 'RandomMind', f: 'market-day.mp3', u: OGA + 'Market_Day.mp3', g: g(-8.1) },
-      { t: 'Rejoicing', a: 'RandomMind', f: 'rejoicing.mp3', u: OGA + 'Rejoicing_0.mp3', g: g(-12.1), d: 0.5 },
-      { t: 'Victory Theme', a: 'RandomMind', f: 'victory-theme.mp3', u: OGA + 'victory_0.mp3', g: g(-10.7) },
-      { t: 'Lament for a Warrior’s Soul', a: 'RandomMind', f: 'lament-for-a-warriors-soul.mp3', u: OGA + 'Lament_for_a_Warriors_Soul.mp3', g: g(-17.6), d: 1.6 }
-      // v1.9.25 - GrassLands Theme et Peasant Theme retirés à la demande du créateur (24/10/2026)
-    ],
-    battle: [
-      { t: 'Battle Theme A', a: 'cynicmusic', f: 'battle-theme-a.mp3', u: OGA + 'battleThemeA.mp3', g: g(-10.3) },
-      { t: 'Battle', a: 'Wolfgang_', f: 'battle.mp3', u: OGA + 'Battle.mp3', g: g(-12.0) },
-      { t: 'Medieval Battle', a: 'RandomMind', f: 'medieval-battle.mp3', u: OGA + 'battle_8.mp3', g: g(-13.5) },
-      { t: 'War Theme', a: 'Spring Spring', f: 'war-theme.ogg', u: OGA + 'war%20theme%20ver%202_0.ogg', g: g(-12.0) },
-      { t: 'Orcs Victorious', a: 'bobjt', f: 'orcs-victorious.mp3', u: OGA + 'orcs_victorious_2024.mp3', g: g(-9.7) },
-      { t: 'Hope', a: 'MintoDog', f: 'hope.ogg', u: OGA + 'hope_orchestral_battle_music_bpm165_0.ogg', g: g(-9.9) },
-      { t: 'Prepare Your Swords', a: 'bojidar-bg', f: 'prepare-your-swords.mp3', u: OGA + 'prepare_your_swords.mp3', g: g(-14.9) }   // v1.9.19
-    ]
+  var SB = 'Scott Buckley';
+  /* d = où commencer, en secondes ; fin = durée du dernier fondu quand elle n'est pas de SUITE secondes. Niveaux déjà égalisés (-18 LUFS). */
+  var LISTES = {
+    bateau: [{ t: 'The Great Sea', a: SB, f: 'the-great-sea' }, { t: 'Path Through The Mountains', a: SB, f: 'path-through-the-mountains' }],
+    table: [{ t: 'Memories Of Stone', a: SB, f: 'memories-of-stone' }, { t: 'Passage Of Time', a: SB, f: 'passage-of-time', fin: 10 }],
+    partie: [{ t: 'Village Ambiance', a: 'Alexander Nakarada', f: 'village-ambiance' }, { t: 'Eidolon', a: SB, f: 'eidolon' }, { t: 'Last And First Light', a: SB, f: 'last-and-first-light' },
+      { t: 'Recercada primera', a: 'Diego Ortiz, Phillip W. Serna', f: 'recercada-primera', r: 1 }, { t: 'Recercada segunda', a: 'Diego Ortiz, Phillip W. Serna', f: 'recercada-segunda', r: 1 }],
+    combat: [{ t: 'Legionnaire (2022)', a: SB, f: 'legionnaire-2022' }, { t: 'Song Of The Forge', a: SB, f: 'song-of-the-forge', d: 60 }],
+    victoire: [{ t: 'Jade', a: SB, f: 'jade' }, { t: 'Into The Wilds', a: SB, f: 'into-the-wilds' }],
+    silence: []
   };
   /* v1.9.9 - la réglette suit une courbe perceptive et ne dépasse jamais PLAFOND. */
   var PLAFOND = 0.4;
   function ampli(v) { v = Math.max(0, Math.min(1, v)); return PLAFOND * Math.pow(v, 2.5); }
-  var prefs = { vol: 0.45, sfx: 0.8, muted: false }, localOK = null; // localOK : les fichiers music/ existent-ils sur ce site ?
+  var prefs = { vol: 0.45, sfx: 0.8, muted: false };
   try { var sv = JSON.parse(localStorage.getItem('fof-music')); if (sv) { if (typeof sv.vol === 'number') prefs.vol = sv.vol; if (typeof sv.sfx === 'number') prefs.sfx = sv.sfx; prefs.muted = !!sv.muted; } } catch (e) {}
   function savePrefs() { try { localStorage.setItem('fof-music', JSON.stringify(prefs)); } catch (e) {} }
 
-  /* v1.9.14 - FONDU ENCHAÎNÉ entre les morceaux : chaque piste monte en FONDU_ENTREE secondes, et
-     FONDU_SORTIE secondes avant sa fin la suivante démarre pendant qu'elle s'éteint. Chaque piste a
-     son propre élément audio : l'ancienne continue de jouer pendant qu'elle baisse. */
-  var FONDU_ENTREE = 3, FONDU_SORTIE = 5;
-  function Deck(name) { this.name = name; this.debutAuHasard = true; this.order = []; this.pos = 0; this.audio = null; this.env = 0; this.old = []; this.tried = false; this.fails = 0; this.level = 0; this.lastT = 0; this.lastMove = 0; this.retries = 0; this.seekTo = 0; this.everPlayed = false; this.passe = false; }
-  Deck.prototype.list = function () { return LISTS[this.name]; };
-  Deck.prototype.cur = function () { return this.list()[this.order[this.pos]]; };
-  // Mélange de Fisher-Yates ; les morceaux d'exploration (x) occupent deux places sur trois.
-  function melange(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
-  Deck.prototype.shuffle = function () {
-    var L = this.list(), ex = [], au = [];
-    // v1.9.20 - fav : morceaux préférés du créateur (Exploration, Harvest Season), deux fois plus présents encore
-    L.forEach(function (t, i) { (t.x ? ex : au).push(i); if (t.fav) ex.push(i); });
-    if (!ex.length || !au.length) { this.order = melange(L.map(function (_, i) { return i; })); this.pos = 0; return; }
-    melange(ex); melange(au);
-    var o = [], ie = 0, ia = 0, n = ex.length * 2 + au.length;
-    for (var k = 0; o.length < n; k++) {
-      if (k % 3 === 2) o.push(au[ia++ % au.length]); else o.push(ex[ie++ % ex.length]);
-      if (ia >= au.length && ie >= ex.length * 2) break;
-    }
-    // pas deux fois le même morceau d'affilée
-    for (var q = 1; q < o.length; q++) if (o[q] === o[q - 1]) { var sw = (q + 2) % o.length; var tmp = o[q]; o[q] = o[sw]; o[sw] = tmp; }
-    this.order = o; this.pos = 0;
-  };
-  Deck.prototype.load = function () {
-    var self = this;
-    if (!this.order.length) this.shuffle();
-    var a = new Audio(); a.preload = 'auto';
-    var courant = function () { return self.audio === a; };
-    a.addEventListener('ended', function () { if (courant()) self.next(); });
-    a.addEventListener('playing', function () { if (!courant()) return; self.fails = 0; self.everPlayed = true; self.lastMove = Date.now(); if (!self.tried) localOK = true; ui(); });
-    a.addEventListener('timeupdate', function () {
-      if (!courant()) return;
-      var t = a.currentTime; if (t > self.lastT + 0.05 || t < self.lastT - 1) { self.lastT = t; self.lastMove = Date.now(); if (t > 5) self.retries = 0; }
-      // fondu enchaîné : la suivante démarre avant la fin de celle-ci
-      var d = a.duration;
-      if (!self.passe && d && isFinite(d) && d > FONDU_SORTIE * 3 && d - t <= FONDU_SORTIE) { self.passe = true; self.next(); }
-    });
-    a.addEventListener('loadedmetadata', function () {
-      if (!courant()) return;
-      var d = a.duration, piste = self.cur();
-      // Le tout premier morceau d'une séance (et chaque morceau de combat) démarre à un endroit
-      // quelconque : on entre directement dans la musique. Sinon on saute le silence d'ouverture.
-      if ((self.debutAuHasard || self.name === 'battle') && d && isFinite(d) && d > 40) { self.debutAuHasard = false; self.seekTo = Math.random() * d * 0.6; }
-      else if (piste && piste.d) self.seekTo = Math.max(self.seekTo, piste.d);
-      if (self.seekTo > 0) { try { a.currentTime = Math.min(self.seekTo, d - FONDU_SORTIE - 1); } catch (e) {} self.seekTo = 0; }
-    });
-    a.addEventListener('error', function () {
-      if (!courant()) return;
-      if (self.everPlayed && self.retries < 3) return self.recover();
-      if (!self.tried) { self.tried = true; if (!self.everPlayed) localOK = false; a.src = self.cur().u; self.play(); }
-      else if (++self.fails < self.list().length) setTimeout(function () { self.next(); }, 400);
-    });
-    // l'ancien morceau s'éteint pendant que le nouveau monte
-    if (this.audio) { this.old.push({ audio: this.audio, env: this.env, g: this.gain }); }
-    this.audio = a; this.env = 0; this.passe = false; this.gain = (this.cur() && this.cur().g) || 1;
-    this.everPlayed = false; this.retries = 0; this.lastT = 0;
-    if (localOK === false) { this.tried = true; a.src = this.cur().u; } else { this.tried = false; a.src = 'music/' + this.cur().f; }
-    this.apply();
-  };
-  // relance le morceau courant à la dernière position connue (après une coupure ou un blocage du flux)
-  Deck.prototype.recover = function () {
-    if (!this.audio) return;
-    this.retries++; var t = this.lastT, src = this.audio.currentSrc || this.audio.src;
-    if (this.retries > 3) { this.retries = 0; return this.next(); }
-    this.seekTo = t; this.audio.src = src; this.lastMove = Date.now();
-    if (this.level > 0) this.play();
-  };
-  Deck.prototype.next = function () { this.pos++; if (this.pos >= this.order.length) this.shuffle(); this.load(); if (this.level > 0) this.play(); ui(); };
-  Deck.prototype.play = function () { if (!this.audio) this.load(); if (started && !prefs.muted) this.audio.play().catch(function () {}); };
-  // v1.9.15 - pendant une pause, la musique baisse de deux tiers
-  var sourdine = 1;
-  function vol(base, level, env, gain) { return Math.max(0, Math.min(1, base * level * env * (gain || 1) * sourdine)); }
-  Deck.prototype.apply = function () {
-    var base = ampli(prefs.vol), lv = this.level;
-    if (this.audio) { this.audio.volume = vol(base, lv, this.env, this.gain); this.audio.muted = prefs.muted; }
-    this.old.forEach(function (o) { o.audio.volume = vol(base, lv, o.env, o.g); o.audio.muted = prefs.muted; });
-  };
-  // horloge des fondus (entrée du morceau courant, sortie des précédents)
-  var PAS = 0.1;
-  setInterval(function () {
-    [decks.calm, decks.battle].forEach(function (d) {
-      if (d.audio && !d.audio.paused && d.env < 1) d.env = Math.min(1, d.env + PAS / FONDU_ENTREE);
-      d.old = d.old.filter(function (o) {
-        o.env = Math.max(0, o.env - PAS / FONDU_SORTIE);
-        if (o.env <= 0 || o.audio.ended) { try { o.audio.pause(); o.audio.removeAttribute('src'); o.audio.load(); } catch (e) {} return false; }
-        return true;
-      });
-      d.apply();
-    });
-  }, PAS * 1000);
-
-  var decks = { calm: new Deck('calm'), battle: new Deck('battle') }, active = 'calm', started = false, fadeT = null;
-  decks.calm.level = 1;
-  // passage ambiance / combat : 1,5 s pour entrer dans le combat, 2 s pour en ressortir
-  function fadeTo(name) {
-    if (active === name && decks[name].level >= 1) return;
-    active = name; var target = decks[name], other = decks[name === 'calm' ? 'battle' : 'calm'];
-    var up = name === 'battle' ? 0.067 : 0.05;   // v1.9.15 : la musique de combat ne dure que le temps de la fenêtre de combat (sortie en 2 s)
-    if (started && !prefs.muted) { if (name === 'battle' && target.audio && target.audio.paused) target.next(); else target.play(); }
-    clearInterval(fadeT);
-    fadeT = setInterval(function () {
-      target.level = Math.min(1, target.level + up); other.level = Math.max(0, other.level - up);
-      target.apply(); other.apply();
-      if (target.level >= 1 && other.level <= 0) { clearInterval(fadeT); if (other.audio) other.audio.pause(); other.old.forEach(function (o) { o.audio.pause(); }); other.old = []; }
-    }, 100);
-    ui();
+  /* ---------- fondus ----------
+     Puissance constante : sin(x·pi/2) en montant, cos(x·pi/2) en descendant. L'ancien morceau ne baisse que quand le nouveau joue vraiment. */
+  var SUITE = 6, AVANCE = 20;
+  function duree(de, vers) {
+    if (vers === 'combat') return 1.5; if (de === 'combat') return 3;
+    if (vers === 'silence') return 4; if (vers === 'victoire') return 1; if (de === 'victoire') return 3;
+    if (de === 'bateau' && vers === 'table') return 4; return 5;
   }
-  FOF.musicMode = function (name) { if (LISTS[name]) fadeTo(name); };
-  FOF.musicDuck = function (on) { sourdine = on ? 0.35 : 1; decks.calm.apply(); decks.battle.apply(); };
-  // chien de garde : si la musique active ne progresse plus depuis 8 s alors qu'elle devrait jouer, on la relance
+  var ctx = null, maitre = null, scene = 'bateau', voix = null, attente = null, gardee = null, vieilles = [], dernier = {}, joues = {}, started = false, sourdine = 1, force = false, echecs = 0;
+  function moteur() {
+    if (ctx) return ctx; var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ctx = new AC(); maitre = ctx.createGain(); maitre.gain.value = 0; maitre.connect(ctx.destination); return ctx;
+  }
+  function niveau(s) { if (ctx) { maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(prefs.muted ? 0 : ampli(prefs.vol) * sourdine, ctx.currentTime, s || .05); } }
+  // où en est le fondu de cette voix, de 0 (muette) à 1 (pleine)
+  function pos(v) { var x = v.s ? Math.min(1, (ctx.currentTime - v.t0) / v.s) : 1; return v.p0 + (v.p1 - v.p0) * x; }
+  function fondre(v, cible, s) {
+    var p0 = pos(v), t = ctx.currentTime, n = 65, c = new Float32Array(n), g = v.g.gain;
+    for (var i = 0; i < n; i++) { var p = p0 + (cible - p0) * i / (n - 1); c[i] = Math.sin(p * Math.PI / 2); }
+    v.p0 = p0; v.p1 = cible; v.t0 = t; v.s = s;
+    try { g.cancelScheduledValues(t); g.setValueCurveAtTime(c, t, s); } catch (e) { try { g.cancelScheduledValues(0); g.setValueAtTime(c[0], t); g.linearRampToValueAtTime(c[n - 1], t + s); } catch (e2) { g.value = c[n - 1]; } }
+  }
+  function jeter(v) { if (!v) return; clearTimeout(v.fin); v.mort = true; try { v.el.pause(); v.src.disconnect(); v.g.disconnect(); v.el.removeAttribute('src'); v.el.load(); } catch (e) {} vieilles = vieilles.filter(function (x) { return x !== v; }); }
+  function eteindre(v, s, garder) {
+    if (!v || v.mort) return; clearTimeout(v.fin); fondre(v, 0, s); if (vieilles.indexOf(v) < 0) vieilles.push(v);
+    v.fin = setTimeout(function () { vieilles = vieilles.filter(function (x) { return x !== v; }); if (garder && gardee === v) v.el.pause(); else jeter(v); }, s * 1000 + 120);
+  }
+  // jamais deux fois le même morceau, jamais les deux Recercada de suite ; ceux qu'on a le moins entendus passent d'abord
+  function choisir(nom) {
+    var L = LISTES[nom], av = dernier[nom]; if (nom === 'victoire') return !av || av === L[1] ? L[0] : L[1];
+    var l = L.filter(function (m) { return m !== av && !(m.r && av && av.r); }); if (!l.length) l = L;
+    var min = Math.min.apply(null, l.map(function (m) { return joues[m.f] || 0; })); l = l.filter(function (m) { return (joues[m.f] || 0) === min; });
+    return l[Math.random() * l.length | 0];
+  }
+  function creer(nom) {
+    var m = choisir(nom), el = new Audio(), v = { m: m, scene: nom, el: el, p0: 0, p1: 0, t0: 0, s: 0, vu: Date.now(), t: 0, essais: 0 };
+    el.preload = 'auto'; v.src = ctx.createMediaElementSource(el); v.g = ctx.createGain(); v.g.gain.value = 0; v.src.connect(v.g); v.g.connect(maitre);
+    v.aller = m.d || 0;
+    el.addEventListener('loadedmetadata', function () { if (v.aller) try { el.currentTime = v.aller; } catch (e) {} v.aller = 0; });
+    el.addEventListener('timeupdate', function () {
+      var t = el.currentTime, d = el.duration; if (Math.abs(t - v.t) > .05) { v.t = t; v.vu = Date.now(); }
+      if (v !== voix || !d || !isFinite(d)) return; var reste = d - t, f = m.fin || SUITE;
+      if (reste < f + AVANCE && !attente) attente = creer(scene);
+      if (reste <= f && attente && !attente.lance) lancer(attente, f, Math.max(1, reste));
+    });
+    el.addEventListener('playing', function () { v.vu = Date.now(); echecs = 0; if (v.entree) { var e = v.entree; v.entree = null; e(); } ui(); });
+    el.addEventListener('ended', function () { if (v === voix && !(attente && attente.lance)) suivant(1); });
+    el.addEventListener('error', function () {
+      if (v.mort) return; if (v.essais++ < 1 && v.t > 0) return reprendre(v);
+      if (v === attente || v === voix) { var active = v === voix || v.lance; if (v === attente) attente = null; dernier[nom] = m; joues[m.f] = (joues[m.f] || 0) + 1; jeter(v); if (v === voix) voix = null; if (active && ++echecs < LISTES[nom].length) setTimeout(function () { if (scene === nom) suivant(2); }, 600); }
+    });
+    el.src = 'music/' + m.f + '.mp3'; return v;
+  }
+  function reprendre(v) { v.aller = v.t; v.vu = Date.now(); v.el.src = 'music/' + v.m.f + '.mp3'; jouer(v); }
+  function jouer(v) { if (!started || prefs.muted) return; if (ctx.state !== 'running') ctx.resume(); var p = v.el.play(); if (p) p.catch(function () {}); }
+  // v entre en scène : elle monte en s secondes dès qu'elle joue, et l'ancienne descend en sortie secondes à partir de là
+  function lancer(v, s, sortie, garder) {
+    v.lance = true;
+    v.entree = function () {
+      if (v.mort) return; var a = voix !== v ? voix : null; voix = v; if (attente === v) attente = null; dernier[v.scene] = v.m; joues[v.m.f] = (joues[v.m.f] || 0) + (v.compte ? 0 : 1); v.compte = 1;
+      clearTimeout(v.fin); fondre(v, 1, s); if (a) eteindre(a, sortie, garder && garder === a); ui();
+    };
+    jouer(v);
+  }
+  function suivant(s) { if (attente && (attente.scene !== scene || attente.lance)) { if (attente !== voix) jeter(attente); attente = null; } if (!LISTES[scene].length) return; var v = attente || creer(scene); attente = v; lancer(v, s, s); }
+  // en Potato, ou tant que les graphismes ne sont pas choisis, rien à télécharger avant la partie
+  function permis(nom) { if (force || (nom !== 'bateau' && nom !== 'table')) return true; var q = FOF.qualiteChoisie ? FOF.qualiteChoisie() : 'ultra'; return !!q && q !== 'potato'; }
+  function aller(nom) {
+    if (!LISTES[nom] || nom === scene) return;
+    var de = scene, s = duree(de, nom), a = voix, w = attente; scene = nom; echecs = 0; force = false;
+    if (!started || prefs.muted) return;
+    // la musique de partie attend, en pause, la fin du combat
+    if (nom === 'combat' || nom === 'partie') { if (nom === 'combat') gardee = w && w.scene === 'partie' && w.compte ? w : a && a.scene === 'partie' ? a : gardee; }
+    else { if (gardee && gardee !== a && gardee !== w && vieilles.indexOf(gardee) < 0) jeter(gardee); gardee = null; }
+    if (w) { w.entree = null; w.lance = false; if (w === gardee) w.el.pause(); else if (w !== a) jeter(w); attente = null; }
+    if (!LISTES[nom].length || !permis(nom)) { voix = null; if (a) eteindre(a, s); return ui(); }
+    if (a && a.scene === nom) { fondre(a, 1, s); return ui(); }
+    if (nom === 'partie' && gardee && !gardee.mort) {
+      var g = gardee, e; gardee = null; clearTimeout(g.fin); vieilles = vieilles.filter(function (x) { return x !== g; }); attente = g; lancer(g, s, s);
+      if (!g.el.paused && g.entree && g.el.readyState > 2) { e = g.entree; g.entree = null; e(); }
+      return;
+    }
+    attente = creer(nom); lancer(attente, s, s, gardee);
+  }
+  FOF.musicScene = aller;
+  // le jeu annonce « battle » ou « calm », ou la fin de partie : « victoire », « defaite »
+  FOF.musicMode = function (nom) { aller({ battle: 'combat', calm: 'partie', defaite: 'silence' }[nom] || nom); };
+  // v1.9.15 - pendant une pause, la musique baisse de deux tiers
+  FOF.musicDuck = function (on) { sourdine = on ? 0.35 : 1; niveau(.3); };
+  // chien de garde : morceau bloqué depuis 8 s, ou coupé par le système (appel, veille)
   setInterval(function () {
-    var d = decks[active]; if (!started || prefs.muted || !d.audio || d.level <= 0 || !d.everPlayed) return;
-    if (d.audio.paused && !d.audio.ended && document.visibilityState === 'visible') { d.audio.play().catch(function () {}); return; }
-    if (!d.audio.paused && Date.now() - d.lastMove > 8000) d.recover();
+    if (!started || prefs.muted || !ctx) return;
+    if (document.visibilityState === 'visible' && ctx.state !== 'running') ctx.resume();
+    var v = voix || (attente && attente.lance ? attente : null);
+    if (!v) { if (LISTES[scene].length && !attente && echecs < LISTES[scene].length && permis(scene)) suivant(2); return; }
+    if (v.el.paused && !v.el.ended && document.visibilityState === 'visible') return jouer(v);
+    if (!v.el.paused && Date.now() - v.vu > 8000 && v.essais++ < 4) reprendre(v);
   }, 3000);
   function start() {
-    if (started) return; started = true;
-    decks[active].load(); decks[active].play(); ui();
+    if (started || prefs.muted) return; if (!moteur()) return; started = true; if (ctx.state !== 'running') ctx.resume(); niveau();
+    if (LISTES[scene].length && permis(scene)) { suivant(2); ui(); }
   }
-  function applyAll() { decks.calm.apply(); decks.battle.apply(); if (FOF.sfxVolume) FOF.sfxVolume(prefs.sfx); }
+  function couper() { niveau(.05); setTimeout(function () { if (prefs.muted) [voix, attente].concat(vieilles).forEach(function (v) { if (v) v.el.pause(); }); }, 300); }
+  function rallumer() { if (!started) return start(); niveau(); if (ctx.state !== 'running') ctx.resume(); if (voix && voix.scene === scene) jouer(voix); else if (LISTES[scene].length && permis(scene)) { if (voix) { eteindre(voix, .2); voix = null; } suivant(2); } }
+  function applyAll() { niveau(); if (FOF.sfxVolume) FOF.sfxVolume(prefs.sfx); }
+  function encours() { return voix ? voix.m : null; }
+  // l'accueil et le bateau ont la même musique ; le lobby dit quand on arrive à la table (sons-lobby.js)
+  document.addEventListener('DOMContentLoaded', function () { var jeu = document.getElementById('game'); if (jeu) new MutationObserver(function () { if (jeu.hidden) aller('bateau'); else if (scene === 'bateau' || scene === 'table') aller('partie'); }).observe(jeu, { attributes: true, attributeFilter: ['hidden'] }); });
+  FOF.musicEtat = function () { return { scene: scene, titre: voix && voix.m.f, temps: voix && voix.el.currentTime, niveau: voix && ctx ? voix.g.gain.value : 0, attente: attente && attente.m.f, autres: vieilles.map(function (v) { return [v.m.f, v.g.gain.value]; }), gardee: gardee && gardee.m.f, maitre: maitre && maitre.gain.value, aller: function (t) { if (voix) voix.el.currentTime = t; } }; };
 
   function ui() {
     document.querySelectorAll('.music').forEach(function (el) {
-      var off = prefs.muted || prefs.vol === 0, d = decks[active];
+      var off = prefs.muted || prefs.vol === 0, m = encours();
       var b = el.querySelector('[data-mute]'), r = el.querySelector('input[data-vol="music"]'), r2 = el.querySelector('input[data-vol="sfx"]'), n = el.querySelector('.mtitle');
-      if (b) { b.innerHTML = off ? FOF.ic('mute', 16) : FOF.ic('note', 16); b.setAttribute('aria-pressed', String(off)); b.title = (off ? 'Activer la musique' : 'Couper la musique') + (d.audio ? ' - en cours : ' + d.cur().t + ' (' + d.cur().a + ')' : ''); }
+      if (b) { b.innerHTML = off ? FOF.ic('mute', 16) : FOF.ic('note', 16); b.setAttribute('aria-pressed', String(off)); b.title = (off ? 'Activer la musique' : 'Couper la musique') + (m ? ' - en cours : ' + m.t + ' (' + m.a + ')' : ''); }
       if (r && document.activeElement !== r) r.value = Math.round(prefs.vol * 100);
       if (r2 && document.activeElement !== r2) r2.value = Math.round(prefs.sfx * 100);
       var fx = el.querySelector('[data-msfx]'); if (fx) { fx.innerHTML = prefs.sfx > 0 ? FOF.ic('bell', 16) : FOF.ic('bellOff', 16); fx.title = prefs.sfx > 0 ? 'Couper les bruitages' : 'Activer les bruitages'; }
-      if (n) n.innerHTML = FOF.ic('note', 13) + ' ' + FOF.esc(d.audio ? d.cur().t + ' · ' + d.cur().a : 'Musique');
-      el.classList.toggle('off', off); el.classList.toggle('battle', active === 'battle');
+      if (n) n.innerHTML = FOF.ic('note', 13) + ' ' + FOF.esc(m ? m.t + ' · ' + m.a : 'Musique');
+      el.classList.toggle('off', off); el.classList.toggle('battle', scene === 'combat');
     });
   }
   FOF.musicHTML = function () {
@@ -187,25 +148,25 @@
       '<button type="button" class="btn small ghost" data-mute="1">' + FOF.ic('note', 16) + '</button><input type="range" min="0" max="100" data-vol="music" aria-label="Volume de la musique" title="Volume de la musique">' +
       '<button type="button" class="btn small ghost" data-msfx="1">' + FOF.ic('bell', 16) + '</button><input type="range" min="0" max="100" data-vol="sfx" aria-label="Volume des bruitages" title="Volume des bruitages">' +
       '<button type="button" class="btn small ghost" data-mskip="1" title="Morceau suivant" aria-label="Morceau suivant">' + FOF.ic('skip', 15) + '</button>' +
-      '<span class="mtitle" title="Musiques libres de droits (CC0) d’OpenGameArt : RandomMind, vitalezzz, iamoneabe, DST, CodeManu, TAD, cynicmusic, Wolfgang_, Spring Spring, bobjt, MintoDog"></span></div>';
+      '<span class="mtitle" title="Musiques de Scott Buckley, Alexander Nakarada et Phillip W. Serna, licences CC BY et CC BY-SA"></span></div>';
   };
   var lastSfx = 0.8;
   document.addEventListener('click', function (e) {
     var m = e.target.closest && e.target.closest('.music');
     if (m && e.target.closest('[data-mute]')) {
       prefs.muted = !prefs.muted; if (!prefs.muted && prefs.vol === 0) prefs.vol = 0.45;
-      savePrefs(); applyAll(); if (!started) start(); else if (!prefs.muted) decks[active].play();
+      savePrefs(); applyAll(); if (prefs.muted) couper(); else { force = true; rallumer(); }
       return ui();
     }
     if (m && e.target.closest('[data-msfx]')) { if (prefs.sfx > 0) { lastSfx = prefs.sfx; prefs.sfx = 0; } else prefs.sfx = lastSfx || 0.8; savePrefs(); applyAll(); if (prefs.sfx) FOF.sfx('coin'); return ui(); }
-    if (m && e.target.closest('[data-mskip]')) { started = true; decks[active].next(); decks[active].play(); return; }
+    if (m && e.target.closest('[data-mskip]')) { force = true; if (prefs.muted) return; if (!started) start(); else if (moteur()) suivant(1.5); return; }
     if (!m) start(); // premier clic : les navigateurs bloquent la lecture automatique
   }, true);
   document.addEventListener('input', function (e) {
     if (!e.target.closest || !e.target.closest('.music') || e.target.type !== 'range') return;
     var v = +e.target.value / 100;
     if (e.target.dataset.vol === 'sfx') { prefs.sfx = v; }
-    else { prefs.vol = v; prefs.muted = v === 0; if (!started) start(); else if (!prefs.muted) decks[active].play(); }
+    else { prefs.vol = v; prefs.muted = v === 0; if (prefs.muted) couper(); else rallumer(); }
     savePrefs(); applyAll(); ui();
   });
   document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.vol === 'sfx' && prefs.sfx > 0) FOF.sfx('coins'); });

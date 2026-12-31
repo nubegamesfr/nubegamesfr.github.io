@@ -61,7 +61,7 @@
     // reste au temple s'il change de propriétaire. L'ancienne remise d'1 or sur les temples disparaît.
     maitre:      { name: 'Maître d’œuvre', move: 1, upkeep: 1, req: ['T', 1], copies: 3, text: 'Sur un temple allié, défausser pour donner +2 défense au temple.' },
     // v1.9.14 - deux nouvelles unités spéciales (créateur, 28/09/2026)
-    calomniateur:{ name: 'Calomniateur', move: 2, upkeep: 3, req: ['Ci', 1], copies: 3, text: 'Sur un territoire adverse, défausser pour que son propriétaire perde 2 de diplomatie (sans descendre sous 0).' },
+    calomniateur:{ name: 'Calomniatrice', move: 2, upkeep: 3, req: ['Ci', 1], copies: 3, text: 'Sur un territoire adverse, défausser pour que son propriétaire perde 2 de diplomatie (sans descendre sous 0).' },
     boutefeu:    { name: 'Boutefeu', move: 1, upkeep: 1, req: ['Ci', 2], text: 'Sur un territoire adverse, tant qu’il y reste, tout revenu de cette case est bloqué pour son maître (territoire, cité, unités spéciales).' },
     prelat:      { name: 'Prélat', move: 0, upkeep: 4, req: ['T', 4], text: 'À la collecte, gagnez +2 or par temple que vous possédez (cumulable).' },
     // v1.9.19 - nouvelle unité spéciale (créateur, 07/10/2026)

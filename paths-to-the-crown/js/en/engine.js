@@ -15,6 +15,7 @@
     if (pg && pg.n === st.n) { st.seed = pg.seed; if (pg.graine !== undefined) st.graine = pg.graine;   /* REFONTE : numéro de la carte, pour la refaire à l'identique */ st.map = JSON.parse(JSON.stringify(pg.map)); }
     else if (pg && pg.carte) st.map = FOF.historicMap(pg.carte, st.n);   // v1.9.17 : le nombre de joueurs a changé
     else st.map = FOF.generateMap(st, st.n);
+    st.noms = 2;
     if ((cfg.regles || FOF.REGLES) >= 2) st.regles = 2;
     st.players = cfg.players.map(function (p, i) {
       return { id: i, name: p.name, color: p.color, leader: p.leader, bot: !!p.bot, mod: FOF.LEADERS[p.leader].mod, gold: 3, dip: 2, tyran: false, tyranStamp: null,
@@ -140,7 +141,9 @@
   FOF.terrOf = function (st, pid) { return st.map.terr.filter(function (t) { return t.ctrl === pid; }); };
   FOF.countBld = function (st, pid, type) { var n = 0; st.map.terr.forEach(function (t) { t.blds.forEach(function (b) { if (b.o === pid && b.t === type) n++; }); }); return n; };
   FOF.army = function (st, pid) { return st.units.filter(function (u) { return u.owner === pid; }); };
-  FOF.locName = function (st, loc) { var z = loc[0] === 's' && st.map.seas[+loc.slice(1)]; if (z && z.name) return z.name; return loc[0] === 't' ? T(st, +loc.slice(1)).name : ['North Sea','Sea of Mists','Silver Sea','Sea of Storms','Purple Sea','Jade Sea','Amber Sea','Sea of Sighs','Sea of Sirens','Sunset Sea','Sea of Ravens','Sea of Ashes','Sea of Kings','Outer Sea','Sea of Reefs','Iron Sea','Monks’ Sea','Sunrise Sea','Sea of Alders','Frost Sea'][+loc.slice(1) % 20]; };
+  FOF.locName = function (st, loc) { var z = loc[0] === 's' && st.map.seas[+loc.slice(1)]; if (z && z.name) return z.name; return loc[0] === 't' ? T(st, +loc.slice(1)).name : nomMer(st, +loc.slice(1)); };
+  // v1.9.34 : noms revus par le créateur. Une partie commencée avant garde les siens (st.noms absent).
+  function nomMer(st, i) { return st.noms ? ['Copper Sea','Sea of Mists','Silver Sea','Sea of Storms','Purple Sea','Jade Sea','Amber Sea','Sea of Sighs','Sea of Sirens','Golden Sea','Sea of Ravens','Sea of Ashes','Sea of Kings','Turquoise Sea','Sea of Reefs','Iron Sea','Monks’ Sea','Diamond Sea','Sea of Alders','Sea of Breezes','Yellow Sea','Sea of Shipwrecks'][i % 22] : ({0:'North Sea',9:'Sunset Sea',13:'Outer Sea',17:'Sunrise Sea',19:'Frost Sea'}[i % 20] || ['Copper Sea','Sea of Mists','Silver Sea','Sea of Storms','Purple Sea','Jade Sea','Amber Sea','Sea of Sighs','Sea of Sirens','Golden Sea','Sea of Ravens','Sea of Ashes','Sea of Kings','Turquoise Sea','Sea of Reefs','Iron Sea','Monks’ Sea','Diamond Sea','Sea of Alders','Sea of Breezes','Yellow Sea','Sea of Shipwrecks'][i % 20]); }
   FOF.pName = function (st, pid) { return st.players[pid].name; };
 
   FOF.bldCost = function (st, p, type) {

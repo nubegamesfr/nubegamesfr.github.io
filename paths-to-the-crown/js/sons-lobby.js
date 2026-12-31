@@ -27,7 +27,7 @@
     depart: function () { un('lancement'); },
     fin: function () { presse = false; finMer(.5); if (salle) salle.arreter(1.2); salle = null; }
   };
-  F.sonLobby = function (quoi, k, D) { try { if (F.boucle) M[quoi](k, D); } catch (e) {} };
+  F.sonLobby = function (quoi, k, D) { try { if (F.musicScene) { if (quoi === 'mer') F.musicScene('bateau'); else if (quoi === 'salle') F.musicScene('table'); else if (quoi === 'fin' && document.getElementById('game').hidden) F.musicScene('bateau'); } if (F.boucle) M[quoi](k, D); } catch (e) {} };
   // chargés dès qu'on demande un salon, pour être là quand le bateau part
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mode="create"],[data-mode="join"],.lb-debut') && F.sonPret) F.sonPret(TOUS.map(function (n) { return DOS + n; }), [DOS + 'bateau-boucle', DOS + 'salle-boucle']); }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mode="create"],[data-mode="join"],[data-mode="vite"],[data-mode="local"],.lb-debut') && F.sonPret) F.sonPret(TOUS.map(function (n) { return DOS + n; }), [DOS + 'bateau-boucle', DOS + 'salle-boucle']); }, true);
 })(window.FOF = window.FOF || {});

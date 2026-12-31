@@ -32,5 +32,5 @@
   }
   // sans lobby : une partie sur cet écran, ou une partie reprise, passe aussi par le choix la première fois
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#startBtn,#setup [data-resume]'); if (!b || b.disabled || !attend()) return; e.preventDefault(); e.stopPropagation(); demander(function () { b.click(); }); }, true);
-  F.Graphismes = { attend: attend, niveau: niveau, nom: function () { var n = niveau(); return NIV.filter(function (x) { return x[0] === n; })[0][1]; }, conseil: conseil, mettre: mettre, demander: demander, boutons: boutons, change: null };
+  F.Graphismes = { attend: attend, niveau: niveau, nom: function () { var n = niveau(); return NIV.filter(function (x) { return x[0] === n; })[0][1]; }, conseil: conseil, mettre: mettre, demander: demander, boutons: boutons, niveaux: NIV, change: null };
 })(window.FOF = window.FOF || {});

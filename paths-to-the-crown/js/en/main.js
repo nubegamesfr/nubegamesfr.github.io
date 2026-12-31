@@ -137,6 +137,7 @@
     for (var i = 0; i < 6; i++) rows.push({ name: DEFAULT_NAMES[i], color: FOF.PLAYER_COLORS[i].id, leader: ls[i] });
   }
   function renderLocal() {
+    if (room && room.local) { room.maj(); return renderLobby(); }
     $('countPick').innerHTML = '<span class="muted" style="margin-right:6px">Players</span>' + [3, 4, 5, 6].map(function (n) { return '<button type="button" aria-pressed="' + (n === count) + '" data-count="' + n + '">' + n + '</button>'; }).join('') + '<button type="button" class="allbots" data-allbots="1" title="You against the computer">' + FOF.icS('helm', 15) + ' Play against bots</button>';
     $('rows').innerHTML = rows.slice(0, count).map(function (r, i) {
       var hex = colorHex(r.color);
@@ -207,6 +208,39 @@
   function embarquer(m, code) {
     FOF.Lobby.embarquer({ mode: m, code: code, nom: $('myName').value.trim() }, function (nom) { $('myName').value = nom; return (m === 'create' ? FOF.createRoom(nom) : FOF.joinRoom(code, nom)).then(enterRoom); });
   }
+  /* ---------- la table du lobby, pour une partie sur cet écran ---------- */
+  function prenom(r) { return FOF.LEADERS[r.leader].name.split(' ')[0]; }
+  function rangee(r, i) {   // un ordinateur porte le nom de son dirigeant, tant qu'on ne lui en a pas donné un autre
+    if (!r.id) r.id = 'ici-' + Math.random().toString(36).slice(2, 8);
+    if (r.bot && (!r.name.trim() || r.name === r.auto || DEFAULT_NAMES.indexOf(r.name) >= 0)) r.name = r.auto = prenom(r); else if (!r.bot && (!r.name.trim() || r.name === r.auto)) r.name = i ? DEFAULT_NAMES[i] : myName() || moiNom;
+    return { cid: r.id, name: r.name.trim(), color: r.color, leader: r.leader, bot: !!r.bot, ready: true, regles: FOF.REGLES };
+  }
+  var moiNom = document.documentElement.lang === 'en' ? 'You' : 'Vous';
+  function Table() { this.local = true; this.code = ''; this.listeners = []; this.maj(); }
+  Table.prototype = {
+    maj: function () { var s = rows.slice(0, count).map(rangee); s[0].carte = carte; this.cid = s[0].cid; this.row = { code: '', host_id: this.cid, status: 'lobby', seats: s, version: 1 }; },
+    seatIndex: function () { return 0; }, isHost: function () { return true; }, stop: function () {}, mutate: function () { return Promise.resolve(true); }, tuto: function () { return tutoWanted; },
+    rang: function (cid) { return rows.map(function (r) { return r.id; }).indexOf(cid); },
+    regler: function (cid, p) { var r = rows[this.rang(cid)]; if (!r) return; for (var k in p) r[k] = p[k]; renderLocal(); },
+    nommer: function (i) { if (i === 0 && !rows[0].bot && rows[0].name.trim()) { $('myName').value = rows[0].name.trim(); myName(); } renderLocal(); },
+    asseoir: function (bot) {
+      if (count > 5) return; var r = rows[count], la = rows.slice(0, count), libre = function (l, k) { return l.filter(function (x) { return !la.some(function (y) { return y[k] === x; }); })[0]; };
+      if (la.some(function (x) { return x.color === r.color; })) r.color = libre(FOF.PLAYER_COLORS.map(function (c) { return c.id; }), 'color'); if (la.some(function (x) { return x.leader === r.leader; })) r.leader = libre(shuffled(), 'leader');
+      if (r.bot && !bot) r.name = r.auto || ''; r.bot = bot; count++; renderLocal();
+    },
+    retirer: function (cid) { var i = this.rang(cid); if (i < 1 || count < 4) return; rows.push(rows.splice(i, 1)[0]); count--; renderLocal(); },
+    melanger: function () { $('shuffleBtn').click(); }
+  };
+  function contreOrdinateurs() { rows.slice(1).forEach(function (r) { r.bot = true; }); }
+  function table(vite) {
+    if (vite) { count = 4; carte = 'proc'; initRows(); contreOrdinateurs(); } else if (!rows.some(function (r) { return r.id; })) contreOrdinateurs();
+    FOF.Lobby.embarquer({ mode: 'table', nom: ($('myName').value || '').trim() }, function (nom) { $('myName').value = nom; myName(); if (!rows[0].bot) rows[0].name = nom; room = new Table(); show('lobby'); });
+  }
+  // true : le clic a été traité ici
+  function clicTable(d) {
+    if (d.addbot) room.asseoir(true); else if (d.rmbot) room.retirer(d.rmbot); else if (d.ostart) $('startBtn').click(); else if (d.oleave) { room = null; show('mode'); } else return false; return true;
+  }
+
   function enterRoom(r) {
     room = r; FOF.saveOnline(r.code, r.cid, r.sec);
     try { history.replaceState(null, '', location.pathname + '?salon=' + r.code); } catch (e) {}
@@ -331,12 +365,13 @@
       var bc = e.target.closest('[data-carte]');
       if (bc && !bc.disabled) {
         var vc = carteValide(bc.dataset.carte);
-        if (step === 'lobby') return mySeatUpdate(function (s, row) { if (row.host_id !== room.cid) return false; s.carte = vc; });
+        if (step === 'lobby' && !(room && room.local)) return mySeatUpdate(function (s, row) { if (row.host_id !== room.cid) return false; s.carte = vc; });
         carte = vc; try { localStorage.setItem('fof-carte', carte); } catch (x) {}
         return renderLocal();
       }
       var b = e.target.closest('[data-blason],[data-mode],[data-resume],[data-back],[data-count],[data-swatch],[data-pickhero],[data-copy],[data-oswatch],[data-opick],[data-ostart],[data-oready],[data-oleave],[data-bot],[data-addbot],[data-rmbot],[data-allbots]'); if (!b) return;
-      var d = b.dataset; setErr('');
+      var d = b.dataset; setErr(''); if (room && room.local && clicTable(d)) return;
+      if (FOF.Lobby && (d.mode === 'local' || d.mode === 'vite')) return table(d.mode === 'vite');
       if (d.mode === 'local') return show('local');
       if (d.mode === 'create' || d.mode === 'join') {
         var nm = myName();
@@ -348,7 +383,7 @@
         (d.mode === 'create' ? FOF.createRoom(nm) : FOF.joinRoom(code, nm)).then(enterRoom, function (err) { setErr(err.message); }).then(function () { b.disabled = false; });
         return;
       }
-      if (d.resume === 'local') { var s = FOF.loadSaved(); if (s) FOF.startUI(s); return; }
+      if (d.resume === 'local') { var s = FOF.loadSaved(); if (s) FOF.Lobby.charger(function () { FOF.startUI(s); }); return; }
       if (d.resume === 'online') {
         var so = FOF.loadOnline(); if (!so) return;
         FOF.resumeRoom(so.code, so.cid, so.sec).then(enterRoom, function (err) { FOF.clearOnline(); setErr(err.message); renderMode(); });
@@ -458,8 +493,8 @@
       carteSure(players.length, carte, function (pg) {
         var nv = FOF.newGame({ players: players, pregen: pg });
         ecranGeneration(false); btn.disabled = false;
-        FOF.startUI(nv);
-        if (tutoWanted && FOF.tutorialStart) FOF.tutorialStart();
+        var ouvrir = function () { FOF.startUI(nv); if (tutoWanted && FOF.tutorialStart) FOF.tutorialStart(); };
+        if (room && room.local) { room = null; picking = null; renderPicker(); FOF.Lobby.partir(ouvrir); } else ouvrir();
       }, function () { btn.disabled = false; btn.focus(); });
     });
     FOF.showSetup();

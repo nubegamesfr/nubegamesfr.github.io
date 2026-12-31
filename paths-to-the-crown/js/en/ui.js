@@ -236,7 +236,8 @@
     if (FOF.musicMode) {
       var battle = isBattle();
       // v1.9.15 : la musique de combat ne joue que tant que la fenêtre de combat est ouverte
-      FOF.musicMode(battle ? 'battle' : 'calm');
+      var vq = st.winner && st.players[st.winner.pid];   // victoire : pour celui qui gagne ; les autres n'entendent que la mer et le vent
+      FOF.musicMode(st.winner ? (vq && !vq.bot && (!net || net.seatIndex() === vq.id) ? 'victoire' : 'defaite') : battle ? 'battle' : 'calm');
     }
     updateSpeedBtn();
     scheduleBot();
@@ -687,14 +688,15 @@
     if (!st || !e.target.closest) return;
     if (FOF.p3d) return;
     var tk = e.target.closest('#tokens .tk'), pt = $('pileTip'); if (!pt) return;
-    if (!tk) { if (!pt.hidden) { pt.hidden = true; pt.dataset.k = ''; } return; }
+    if (!tk) { if (FOF.eventail) FOF.eventail.fermer(); if (!pt.hidden) { pt.hidden = true; pt.dataset.k = ''; } return; }
     montrerPile(tk.dataset.tloc, +tk.dataset.own, tk.getBoundingClientRect());
   });
-  function cacherPile() { var pt = $('pileTip'); if (pt && !pt.hidden) { pt.hidden = true; pt.dataset.k = ''; } }
+  function cacherPile() { if (FOF.eventail) FOF.eventail.fermer(); var pt = $('pileTip'); if (pt && !pt.hidden) { pt.hidden = true; pt.dataset.k = ''; } }
   function montrerPile(loc, own, r) {
     var pt = $('pileTip'), k = loc + ':' + own;
     var gr = ((FOF.groupesPions || {})[loc] || []).filter(function (g) { return g.owner === own; })[0];
     if (!gr) return;
+    if (gr.list.length > 1 && FOF.eventail) { pt.hidden = true; pt.dataset.k = ''; return FOF.eventail.ouvrir(st, loc, own, gr, r, color(own)); } if (FOF.eventail) FOF.eventail.fermer();
     var ht = $('hoverTip'); if (ht) ht.hidden = true;
     if (pt.dataset.k !== k) {
       var q = st.players[own], cartes = gr.list.map(function (it) {
@@ -741,8 +743,11 @@
     var loc = tk ? tk.dataset.tloc : ml ? ml.dataset.tloc : FOF.Board.locAt(st, b.x + px / rect.width * b.w, b.y + py / rect.height * b.h);
     clicPlateau(loc, tk, px, py);
   }
+  // bruit d'un déplacement : des chevaux pour les cavaliers, un corbeau pour le Corbeau messager
+  function pasDe(piece) { var u = st.units.filter(function (x) { return String(x.uid) === String(piece); })[0], k = u && u.key; return k === 'corbeau' ? 'oiseau' : ['nomades', 'chevaliers', 'archmontes', 'cuirassiers', 'emissaire'].indexOf(k) >= 0 ? 'cheval' : 'march'; }
   function clicPlateau(loc, tk, px, py) {
-    if (FOF.sfx) FOF.sfx(mode && mode.kind === 'move' && loc && mode.reach[loc] !== undefined ? 'march' : tk && +tk.dataset.own === st.cur ? 'select' : 'tap');
+    if (loc && !tk && !mode && FOF.sonLieu) FOF.sonLieu(st, loc);
+    if (FOF.sfx) FOF.sfx(mode && mode.kind === 'move' && loc && mode.reach[loc] !== undefined ? pasDe(mode.piece) : tk && +tk.dataset.own === st.cur ? 'select' : 'tap');
     if (!loc) { pop = null; if (mode && mode.kind === 'deploy') err = 'Tap a territory outlined in white to deploy your unit (or “Cancel”).'; else mode = null; render(); return; }
     // clic sur un de mes pions en phase militaire : on part directement en déplacement
     if (tk && !mode && !st.pending.length && st.phase === 'military' && +tk.dataset.own === st.cur && myTurn()) {
@@ -1729,13 +1734,14 @@
   function clickSound(ds) {
     if (ds.next) return st.phase === 'build' ? 'bell' : 'page';
     if (ds.collectgo) return 'page';
-    if (ds.buy !== undefined || ds.reserve !== undefined || ds.resrecrut) return 'paiement';
+    if (ds.reserve !== undefined) return 'reserve';
+    if (ds.buy !== undefined || ds.resrecrut) return 'paiement';
     if (ds.discard !== undefined || ds.resdrop) return 'card';
     if (ds.build || ds.replace || ds.capital) return 'mallet';
     if (ds.pacify || ds.act === 'edouard' || ds.act === 'edouardgo') return 'dip';
     if (ds.move || ds.mini) return 'select';
     if (ds.conquer) return 'flag';
-    if (ds.effect) return 'magic';
+    if (ds.effect) { var ue = st.units.filter(function (x) { return x.uid === +ds.effect; })[0], ke = ue && ue.key; return !ke ? 'drape' : FOF.isElite(ke) || ke === 'trebuchets' ? 'lame' : ['corbeau', 'emissaire', 'emnef', 'ambassadeur', 'pelerin', 'calomniateur', 'heraut'].indexOf(ke) >= 0 ? 'parchemin' : 'drape'; }
     if (ds.go || ds.attack || ds.tsel) return 'click';   // v1.9.15 : plus de bruits de bataille (cri, épée tirée)
     if (ds.dcoin || ds.defgo) return 'spend';
     if (ds.spy !== undefined || ds.spydecide !== undefined || ds.showmarket) return 'etal';
