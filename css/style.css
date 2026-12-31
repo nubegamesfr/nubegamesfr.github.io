@@ -43,7 +43,8 @@ p{text-wrap:pretty}img{display:block;max-width:100%;height:auto}ul,ol{list-style
 .acc,.v,.fin{position:absolute;z-index:4}
 .acc{left:calc(var(--g) + var(--u)*842);top:calc(var(--u)*430);width:calc(var(--u)*430)}.acc p{font-size:clamp(18px,calc(var(--u)*24),38px);line-height:1.25;text-shadow:0 1px 14px #4a2048,0 0 4px #4a2048aa;margin-bottom:16px}
 .v{width:calc(var(--u)*400);scroll-margin-top:20vh}.v h2{font-size:calc(var(--u)*70);margin-bottom:.16em;color:var(--clair)}.v p{font-size:clamp(18px,calc(var(--u)*25),32px);text-shadow:0 1px 10px var(--nuit),0 0 3px var(--nuit)}
-.v1{left:calc(var(--g) + var(--u)*850);top:calc(var(--u)*1120)}.v2{left:calc(var(--g) + var(--u)*800);top:calc(var(--u)*1444);width:calc(var(--u)*420)}.v3{left:calc(var(--g) + var(--u)*770);top:calc(var(--u)*1740);width:calc(var(--u)*560)}.v2 h2,.v3 h2{white-space:nowrap}
+.but{position:absolute;z-index:4;left:calc(var(--g) + var(--u)*70);top:calc(var(--u)*672);width:calc(var(--u)*430);scroll-margin-top:12vh}.but h2{font-size:calc(var(--u)*70);color:var(--parchemin);margin-bottom:.2em}.but h2,.but p{text-shadow:0 1px 14px #4a2048,0 0 4px #4a2048aa}.but p{font-size:clamp(18px,calc(var(--u)*25),36px);line-height:1.3}.but::before{content:"";position:absolute;z-index:-1;inset:-34% -24% -30%;background:radial-gradient(closest-side,#3a1846b0,#3a184680 50%,#3a184600)}.but p,.v p{text-wrap:pretty}
+.v1{left:calc(var(--g) + var(--u)*850);top:calc(var(--u)*1080);width:calc(var(--u)*470)}.v2{left:calc(var(--g) + var(--u)*800);top:calc(var(--u)*1436);width:calc(var(--u)*420)}.v3{left:calc(var(--g) + var(--u)*770);top:calc(var(--u)*1740);width:calc(var(--u)*560)}.v2 h2,.v3 h2{white-space:nowrap}
 /* le bouton est posé sur la pointe du ruban (1104, 2056 dans la maquette) ; si la place manque à droite, il déborde vers la gauche, par-dessus le ruban */
 .fin{left:calc(var(--g) + var(--u)*1084);right:var(--marge);top:calc(var(--u)*2056);transform:translateY(-50%);display:flex;justify-content:flex-end}.fin .b{flex:none;margin-right:auto}
 @media(max-width:1000px){
@@ -129,11 +130,13 @@ table{border-collapse:collapse;width:100%;max-width:680px;margin:44px 0 18px}th,
 
   /* accueil : le ruban se déroule (js) et finit sur le bouton rouge */
   .rouleau{display:block;position:absolute;z-index:3;left:0;top:0;width:48px;height:48px;pointer-events:none}@media(prefers-reduced-motion:reduce){.rouleau{display:none}}
-  .page{--m:0;height:calc(var(--u)*(1262 - var(--m)) + 118px);background-position:0 0,calc(var(--u)*-150) calc(var(--u)*(-85 - var(--m)));background-image:linear-gradient(#17102b00 calc(var(--u)*(860 - var(--m))),var(--nuit) calc(var(--u)*(1060 - var(--m)))),url(../assets/images/site/traversee.webp);background-size:auto,calc(var(--u)*800) auto}
-  .ombre{inset:calc(var(--u)*600) 0 0}.ruban{top:calc(var(--u)*(-85 - var(--m)))}.titre{top:calc(var(--u)*(396 - var(--m)));left:calc(var(--u)*22);font-size:calc(var(--u)*77)}.titre .f{margin:calc(var(--u)*4) 0 0 calc(var(--u)*140)}
-  .oiseau{left:calc(var(--u)*-18);top:calc(var(--u)*(100 - var(--m)));width:calc(var(--u)*340)}.acc{top:calc(var(--u)*(566 - var(--m)))}.fin{top:calc(var(--u)*(1182 - var(--m)));bottom:auto}.fin .b{min-width:calc(var(--u)*204)}
+  .page{--m:0;height:calc(var(--u)*(1720 - var(--m)) + 118px);background-position:0 0,calc(var(--u)*-150) calc(var(--u)*(-85 - var(--m)));background-image:linear-gradient(#17102b00 calc(var(--u)*(860 - var(--m))),var(--nuit) calc(var(--u)*(1060 - var(--m)))),url(../assets/images/site/traversee.webp);background-size:auto,calc(var(--u)*800) auto}
+  .ombre{inset:calc(var(--u)*600) 0 0}.ruban{left:0;top:calc(var(--u)*(-85 - var(--m)))}.titre{top:calc(var(--u)*(396 - var(--m)));left:calc(var(--u)*22);font-size:calc(var(--u)*77)}.titre .f{margin:calc(var(--u)*4) 0 0 calc(var(--u)*140)}
+  .oiseau{left:calc(var(--u)*-18);top:calc(var(--u)*(100 - var(--m)));width:calc(var(--u)*340)}.acc{top:calc(var(--u)*(566 - var(--m)))}.fin{top:calc(var(--u)*(1640 - var(--m)));bottom:auto}.fin .b{min-width:calc(var(--u)*204)}
   .v,.v1,.v2,.v3{width:calc(var(--u)*292)}.v h2,.v2 h2,.v3 h2{font-size:calc(var(--u)*45);white-space:nowrap;margin-bottom:.12em}.v p{line-height:1.35}
-  .v1{top:calc(var(--u)*(762 - var(--m)))}.v2{top:calc(var(--u)*(898 - var(--m)))}.v3{top:calc(var(--u)*(1034 - var(--m)))}
+  .but{left:24px;top:calc(var(--u)*(742 - var(--m)));width:calc(var(--u)*292)}.but::before{display:none}.but h2{font-size:calc(var(--u)*45);margin-bottom:.16em}.but p{font-size:clamp(18px,calc(var(--u)*20),28px);line-height:1.35}
+  @media(max-width:340px){.but{margin-top:14px}}
+  .v1{top:calc(var(--u)*(975 - var(--m)))}.v2{top:calc(var(--u)*(1222 - var(--m)))}.v3{top:calc(var(--u)*(1415 - var(--m)))}
   @media(max-height:740px){.page{--m:110}}@media(max-height:620px){.page{--m:146}}
 
   /* pied discret sous chaque écran */
