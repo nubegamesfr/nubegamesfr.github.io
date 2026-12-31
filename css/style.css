@@ -59,6 +59,7 @@ p{text-wrap:pretty}img{display:block;max-width:100%;height:auto}ul,ol{list-style
 .carte{padding-top:20px}.carte figure{margin-top:48px}.carte img{width:100%}
 .dirigeants{padding-block:clamp(270px,30vw,440px) 90px;background:linear-gradient(var(--nuit),#17102b00 130px,#17102b00 clamp(150px,20vw,300px),#17102bcc clamp(290px,33vw,480px),var(--nuit) clamp(370px,43vw,620px)),url(../assets/images/jeu/bandeau-dirigeants.webp) 30% 0/auto clamp(420px,47.5vw,1300px) no-repeat}
 .dirigeants ul{display:grid;grid-template-columns:repeat(5,1fr);gap:48px 24px;margin-top:64px}.dirigeants li img{width:100%;aspect-ratio:16/17;object-fit:cover;margin-bottom:18px}.dirigeants h3{font-size:36px}.dirigeants li p{font-size:20px;line-height:1.35}
+.jouer{padding-top:36.5vw;background:linear-gradient(var(--nuit),#17102b00 9vw,#17102b00 25vw,#17102b99 34vw,var(--nuit) 42vw),url(../assets/images/jeu/ecumeurs.webp) 50% -9.5vw/100% auto no-repeat}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:44px 48px;padding-top:12px}.modes li{padding:12px 0;border-top:1px solid #ffe9d244}.modes li:first-child{border:0}.modes .note{grid-column:1/-1}
 .encre{background:var(--encre)}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:22px 24px;align-self:start}.champ:first-child,.champ:nth-child(4),.form>div:not(.champ),.form p{grid-column:1/-1}
@@ -141,6 +142,7 @@ table{border-collapse:collapse;width:100%;max-width:680px;margin:44px 0 18px}th,
 
   /* têtes d'écran peintes */
   .dirigeants,.jouer,.encre{padding-top:96px;background:linear-gradient(#17102b33,#17102b88 90px,var(--nuit) 230px),url(../assets/images/jeu/bandeau-dirigeants.webp) 26% 0/auto 240px no-repeat}
+  .deux.jouer{padding-top:236px;background:linear-gradient(#17102b66,#17102b00 90px,#17102b00 190px,var(--nuit) 272px),url(../assets/images/jeu/ecumeurs.webp) 74% 0/auto 290px no-repeat var(--nuit)}.texte .defile{overflow-x:auto}.texte .defile img{width:900px;max-width:none}
   .page:not(.la)~section .gd{margin-top:12px}.nav{position:absolute!important;inset:0 0 auto}
   body:not(:has(.page.la)) .page{display:block;height:0;overflow:visible;background:none;animation:none}body:not(:has(.page.la)) .page>:not(.nav){display:none}.page::after{display:none}
   .deux{gap:26px;padding-block:96px 30px}.encre>.deux{padding-block:0 30px}h2{font-size:58px}.gd{font-size:22px;margin-top:12px}
