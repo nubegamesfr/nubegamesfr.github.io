@@ -3,12 +3,14 @@
    j = { nom, hex, blason, la, pret, img: {} } ; ses états d'animation (s, m, d) sont gardés sur j, pour le suivre s'il change de place. */
 (function (F) {
   'use strict';
-  var P = F.Peintre, T = Math.PI * 2, img = {}, DUREE = 4.2, NEF = 10;
+  var P = F.Peintre, T = Math.PI * 2, img = {}, bas = false, DUREE = 4.2, NEF = 10;
   // une image qui manque ou qui traîne ne bloque jamais l'écran : au bout de 5 s on continue sans elle, et on redessine si elle finit par arriver
   function patience(p) { return new Promise(function (ok) { var tard = false, m = setTimeout(function () { tard = true; ok(); }, 5000); p.then(function () { clearTimeout(m); ok(); if (tard && F.Salle.arrivee) F.Salle.arrivee(); }, function (e) { clearTimeout(m); if (window.console) console.warn('Lobby', e && e.message); ok(); }); }); }
-  function une(n) { return img[n] ? Promise.resolve() : new Promise(function (ok) { var i = new Image(); i.onload = function () { img[n] = i; ok(); }; i.onerror = ok; i.src = (F.LOBBY_ASSETS || 'assets/lobby/') + n + '.webp'; }); }
+  function une(n) { var b = bas; return img[n] ? Promise.resolve() : new Promise(function (ok) { var i = new Image(); i.onload = function () { if (b === bas) img[n] = i; ok(); }; i.onerror = ok; i.src = dossier() + n + '.webp'; }); }
+  function dossier() { return (F.LOBBY_ASSETS || 'assets/lobby/') + (bas ? 'bas/' : ''); }
   // seules les images du format demandé sont chargées
-  function charger(mode) { var f = mode === 'tel' ? 'tel' : 'pc'; return Promise.all(['bateau', 'etendard'].map(function (n) { return F.Tissus.charger([n], F.LOBBY_ASSETS || 'assets/lobby/'); }).concat(['mer', 'table', 'tringle', 'mur-' + f + '-soir', 'mur-' + f + '-feu'].map(une)).map(patience)); }
+  // leger (Potato) : le dossier bas/, et ni navire ni traversée
+  function charger(mode, leger) { var f = mode === 'tel' ? 'tel' : 'pc'; if (!!leger !== bas) { bas = !!leger; img = {}; } return Promise.all((bas ? ['etendard'] : ['bateau', 'etendard']).map(function (n) { return F.Tissus.charger([n], dossier()); }).concat(['mer', 'table', 'tringle', 'mur-' + f + '-soir', 'mur-' + f + '-feu'].map(une)).map(patience)); }
   function lisse(k) { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); }
   function suivre(j, cle, but, dt, v) { var a = j[cle] || 0; return j[cle] = Math.abs(but - a) < .001 ? but : a + (but - a) * (1 - Math.exp(-dt * v)); }
   // le quai de la peinture (en pixels de mer.webp) : le navire passe derrière
@@ -109,7 +111,7 @@
         pas = W * .157; var h0 = H - 62 - 58 - 46, w0 = Math.min(pas * .56, h0 / 1.75); yr = H - 52; tw = W * 1.02; ya = 50; yf = 58 + h0 * .84;
         for (i = 0; i < 6; i++) p.push({ x: W / 2 + (i - 2.5) * pas, yt: 58, h: h0, w: w0, y: 58 + h0 + 2, bx: W / 2 + (i - 2) * pas, by: yf + 3, bh: Math.min(h0 * .36, 46) });
       } else {
-        pas = Math.min(W * .145, 260); var bh = Math.min(96, H * .11), yt = Math.max(100, H * .125), yl, bw, hb; yr = H * .665; yl = yr - bh * 1.2 - 56; hb = Math.min(yl - 12 - yt, pas * .56 * 1.95); bw = hb / 1.9; yt += (yl - 12 - yt - hb) * .6; tw = Math.max(W, pas * 6.9); ya = yt + hb * .13; yf = yt + hb * .88;
+        pas = Math.max(Math.min(W * .145, 260), W / 8.8); /* le mur fait 9 travées : au-delà de 2300 px de large il ne couvrait plus l'écran */ var bh = Math.min(96, H * .11), yt = Math.max(100, H * .125), yl, bw, hb; yr = H * .665; yl = yr - bh * 1.2 - 56; hb = Math.min(yl - 12 - yt, pas * .56 * 1.95); bw = hb / 1.9; yt += (yl - 12 - yt - hb) * .6; tw = Math.max(W, pas * 6.9); ya = yt + hb * .13; yf = yt + hb * .88;
         for (i = 0; i < 6; i++) p.push({ x: W / 2 + (i - 2.5) * pas, yt: yt, h: hb, w: bw, y: yl, bx: W / 2 + (i - 2.5) * pas, by: yr, bh: bh });
       }
       p = [p[2], p[3], p[1], p[4], p[0], p[5]]; S.nv = { y: yf - (yf - ya) * .06, w: pas * .95 };

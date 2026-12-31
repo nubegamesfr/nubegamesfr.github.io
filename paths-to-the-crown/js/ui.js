@@ -54,7 +54,7 @@
     if (net) net.stop();
     net = room || null; combatSig = sig(st.lastCombat); exclu = false;
     if (!net) FOF.statsInit(st, 'local');
-    $('setup').hidden = true; $('game').hidden = false;
+    $('setup').hidden = true; $('game').hidden = false; if (FOF.charger3D) FOF.charger3D();
     document.body.classList.toggle('online', !!net);
     FOF.Board.prepare(st, $('baseCv'), function () { render(); });
     if (net) {
@@ -1134,8 +1134,8 @@
     var avecBots = st && st.players.some(function (q) { return q.bot; });
     // REFONTE - qualité du plateau : le choix du joueur est mémorisé et l'emporte sur la détection
     var ql = FOF.p3d ? (p3() && p3().qualite()) || 'haute' : '2d';
-    var qual = '<div class="set-row"><div class="set-lbl"><b>Qualité du plateau</b><small>' + (FOF.webgl ? 'Si l’affichage saccade, choisissez plus léger.' : 'La 3D n’est pas disponible dans ce navigateur.') + '</small></div><div class="set-opts">' +
-      (FOF.webgl ? chx('setqual', 'haute', ql, '3D détaillée') + chx('setqual', 'basse', ql, '3D légère') : '') + chx('setqual', '2d', ql, 'Simple, à plat') + '</div></div>';
+    var qual = '<div class="set-row"><div class="set-lbl"><b>Graphismes</b><small>' + (FOF.webgl ? 'Si ça rame, descendez d’un cran. Potato : carte à plat, rien de lourd à charger.' : 'La 3D n’est pas disponible dans ce navigateur.') + '</small></div><div class="set-opts">' +
+      (FOF.webgl ? chx('setqual', 'haute', ql, 'Ultra') + chx('setqual', 'basse', ql, 'Normal') : '') + chx('setqual', '2d', ql, 'Potato') + '</div></div>';
     return '<div class="modal settings"><h2>' + FOF.ic('gear', 20) + ' Réglages</h2>' + qual +
       (FOF.p3d ? '' : '<div class="set-row"><div class="set-lbl"><b>Style de la carte</b><small>Le rendu du plateau.</small></div><div class="set-opts">' + styles + '</div></div>') +
       (avecBots ? '<div class="set-row"><div class="set-lbl"><b>Vitesse des ordinateurs</b><small>Délai entre leurs actions.</small></div><div class="set-opts">' + vit + '</div></div>' : '') +

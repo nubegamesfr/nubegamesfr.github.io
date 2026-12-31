@@ -54,7 +54,7 @@
     if (net) net.stop();
     net = room || null; combatSig = sig(st.lastCombat); exclu = false;
     if (!net) FOF.statsInit(st, 'local');
-    $('setup').hidden = true; $('game').hidden = false;
+    $('setup').hidden = true; $('game').hidden = false; if (FOF.charger3D) FOF.charger3D();
     document.body.classList.toggle('online', !!net);
     FOF.Board.prepare(st, $('baseCv'), function () { render(); });
     if (net) {
@@ -1134,8 +1134,8 @@
     var avecBots = st && st.players.some(function (q) { return q.bot; });
     // REFONTE - qualité du plateau : le choix du joueur est mémorisé et l'emporte sur la détection
     var ql = FOF.p3d ? (p3() && p3().qualite()) || 'haute' : '2d';
-    var qual = '<div class="set-row"><div class="set-lbl"><b>Board quality</b><small>' + (FOF.webgl ? 'If the display stutters, pick a lighter one.' : '3D isn’t available in this browser.') + '</small></div><div class="set-opts">' +
-      (FOF.webgl ? chx('setqual', 'haute', ql, 'Detailed 3D') + chx('setqual', 'basse', ql, 'Light 3D') : '') + chx('setqual', '2d', ql, 'Simple, flat') + '</div></div>';
+    var qual = '<div class="set-row"><div class="set-lbl"><b>Graphics</b><small>' + (FOF.webgl ? 'If it lags, go down a notch. Potato: flat map, nothing heavy to load.' : '3D isn’t available in this browser.') + '</small></div><div class="set-opts">' +
+      (FOF.webgl ? chx('setqual', 'haute', ql, 'Ultra') + chx('setqual', 'basse', ql, 'Normal') : '') + chx('setqual', '2d', ql, 'Potato') + '</div></div>';
     return '<div class="modal settings"><h2>' + FOF.ic('gear', 20) + ' Settings</h2>' + qual +
       (FOF.p3d ? '' : '<div class="set-row"><div class="set-lbl"><b>Map style</b><small>How the board looks.</small></div><div class="set-opts">' + styles + '</div></div>') +
       (avecBots ? '<div class="set-row"><div class="set-lbl"><b>Bot speed</b><small>Delay between their moves.</small></div><div class="set-opts">' + vit + '</div></div>' : '') +

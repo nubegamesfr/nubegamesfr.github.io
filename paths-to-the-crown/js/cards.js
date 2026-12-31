@@ -8,7 +8,7 @@
   FOF.heroArt = function (key) { return HERO_ART.indexOf(key) >= 0 ? 'assets/heroes/' + key + '.jpg' : null; };
   FOF.heroImg = function (key, cls) {
     var a = FOF.heroArt(key);
-    return a ? '<img class="' + (cls || 'portrait') + '" src="' + a + '" alt="">' : '<div class="' + (cls || 'portrait') + ' none">' + FOF.ic('crown', 48) + '</div>';
+    return a ? '<img class="' + (cls || 'portrait') + '" src="' + a + '" alt="" loading="lazy">' : '<div class="' + (cls || 'portrait') + ' none">' + FOF.ic('crown', 48) + '</div>';
   };
   // v1.9.24 - couleur de l'étoile selon la valeur, du bleu (0) au rouge (6) en passant par les
   // violets, une teinte distincte par valeur (créateur, 08/10/2026). Avant : rouge = meilleur

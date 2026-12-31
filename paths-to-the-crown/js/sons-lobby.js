@@ -1,9 +1,11 @@
 /* Paths to the Crown - sons du salon : enregistrements choisis par le créateur (31/12/2026). lobby.js annonce les moments, ce fichier joue. */
 (function (F) {
   'use strict';
-  var mer = null, salle = null, k0 = 0, suite = 0, dernier = '', DOS = 'lobby/';
-  var TOUS = ['voile-2', 'coque-1', 'coque-2', 'coque-3', 'corde-1', 'corde-2', 'accostage', 'bougie-1', 'lancement'];
+  var mer = null, salle = null, k0 = 0, suite = 0, dernier = '', presse = false, DOS = 'lobby/';
+  var TOUS = ['voile-2', 'coque-1', 'coque-2', 'coque-3', 'corde-1', 'corde-2', 'accostage', 'bougie-1', 'bougie-2', 'bougie-3', 'lancement', 'presser-C', 'presser-D', 'etendard-B1', 'etendard-B2', 'trinquer-B1', 'trinquer-B2', 'defier-B1', 'defier-B2'];
   function un(n, f) { F.son(DOS + n, f || 1); }
+  function lun(a, b) { un(Math.random() < .5 ? a : b); }
+  function deroule() { setTimeout(function () { lun('etendard-B1', 'etendard-B2'); }, 500); }
   function craque() { var l = TOUS.slice(1, 6).filter(function (n) { return n !== dernier; }); dernier = l[Math.random() * l.length | 0]; un(dernier); }
   function entrer() { if (!salle) salle = F.boucle(DOS + 'salle-boucle', 1, 32, 1.5); }
   function finMer(s) { if (mer) mer.arreter(s); mer = null; }
@@ -16,11 +18,14 @@
       if (k0 < D - .15 && k >= D - .15) un('accostage');
       k0 = k;
     },
-    salle: function () { finMer(1.5); entrer(); },
-    ami: function () { un('accostage', .5); },
-    pret: function () { un('bougie-1'); },
+    salle: function () { finMer(1.5); if (!salle) deroule(); entrer(); },
+    ami: function () { un('accostage', .5); deroule(); },
+    pret: function () { var i = 1 + (Math.random() * 3 | 0); un('bougie-' + i, i === 1 ? 1 : .6); },
+    cor: function () { un(presse ? 'presser-D' : 'presser-C'); presse = true; },   // le cor la première fois, le tambour ensuite
+    coupe: function () { lun('trinquer-B1', 'trinquer-B2'); },
+    epees: function () { lun('defier-B1', 'defier-B2'); },
     depart: function () { un('lancement'); },
-    fin: function () { finMer(.5); if (salle) salle.arreter(1.2); salle = null; }
+    fin: function () { presse = false; finMer(.5); if (salle) salle.arreter(1.2); salle = null; }
   };
   F.sonLobby = function (quoi, k, D) { try { if (F.boucle) M[quoi](k, D); } catch (e) {} };
   // chargés dès qu'on demande un salon, pour être là quand le bateau part

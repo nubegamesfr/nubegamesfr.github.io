@@ -93,6 +93,7 @@
      s'affiche aussi quand les animations sont réduites (version fixe). Un clic le ferme. */
   function tyranPop(p, fixe) {
     if (!p) return;
+    document.querySelectorAll('.fx-tyran').forEach(function (e) { e.remove(); });
     var el = document.createElement('div'); el.className = 'fx-tyran' + (fixe ? ' still' : '');
     el.setAttribute('role', 'alert');
     el.innerHTML = '<div class="ty-crown">' + FOF.ic('crown', 84) + '</div><div class="ty-t">TYRAN</div><div class="ty-n">' + FOF.esc(p.name) + ' est devenu un tyran.</div><div class="ty-s">Tous peuvent désormais l’attaquer sans perdre de diplomatie, et ses terres se révolteront à chaque tour.</div><div class="ty-x">Cliquez pour fermer</div>';
@@ -137,6 +138,7 @@
       if (prev && prev.seed === cur.seed && prev.tyran) cur.tyran.forEach(function (t, i) {
         if (t && !prev.tyran[i] && tyransAttente.indexOf(i) < 0) tyransAttente.push(i);
       });
+      if (st.winner) { tyransAttente.length = 0; document.querySelectorAll('.fx-tyran').forEach(function (e) { e.remove(); }); } // l'écran de victoire passe avant
       if (tyransAttente.length && !(FOF.combatOuvert && FOF.combatOuvert())) {
         tyransAttente.splice(0).forEach(function (i) { tyranPop(st.players[i], reduce || FOF.animOn === false); FOF.sfx && FOF.sfx('tyran'); });
       }

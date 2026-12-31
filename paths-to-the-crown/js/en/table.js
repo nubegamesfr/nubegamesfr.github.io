@@ -48,7 +48,7 @@
     trebuchets: 'Destroys one enemy building per turn', maitre: '+2 defense for one of your temples', calomniateur: '−2 Diplomacy for an opponent',
     boutefeu: 'Blocks the income of an enemy space', prelat: '+2 gold per turn and per temple', chroniqueur: '+1 Diplomacy per battle won', cartographe: 'Your pieces travel from port to port'
   };
-  function art(k) { return k === 'corbeau' ? 'assets/charte/corbeau.jpg' : F.unitArt(k) || 'assets/cardback.jpg'; }
+  function art(k) { return F.unitArt(k) || 'assets/cardback.jpg'; }
   function force(d) { return '<div class="force" role="group" aria-label="Strength by terrain">' + F.BIOMES.map(function (b, i) { return '<span title="' + F.BIOME_NAMES[b] + '">' + F.ic('biome-' + b, 24, '', F.BIOME_NAMES[b]) + '<b>' + d.pow[i] + '</b></span>'; }).join('') + '</div>'; }
   function condition(d) { return d.req[0] === 'D' ? d.req[1] + ' Diplomacy' : d.req[1] + ' × ' + F.BUILDINGS[d.req[0]].name; }
   function carte(c, i) {

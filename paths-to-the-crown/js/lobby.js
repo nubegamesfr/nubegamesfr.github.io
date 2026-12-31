@@ -6,7 +6,7 @@
   // les deux langues vivent ici : page française ou page anglaise, même fichier. L('français', 'anglais')
   var EN = document.documentElement.lang === 'en'; function L(f, e) { return EN ? e : f; }
   // un geste envoyé depuis l'autre langue est reconnu et affiché dans la sienne
-  var GESTES = [['coupe', L('Trinquer', 'Toast'), 'Santé !', 'Cheers!'], ['epees', L('Défier', 'Challenge'), 'En garde !', 'On guard!'], ['cloche', L('Presser', 'Hurry up'), 'On commence ?', 'Shall we start?']];
+  var GESTES = [['coupe', L('Trinquer', 'Toast'), 'Santé !', 'Cheers!'], ['epees', L('Défier', 'Challenge'), 'En garde !', 'On guard!'], ['cor', L('Presser', 'Hurry up'), 'On commence ?', 'Shall we start?']];
   function geste(m) { return GESTES.filter(function (g) { return g[2] === m || g[3] === m; })[0]; }
   function dit(m) { var g = geste(m); return g ? L(g[2], g[3]) : m; }
   var boite, lb, room = null, inf = {}, gens = {}, ordre = [], S = null, t = 0, avant = 0, tourne = false, mode = '', arrive = false, htmls = {}, fiche = null, retour = null, obs = null, taille = '';
@@ -14,7 +14,9 @@
   function q(s) { return lb.querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function hex(id) { var c = F.PLAYER_COLORS.filter(function (x) { return x.id === id; })[0]; return c ? c.hex : '#c8413a'; }
-  function sobre() { return F.animOn === false || matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  // Potato : le lobby est une image fixe, comme sans animation, avec des peintures quatre fois plus légères
+  function potato() { return !!F.Graphismes && F.Graphismes.niveau() === 'potato'; }
+  function sobre() { return potato() || F.animOn === false || matchMedia('(prefers-reduced-motion:reduce)').matches; }
   function son(q, k, D) { if (F.sonLobby) F.sonLobby(q, k, D); }
   function visible() { return !!(lb && lb.isConnected && lb.getClientRects().length); }
   function icone(n) { var d = F.PEINTES && F.PEINTES.dessins[n]; return d ? '<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">' + d[0].map(function (l, i) { return l.map(function (p) { return '<path fill-rule="evenodd"' + (i ? ' fill="#e02234"' : '') + ' d="' + p + '"/>'; }).join(''); }).join('') + '</svg>' : ''; }
@@ -24,7 +26,8 @@
 
   /* ---------- embarquement : son nom, son blason, un seul bouton. faire(nom) rend une promesse (créer ou rejoindre le salon) ---------- */
   function embarquer(opt, faire) {
-    var B = F.Blason, z = document.createElement('div'), nom = opt.nom || '', deja = B.charger(), occupe = false, avantLui = document.activeElement; document.body.appendChild(z); F.Salle.charger(modeDe(innerWidth, innerHeight));   // les images arrivent pendant qu'on choisit son blason
+    var G = F.Graphismes; if (G && G.attend()) return G.demander(function () { embarquer(opt, faire); });   // avant toute image lourde
+    var B = F.Blason, z = document.createElement('div'), nom = opt.nom || '', deja = B.charger(), occupe = false, avantLui = document.activeElement; document.body.appendChild(z); F.Salle.charger(modeDe(innerWidth, innerHeight), potato());   // les images arrivent pendant qu'on choisit son blason
     function dire(s) { z.querySelector('.bz-dit').textContent = s; }
     document.documentElement.classList.add('embarque'); function clore() { z.remove(); document.documentElement.classList.remove('embarque'); }
     function fin() { clore(); if (avantLui && avantLui.isConnected) avantLui.focus(); }
@@ -35,6 +38,7 @@
       Promise.resolve(faire(nom)).then(clore, function (e) { arrive = false; occupe = false; b.disabled = false; dire(e && e.message || L('Le salon ne répond pas. Réessayez.', 'The room isn’t responding. Try again.')); }); } });
     var d = z.firstChild, b = d.querySelector('[data-bz=garder]'); d.classList.add('lb-debut'); d.querySelector('h1').textContent = L('Votre nom, votre blason', 'Your name, your crest'); b.textContent = L('Embarquer', 'Set sail');
     d.querySelector('.bz-cote').insertAdjacentHTML('afterbegin', '<label class="lb-moi">' + L('Votre nom', 'Your name') + '<input maxlength="16" autocomplete="nickname" value="' + esc(nom) + '"></label>'); var i = d.querySelector('.lb-moi input');
+    if (G) { d.querySelector('.lb-moi').insertAdjacentHTML('afterend', '<div class="lb-gq"><span></span><button class="lien" type="button">' + L('Changer', 'Change') + '</button></div>'); var gn = d.querySelector('.lb-gq span'), dg = function () { gn.textContent = L('Graphismes : ', 'Graphics: ') + G.nom(); }; dg(); d.querySelector('.lb-gq button').onclick = function () { G.demander(function () { dg(); F.Salle.charger(modeDe(innerWidth, innerHeight), potato()); }); }; }
     i.oninput = function () { nom = i.value; d.querySelector('.bz-nom span').textContent = nom || L('Votre nom', 'Your name'); dire(''); }; i.onkeydown = function (e) { if (e.key === 'Enter') b.click(); };
     if (opt.mode === 'join') dire(L('Vous rejoignez le salon ', 'You’re joining room ') + opt.code + '.');
     if (!nom) { if (innerWidth > 820) i.focus(); } else if (deja) b.focus({ preventScroll: true });
@@ -44,7 +48,7 @@
   function monter() {
     boite = document.getElementById('lobby'); htmls = {}; fiche = null;
     boite.innerHTML = '<div class="lb"><canvas class="lb-scene" aria-hidden="true"></canvas><div class="lb-voile"></div>' +
-      '<header class="lb-tete"><h2></h2><button class="lb-lien" type="button" data-oleave="1">' + L('Quitter', 'Leave') + '</button></header>' +
+      '<header class="lb-tete"><h2></h2><button class="lb-lien" type="button" data-oleave="1">' + L('Quitter', 'Leave') + '</button>' + (F.Graphismes ? '<button class="lb-lien" type="button" data-lb="graphismes">' + L('Graphismes', 'Graphics') + '</button>' : '') + '</header>' +
       '<div class="lb-code"><small>' + L('Code du salon', 'Room code') + '</small><strong id="roomCode"></strong><button class="lb-clair" type="button" data-lb="inviter">' + L('Inviter des amis', 'Invite friends') + '</button></div>' +
       '<div class="lb-joueurs"></div><section class="lb-carte" aria-label="' + L('Carte', 'Map') + '"></section>' +
       '<div class="lb-gestes" role="group" aria-label="' + L('En attendant', 'While you wait') + '">' + GESTES.map(function (g, i) { return '<button type="button" data-geste="' + i + '">' + icone(g[0]) + g[1] + '</button>'; }).join('') + '<button type="button" data-lb="tchat" aria-expanded="false">' + icone('bulle') + '<span>' + L('Tchat', 'Chat') + '</span><i hidden></i></button></div>' +
@@ -116,6 +120,9 @@
     if (garder && (htmls.fiche === h + j.texte || document.activeElement && document.activeElement.id === 'seatName')) return; fiche = cid; htmls.fiche = h + j.texte; htmls.quoi = 'qui'; poser(h, garder); F.Blason.rendre(q('.lb-f canvas'), j.blason, j.hex);
   }
   function ficheCarte() { var hote = room.isHost(), c = inf.carte || 'proc', h = '<h3>' + L('La carte', 'The map') + '</h3>' + (hote ? '<div class="lb-choix grand">' + cartes().map(function (x) { return '<button type="button" data-carte="' + x.cle + '" aria-pressed="' + (x.cle === c) + '">' + esc(x.nom) + '</button>'; }).join('') + '</div>' : '<p>' + L('Choisie par l’hôte : ', 'Picked by the host: ') + esc((cartes().filter(function (x) { return x.cle === c; })[0] || {}).nom) + '.</p>') + (inf.victoire ? '<p>' + inf.victoire + '</p>' : '') + '<div class="lb-bas"><span></span>' + FERME + '</div>'; if (htmls.quoi === 'carte' && htmls.fiche === h) return; var deja = htmls.quoi === 'carte'; fiche = 'x'; htmls.quoi = 'carte'; htmls.fiche = h; poser(h, deja); }
+  function ficheGraphismes() { fiche = 'x'; htmls.quoi = 'graphismes'; poser('<h3>' + L('Graphismes', 'Graphics') + '</h3><p>' + L('Pour votre appareil seulement.', 'For your device only.') + '</p>' + F.Graphismes.boutons(F.Graphismes.niveau()) + '<div class="lb-bas"><span></span>' + FERME + '</div>'); q('.lb-f').classList.add('large'); }
+  // changé depuis le salon : on recharge les peintures du bon poids et on redessine
+  if (F.Graphismes) F.Graphismes.change = function () { if (!lb || !S) return; taille = ''; S.fixe = null; ordre.forEach(function (j) { j.img = {}; }); if (sobre() && S.intro) finArrivee(); };
   function lien() { return location.origin + location.pathname + '?salon=' + room.code; }
   function inviter(b) {
     if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: 'Paths to the Crown', text: L('Rejoins ma partie de Paths to the Crown. Code : ', 'Join my Paths to the Crown game. Code: ') + room.code, url: lien() }).catch(function () {});
@@ -132,7 +139,7 @@
   function envoyer(m, rate) { F.chatSend(room, m).then(lire, function (e) { erreur(L('Message non envoyé : ', 'Message not sent: ') + e.message); if (rate) rate(); }); }
   function bulle(j, m) {
     if (!lb) return;
-    var i = S.sieges.indexOf(j), p = S.places[i]; if (!p || S.intro || S.depart) return; var g = geste(m), d = document.createElement('div'), pc = mode === 'pc', l = pc ? 130 : 84, v = lb.querySelector('.lb-bulle[data-de="' + i + '"]'); if (v) v.remove();
+    var i = S.sieges.indexOf(j), p = S.places[i]; if (!p || S.intro || S.depart) return; var g = geste(m); if (g) son(g[0]); var d = document.createElement('div'), pc = mode === 'pc', l = pc ? 130 : 84, v = lb.querySelector('.lb-bulle[data-de="' + i + '"]'); if (v) v.remove();
     // ordinateur : au-dessus de la tringle. Téléphone : sur le nom, sous l'étendard, pour ne jamais cacher un blason
     d.className = 'lb-bulle' + (pc ? '' : ' bas'); d.dataset.de = i; d.style.cssText = 'left:' + Math.min(S.W - l, Math.max(l, p.x)) + 'px;top:' + (pc ? p.yt - 12 : p.y + 3) + 'px'; d.innerHTML = (g ? icone(g[0]) : '') + '<span>' + esc(dit(m)) + '</span>'; lb.appendChild(d); setTimeout(function () { d.remove(); }, g ? 3000 : 5000);
   }
@@ -143,7 +150,7 @@
     if (e.target.classList.contains('lb-fiche')) return fermer(); var b = e.target.closest('button'); if (!b) return; var d = b.dataset;
     if (d.fiche) return ouvrirFiche(d.fiche); if (d.couleur) return couleur(d.couleur);
     if (d.geste !== undefined) { if (Date.now() - chat.envoi < 2500) return; chat.envoi = Date.now(); return envoyer(L(GESTES[+d.geste][2], GESTES[+d.geste][3])); }
-    if (d.lb === 'inviter') return inviter(b); if (d.lb === 'fermer') return fermer(); if (d.lb === 'carte') return ficheCarte(); if (d.lb === 'tchat') return ouvrirTchat(!chat.ouvert);
+    if (d.lb === 'inviter') return inviter(b); if (d.lb === 'fermer') return fermer(); if (d.lb === 'carte') return ficheCarte(); if (d.lb === 'graphismes') return ficheGraphismes(); if (d.gq) { F.Graphismes.mettre(d.gq); q('.lb-f').querySelectorAll('[data-gq]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.gq === d.gq); }); return; } if (d.lb === 'tchat') return ouvrirTchat(!chat.ouvert);
     if (d.blason || d.opick || d.rmbot) { if (fiche) fermer(); }   // la suite est faite par main.js
   }
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !visible() || document.querySelector('.bz')) return; if (S.intro) return finArrivee(); if (fiche) return fermer(); if (chat.ouvert) ouvrirTchat(false); });
@@ -151,8 +158,8 @@
   /* ---------- image ---------- */
   function modeDe(W, H) { return H <= 500 && W > H ? 'plat' : W <= 760 && H > W * 1.1 ? 'tel' : 'pc'; }
   function placer() {
-    var c = q('.lb-scene'), W = lb.clientWidth, H = lb.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2); if (!W || !H) return; var m = modeDe(W, H); mode = m; lb.dataset.mode = m;
-    F.Salle.charger(m).then(function () { if (!lb || mode !== m || !visible()) return; S.W = W; S.H = H; S.mode = m; c.width = W * dpr; c.height = H * dpr; S.dpr = dpr; F.Salle.placer(S); S.vu = 1; etiquettes(); if (sobre()) une(); });
+    var c = q('.lb-scene'), W = lb.clientWidth, H = lb.clientHeight, po = potato(), dpr = Math.min(devicePixelRatio || 1, po ? 1 : F.Graphismes && F.Graphismes.niveau() === 'normal' ? 1.5 : 2); if (!W || !H) return; var m = modeDe(W, H); mode = m; lb.dataset.mode = m;
+    F.Salle.charger(m, po).then(function () { if (!lb || mode !== m || po !== potato() || !visible()) return; S.W = W; S.H = H; S.mode = m; c.width = W * dpr; c.height = H * dpr; S.dpr = dpr; if (S.poids !== po) { S.poids = po; ordre.forEach(function (j) { j.img = {}; }); } F.Salle.placer(S); if (F.Graphismes && F.Graphismes.niveau() !== 'ultra') S.leger = true; S.vu = 1; S.fixe = null; etiquettes(); if (sobre()) une(); });
   }
   function une(dt) { if (!S.vu) return; var x = q('.lb-scene').getContext('2d'); S.sobre = sobre(); x.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); F.Salle.dessiner(x, t, dt === undefined ? 10 : dt, S); }
   function image(ms) {

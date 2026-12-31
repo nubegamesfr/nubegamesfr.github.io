@@ -48,7 +48,7 @@
     trebuchets: 'Détruit un aménagement adverse par tour', maitre: '+2 en défense à un de vos temples', calomniateur: '−2 diplomatie à un adversaire',
     boutefeu: 'Bloque les revenus d’une case adverse', prelat: '+2 or par tour et par temple', chroniqueur: '+1 diplomatie par bataille gagnée', cartographe: 'Vos pions vont d’un port à l’autre'
   };
-  function art(k) { return k === 'corbeau' ? 'assets/charte/corbeau.jpg' : F.unitArt(k) || 'assets/cardback.jpg'; }
+  function art(k) { return F.unitArt(k) || 'assets/cardback.jpg'; }
   function force(d) { return '<div class="force" role="group" aria-label="Puissance selon le terrain">' + F.BIOMES.map(function (b, i) { return '<span title="' + F.BIOME_NAMES[b] + '">' + F.ic('biome-' + b, 24, '', F.BIOME_NAMES[b]) + '<b>' + d.pow[i] + '</b></span>'; }).join('') + '</div>'; }
   function condition(d) { return d.req[0] === 'D' ? d.req[1] + ' diplomatie' : d.req[1] + ' × ' + F.BUILDINGS[d.req[0]].name; }
   function carte(c, i) {

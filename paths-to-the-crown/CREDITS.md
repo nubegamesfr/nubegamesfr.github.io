@@ -23,6 +23,10 @@ tirée des plans dessinés par Nube Games : découpage, noms et terrains sont le
 La texture de planches de bois du fond (`assets/images/table-bois.jpg`, v1.9.13) a été générée
 par calcul pour le jeu : aucune photo ni image extérieure n'a servi à la produire.
 
+Les cartes Corbeau messager, Écumeurs et Boutefeu (v1.9.33) sont mises en scène en 3D puis repeintes par Nube Games.
+La torche du Boutefeu part du modèle « Torch » de DJMaesen (CC BY 4.0), mis en scène, éclairé et entièrement repeint :
+https://sketchfab.com/3d-models/torch-238cd6056e2940debb4f67fc24c6df35
+
 Les illustrations du domaine public utilisées jusqu'à la version 1.9.8 (peintures et enluminures
 reprises sur Wikimedia Commons) ont toutes été remplacées et ne sont plus présentes dans le jeu.
 

@@ -120,7 +120,7 @@
     if (catTab === 'heroes') {
       h.push('<div class="cat-grid heroes">' + LEAD_KEYS.map(function (k) {
         return FOF.heroHTML(k, { note: isLocked(k) ? 'à débloquer' : '' });
-      }).join('') + '</div>');
+      }).join('').replace(/heroes\/(\w+)\.jpg/g, 'heroes/petits/$1.webp') + '</div>');
     } else {
       h.push('<div class="cat-filters">' + [['tout', 'Toutes'], ['el', 'Élites'], ['sp', 'Spéciales']].map(function (f) {
         return '<button type="button" class="chip' + (catFiltre === f[0] ? ' on' : '') + '" data-catf="' + f[0] + '">' + f[1] + '</button>';

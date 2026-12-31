@@ -24,7 +24,7 @@
   var DEFAULT_NAMES = ['Aurelian', 'Berenice', 'Corwin', 'Daphne', 'Elwin', 'Faustine'];
   var LEAD_KEYS = Object.keys(FOF.LEADERS);
   var TRIAL = ['hugues', 'alienor', 'yusuf', 'zaynab'];
-  /* ---------- dirigeants à débloquer ----------
+  /* ---------- dirigeants locked ----------
      Hugues et Alinor ne sont pas jouables tant que le joueur n'a pas laissé son adresse e-mail et
      accepté d'être recontacté. Le déblocage est mémorisé dans le navigateur. Les bots peuvent les
      jouer : c'est ce qui donne envie de les débloquer. */
@@ -120,7 +120,7 @@
     if (catTab === 'heroes') {
       h.push('<div class="cat-grid heroes">' + LEAD_KEYS.map(function (k) {
         return FOF.heroHTML(k, { note: isLocked(k) ? 'locked' : '' });
-      }).join('') + '</div>');
+      }).join('').replace(/heroes\/(\w+)\.jpg/g, 'heroes/petits/$1.webp') + '</div>');
     } else {
       h.push('<div class="cat-filters">' + [['tout', 'All'], ['el', 'Elite'], ['sp', 'Special']].map(function (f) {
         return '<button type="button" class="chip' + (catFiltre === f[0] ? ' on' : '') + '" data-catf="' + f[0] + '">' + f[1] + '</button>';
