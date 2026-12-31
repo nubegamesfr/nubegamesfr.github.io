@@ -44,14 +44,15 @@ p{text-wrap:pretty}img{display:block;max-width:100%;height:auto}ul,ol{list-style
 .acc{left:calc(var(--g) + var(--u)*842);top:calc(var(--u)*430);width:calc(var(--u)*430)}.acc p{font-size:clamp(18px,calc(var(--u)*24),38px);line-height:1.25;text-shadow:0 1px 14px #4a2048,0 0 4px #4a2048aa;margin-bottom:16px}
 .v{width:calc(var(--u)*400);scroll-margin-top:20vh}.v h2{font-size:calc(var(--u)*70);margin-bottom:.16em;color:var(--clair)}.v p{font-size:clamp(18px,calc(var(--u)*25),32px);text-shadow:0 1px 10px var(--nuit),0 0 3px var(--nuit)}
 .v1{left:calc(var(--g) + var(--u)*850);top:calc(var(--u)*1120)}.v2{left:calc(var(--g) + var(--u)*800);top:calc(var(--u)*1444);width:calc(var(--u)*420)}.v3{left:calc(var(--g) + var(--u)*770);top:calc(var(--u)*1740);width:calc(var(--u)*560)}.v2 h2,.v3 h2{white-space:nowrap}
-.fin{right:var(--marge);bottom:calc(var(--u)*72)}
+/* le bouton est posé sur la pointe du ruban (1104, 2056 dans la maquette) ; si la place manque à droite, il déborde vers la gauche, par-dessus le ruban */
+.fin{left:calc(var(--g) + var(--u)*1084);right:var(--marge);top:calc(var(--u)*2056);transform:translateY(-50%);display:flex;justify-content:flex-end}.fin .b{flex:none;margin-right:auto}
 @media(max-width:1000px){
   .nav{padding:16px 20px}.logo img{height:38px}.logo{margin-right:auto}.vite{display:inline-flex;margin:0;text-shadow:0 0 10px #3a1c48cc}.nav{gap:14px}.menu{display:block;position:relative;z-index:8;width:48px;height:48px;border:0;cursor:pointer;background:linear-gradient(var(--parchemin) 0 0) 50% 34%/28px 3px,linear-gradient(var(--parchemin) 0 0) 50% 50%/28px 3px,linear-gradient(var(--parchemin) 0 0) 50% 66%/28px 3px;background-repeat:no-repeat}
   .menu[aria-expanded=true]{background:linear-gradient(45deg,#0000 calc(50% - 2px),var(--parchemin) 0 calc(50% + 2px),#0000 0) 50%/26px 26px no-repeat,linear-gradient(-45deg,#0000 calc(50% - 2px),var(--parchemin) 0 calc(50% + 2px),#0000 0) 50%/26px 26px no-repeat}
   .liens{position:fixed;inset:0;z-index:7;background:var(--nuit);flex-direction:column;gap:2px;padding:92px 24px 24px;overflow:auto;visibility:hidden;opacity:0;transition:opacity .16s}.liens.ouvert{visibility:visible;opacity:1}.liens a{font:700 44px/1 var(--titre);padding:12px 0;align-self:start}
   .titre{top:calc(var(--u)*84 + 30px)}.oiseau,.ruban{margin-top:20px}.acc{top:calc(var(--u)*430 + 30px)}.v1{width:calc(var(--u)*480)}.v2,.v3{width:calc(var(--u)*500)}.b{padding-inline:26px}}
 /* le ruban se déroule pendant la lecture */
-@supports(animation-timeline:scroll()){@media(prefers-reduced-motion:no-preference){.ruban{animation:deroule linear both;animation-timeline:scroll(root);animation-range:0 80vw}@media(max-width:760px){.ruban{animation:none}}@keyframes deroule{from{clip-path:inset(0 0 56% 0)}to{clip-path:inset(0)}}}}
+@supports(animation-timeline:scroll()){@media(prefers-reduced-motion:no-preference){.ruban{animation:deroule linear both;animation-timeline:scroll(root);animation-range:0 max(140px,min(80vw,calc(var(--u)*2056 - 82svh)))}@media(max-width:760px){.ruban{animation:none}}@keyframes deroule{from{clip-path:inset(0 0 56% 0)}to{clip-path:inset(0)}}}}
 
 /* sections */
 .deux{display:grid;grid-template-columns:5fr 7fr;gap:28px 64px;padding-block:clamp(70px,8vw,120px)}
@@ -93,7 +94,7 @@ table{border-collapse:collapse;width:100%;max-width:680px;margin:44px 0 18px}th,
   .ombre{inset:calc(var(--u)*640) 0 0;background:linear-gradient(#17102b00,#17102b88 30%,#17102b00 70%)}.ruban{top:calc(var(--u)*-60)}
   .titre{top:calc(var(--u)*450);left:calc(var(--u)*22);font-size:calc(var(--u)*107);z-index:4;line-height:.8}.titre .f{margin:calc(var(--u)*4) 0 0 calc(var(--u)*96)}
   .acc{left:24px;top:calc(var(--u)*644);width:calc(var(--u)*300)}.acc p{font-size:clamp(19px,calc(var(--u)*21),30px)}
-  .v,.v1,.v2,.v3{left:24px;width:calc(var(--u)*285)}.v h2,.v2 h2,.v3 h2{font-size:calc(var(--u)*56);white-space:normal}.v p{font-size:clamp(18px,calc(var(--u)*20),28px)}.v1{top:calc(var(--u)*870)}.v2{top:calc(var(--u)*1090)}.v3{top:calc(var(--u)*1310)}.fin{left:24px;right:auto;bottom:calc(var(--u)*44)}
+  .v,.v1,.v2,.v3{left:24px;width:calc(var(--u)*285)}.v h2,.v2 h2,.v3 h2{font-size:calc(var(--u)*56);white-space:normal}.v p{font-size:clamp(18px,calc(var(--u)*20),28px)}.v1{top:calc(var(--u)*870)}.v2{top:calc(var(--u)*1090)}.v3{top:calc(var(--u)*1310)}.fin{left:24px;right:auto;top:auto;bottom:calc(var(--u)*44);transform:none;display:block}
   .quatre,.modes,.dirigeants ul,.err,.paire{grid-template-columns:1fr}.quatre{gap:34px}.dirigeants ul{margin-top:44px;gap:30px}.dirigeants li{grid-template-columns:104px 1fr;gap:16px}
   .form{grid-template-columns:1fr}.bas{margin-top:48px}.bas nav{display:grid}.joue{display:grid;gap:22px;justify-items:start}.err{gap:48px}
   .carte figure{overflow-x:auto}.carte img{width:640px;max-width:none}.regles .large{margin-inline:-24px}.regles figcaption{padding-inline:24px}.defile{overflow-x:auto}.defile img{width:900px;max-width:none}
