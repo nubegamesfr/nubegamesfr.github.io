@@ -1,6 +1,6 @@
 # nubegames.fr
 
-Site vitrine de Nube Games et hébergement du prototype **Fields of Fire**.
+Site vitrine de Nube Games et hébergement du prototype **Paths to the Crown**.
 100 % statique (HTML/CSS/JS, sans build), servi par GitHub Pages depuis ce dépôt.
 
 ## Organisation
@@ -15,7 +15,8 @@ Site vitrine de Nube Games et hébergement du prototype **Fields of Fire**.
 | `css/style.css`, `js/main.js` | feuille de style et script du site |
 | `assets/images/site/` | peinture, ruban, logo |
 | `assets/images/jeu/` | images du jeu, à remplacer sous le même nom (voir `IMAGES.md`) |
-| `fields-of-fire/` | le jeu, avec son propre README et son journal de versions |
+| `paths-to-the-crown/` | le jeu, avec son propre README et son journal de versions |
+| `fields-of-fire/` | redirections de l'ancienne adresse vers la nouvelle, à garder pour les anciens liens et invitations |
 | `.nojekyll` | désactive Jekyll côté GitHub Pages |
 | `robots.txt`, `sitemap.xml` | indexation |
 

@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /fields-of-fire/_docs/
+Disallow: /paths-to-the-crown/_docs/
 
 Sitemap: https://nubegames.fr/sitemap.xml

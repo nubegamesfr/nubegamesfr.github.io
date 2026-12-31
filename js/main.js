@@ -6,13 +6,13 @@
 const SITE = {
   // Le formulaire écrit directement dans la table `bug_reports` du projet Supabase du jeu,
   // avec `context.source = 'site'`. Les messages sont donc lisibles au même endroit que les
-  // signalements du jeu : /fields-of-fire/bugs.html
+  // signalements du jeu : /paths-to-the-crown/bugs.html
   supabaseUrl: 'https://wucrnsmogswphekitodw.supabase.co',
   supabaseKey: 'sb_publishable_1ah4C-mmBA8nhFTRGsx1LQ_qPzUB_eM',
   // Adresse affichée en secours si l'envoi échoue. Vide = rien n'est proposé.
   contactMail: 'nubegamesfr@gmail.com',
   // URL du jeu en ligne.
-  playUrl: '/fields-of-fire/'
+  playUrl: '/paths-to-the-crown/'
 };
 
 (() => {
@@ -52,10 +52,11 @@ const SITE = {
     const ecran = (cible && cible.closest('[data-ecran]')) || ecrans[0];
     if (ecran.dataset.ecran === 'ordi') { location.replace('#r-' + h); return; }   // tour et carte : sur téléphone, ils sont dans les règles
     ecrans.forEach(e => e.classList.toggle('la', e === ecran));
+    if (window.ngEssai) window.ngEssai();
     const regles = ecran.closest('.regles'), cats = regles && $('.cats', regles);
     if (app) app.classList.toggle('ouverte', !!regles);
     if (modele) document.title = regles ? modele.dataset.titre : titre;
-    allume(regles ? 'regles' : ecran.dataset.ecran);
+    allume(regles ? 'regles' : ecran.dataset.ecran === 'essai' ? 'jouer' : ecran.dataset.ecran);
     let haut = 0;
     if (cats) $$('a', cats).forEach((a, n) => {
       const ici = a.hash === '#' + ecran.id;
@@ -111,50 +112,86 @@ const SITE = {
     addEventListener('scroll', va, { passive: true }); addEventListener('resize', va); addEventListener('hashchange', () => { y = r.d; va(); }); va();
   }
 
+  /* ---------- le tour à essayer et la carte des terrains : chargés à part, quand on s'en approche ---------- */
+  const interactif = $$('#essai,.terrains').concat(modele ? $$('.terrains', modele.content) : []);
+  if (interactif.length) {
+    let charge = false, dirigeant = null;
+    const charge_ = () => { if (charge) return; charge = true; const s = document.createElement('script'); s.src = interactif[0].dataset.js; s.onload = () => { if (dirigeant && window.ngChef) window.ngChef(dirigeant); }; document.body.append(s); };
+    if ('IntersectionObserver' in window) { const v = new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) { v.disconnect(); charge_(); } }, { rootMargin: '900px' }); interactif.forEach(x => v.observe(x)); } else charge_();
+    addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(charge_), 1500));
+    // depuis la carte d'un dirigeant : le tour s'ouvre avec lui
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-dirigeant]'); if (!a) return;
+      dirigeant = a.dataset.dirigeant; $('#essai').dataset.chef = dirigeant; if (window.ngChef) window.ngChef(dirigeant); else charge_();
+    });
+  }
+
+  /* ---------- changer de langue sans perdre sa place ---------- */
+  const LIEUX = { 'le-jeu': 'the-game', victoires: 'victory', tour: 'turn', carte: 'map', unites: 'units', dirigeants: 'lords', tyrannie: 'tyranny', jouer: 'play' };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a.langue'); if (!a) return;
+    let h = decodeURIComponent(location.hash.slice(1));
+    if (!tel.matches) { h = ''; $$('main section[id], main div[id]').forEach(x => { const r = x.getBoundingClientRect(); if (r.height && r.top < innerHeight / 2) h = x.id; }); if (scrollY < innerHeight / 2) h = ''; }
+    const r = h.startsWith('r-'), k = r ? h.slice(2) : h, autre = LIEUX[k] || Object.keys(LIEUX).find(x => LIEUX[x] === k) || k;
+    a.hash = autre && autre !== 'top' ? (r ? 'r-' : '') + autre : '';
+  }, true);
+
   /* ---------- le corbeau bat des ailes ---------- */
-  // La vidéo porte l'image en haut et sa découpe en bas : la carte graphique les réunit, donc le titre et le ruban restent derrière l'oiseau.
-  // L'image fixe reste en place si la vidéo ne peut pas jouer, si les animations sont réduites ou en économie de données.
+  // Une seule peinture, découpée une fois en quatre pièces : aile du fond, corps, ruban, aile de devant. La carte graphique plie les pièces, rien n'est redécoupé, donc aucun bord ne peut clignoter.
+  // Au départ, les pièces sont exactement à la place de l'image fixe. Celle-ci reste si les animations sont réduites, en économie de données ou si l'appareil est trop lent.
   const oiseau = $('.oiseau');
-  if (oiseau && oiseau.dataset.film && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData)) {
-    const lance = () => {
-      const toile = document.createElement('canvas'), gl = toile.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+  if (oiseau && oiseau.dataset.pieces && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData)) {
+    const PIECES = [[1206, 202, 1555, 624, 0.72838, 0.0, 0.9906, 0.38736], [703, 519, 1769, 1031, 0.0, 0.52989, 0.80075, 1.0], [1070, 916, 1330, 1107, 0.80451, 0.52989, 1.0, 0.7046], [393, 148, 1357, 720, 0.0, 0.0, 0.72462, 0.52529]];   // x0, y0, x1, y1 dans la peinture (2400 x 1464), puis place dans l'image
+    const CADRE = [370, -80, 1430, 1210], N = 28, DUREE = 4000;
+    const lance = async () => {
+      const toile = document.createElement('canvas'), gl = toile.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
       if (!gl) return;
-      const petit = matchMedia('(max-width: 760px)').matches, lt = petit ? 720 : 944, ht = petit ? 574 : 752;
-      toile.width = lt; toile.height = ht; gl.viewport(0, 0, lt, ht); toile.setAttribute('aria-hidden', 'true');
-      const film = document.createElement('video');
-      film.muted = film.loop = film.playsInline = true; film.setAttribute('muted', ''); film.setAttribute('playsinline', ''); film.preload = 'auto';
+      const image = new Image(); image.src = matchMedia('(max-width: 760px)').matches ? oiseau.dataset.piecesTel : oiseau.dataset.pieces;
+      try { await image.decode(); } catch (x) { return; }
       const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
       const prog = gl.createProgram();
-      gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
-      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){vec3 c=texture2D(t,vec2(v.x,v.y*.5)).rgb;float a=smoothstep(.06,.94,texture2D(t,vec2(v.x,v.y*.5+.5)).r);gl_FragColor=vec4(c*a,a);}'));
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, `#version 300 es
+        in vec2 q; in vec2 uv; in float k; uniform float p; uniform vec4 cadre; out vec2 v;
+        vec2 coup(vec2 c, float force, float rayon) { vec2 d = q - c; float r = min(1., length(d) / rayon), a = force * pow(r, 1.3) * (sin(p - .75 * r) + sin(.75 * r)); return mat2(cos(a), sin(a), -sin(a), cos(a)) * d - d; }
+        float onde(float t, float o) { return sin(t + o) - sin(o); }
+        void main() {
+          float penche = .008 * sin(p); vec2 m = vec2(-(q.y - 660.) * penche, (q.x - 1300.) * penche - 4. * (sin(p - .9) + sin(.9)));
+          if (k > 2.5) m += coup(vec2(1300., 650.), .13, 900.);
+          else if (k < .5) m += coup(vec2(1400., 610.), -.11, 420.);
+          else if (k > 1.5) { float d = max(0., 1290. - q.x), f = d / 210. * smoothstep(930., 990., q.y); m += vec2(6. * f * onde(2. * p, 1. - d / 70.), 15. * f * onde(2. * p, -d / 55.)); }
+          v = uv; vec2 s = (q + m - cadre.xy) / cadre.zw * 2. - 1.; gl_Position = vec4(s.x, -s.y, 0., 1.);
+        }`));
+      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `#version 300 es
+        precision mediump float; in vec2 v; uniform sampler2D t; out vec4 c; void main() { c = texture(t, v, -.35); }`));
       gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
       gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog); gl.useProgram(prog); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, x]) => gl.texParameteri(gl.TEXTURE_2D, k, x));
-      let visible = false, montree = false, fini = false;
-      const arrete = () => { fini = true; film.pause(); toile.remove(); oiseau.classList.remove('vole'); };
-      // Appareil trop lent : si préparer une image prend plus de 18 ms, on garde l'image fixe et le site reste réactif.
-      const temps = [];
-      const suivante = () => (film.requestVideoFrameCallback ? film.requestVideoFrameCallback(dessine) : requestAnimationFrame(dessine));
-      const dessine = () => {
-        if (film.readyState >= 2) {
-          const debut = performance.now();
-          try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, film); } catch (x) { return arrete(); }
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-          if (temps.length < 13) { temps.push(performance.now() - debut); if (temps.length === 13 && temps.slice(1).sort((x, y) => x - y)[6] > 18) return arrete(); }
-          if (!montree) { montree = true; oiseau.classList.add('vole'); }
-        }
-        if (!film.paused) suivante();
+      const pts = [], tri = [];
+      PIECES.forEach((c, k) => {
+        const base = pts.length / 5;
+        for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const a = i / N, b = j / N; pts.push(c[0] + (c[2] - c[0]) * a, c[1] + (c[3] - c[1]) * b, c[4] + (c[6] - c[4]) * a, c[5] + (c[7] - c[5]) * b, k); }
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = base + j * (N + 1) + i; tri.push(o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1); }
+      });
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(tri), gl.STATIC_DRAW);
+      [['q', 2, 0], ['uv', 2, 8], ['k', 1, 16]].forEach(([nom, n, o]) => { const l = gl.getAttribLocation(prog, nom); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 20, o); });
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
+      [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, x]) => gl.texParameteri(gl.TEXTURE_2D, k, x));
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform4fv(gl.getUniformLocation(prog, 'cadre'), CADRE);
+      const phase = gl.getUniformLocation(prog, 'p');
+      toile.setAttribute('aria-hidden', 'true'); oiseau.append(toile);
+      const taille = () => { const l = Math.min(1430, Math.round(oiseau.clientWidth * Math.min(2, devicePixelRatio || 1))); if (l && toile.width !== l) { toile.width = l; toile.height = Math.round(l * CADRE[3] / CADRE[2]); gl.viewport(0, 0, l, toile.height); dessine(); } };
+      let visible = false, tourne = 0, avant = 0, temps = 0, fini = false; const ecarts = [];
+      const dessine = () => { gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(phase, temps / DUREE * 2 * Math.PI); gl.drawElements(gl.TRIANGLES, tri.length, gl.UNSIGNED_SHORT, 0); };
+      const pas = (t) => {
+        const e = avant ? t - avant : 0; avant = t; temps = (temps + Math.min(e, 50)) % DUREE; dessine(); oiseau.classList.add('vole');
+        if (e && ecarts.length < 40) { ecarts.push(e); if (ecarts.length === 40 && ecarts.slice(10).sort((x, y) => x - y)[15] > 60) { fini = true; oiseau.classList.remove('vole'); toile.remove(); return; } }
+        tourne = requestAnimationFrame(pas);
       };
-      const regle = () => { if (fini) return; if (visible && !document.hidden) { const p = film.play(); if (p) p.catch(() => {}); } else film.pause(); };
-      film.addEventListener('play', suivante);
-      toile.addEventListener('webglcontextlost', () => { film.pause(); oiseau.classList.remove('vole'); });
-      oiseau.append(toile); film.src = petit ? oiseau.dataset.filmTel : oiseau.dataset.film;
-      // Au toucher d'un lien, l'oiseau se fige : tout le téléphone sert à ouvrir l'écran demandé.
-      addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('a,button')) { film.pause(); setTimeout(regle, 600); } }, { capture: true, passive: true });
-      new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; regle(); }).observe(oiseau);
+      const regle = () => { cancelAnimationFrame(tourne); avant = 0; if (!fini && visible && !document.hidden) tourne = requestAnimationFrame(pas); };
+      window.ngCorbeau = (ms) => { cancelAnimationFrame(tourne); temps = ms; dessine(); oiseau.classList.add('vole'); };
+      toile.addEventListener('webglcontextlost', () => { fini = true; cancelAnimationFrame(tourne); oiseau.classList.remove('vole'); });
+      taille(); addEventListener('resize', taille);
+      new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) taille(); regle(); }).observe(oiseau);
       document.addEventListener('visibilitychange', regle);
     };
     if (document.readyState === 'complete') lance(); else addEventListener('load', () => (window.requestIdleCallback || setTimeout)(lance));
@@ -184,7 +221,7 @@ const SITE = {
   }
 
   /* ---------- liens du jeu ---------- */
-  if (SITE.playUrl) $$('a[href="/fields-of-fire/"]').forEach(a => { a.href = SITE.playUrl; });
+  if (SITE.playUrl) $$('a[href="/paths-to-the-crown/"]').forEach(a => { a.href = SITE.playUrl; });
 
   /* ---------- formulaire ---------- */
   const form = $('#contact');
@@ -230,7 +267,7 @@ const SITE = {
       if (!r.ok) throw new Error(r.status);
       form.reset();
       try { localStorage.setItem('nube-sent', String(Date.now())); } catch (x) {}
-      say(t('C’est parti. On vous répond vite.', 'Sent. We’ll get back to you shortly.'), 'ok');
+      say(t('Message envoyé. Nous vous répondrons par e-mail.', 'Message sent. We’ll reply by e-mail.'), 'ok');
     } catch (err) {
       say(SITE.contactMail
         ? t('L’envoi a échoué. Écrivez-nous à ' + SITE.contactMail + '.', 'Sending failed. Write to ' + SITE.contactMail + '.')
