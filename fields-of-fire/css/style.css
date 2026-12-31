@@ -1853,3 +1853,85 @@ a.lang-flag:hover, a.lang-flag:focus-visible { opacity: 1; }
   .set-audio .music .mtitle { max-width: 100%; flex: 1 1 100%; }
   .set-audio .music input[type=range] { width: 80px; min-width: 0; }
 }
+
+/* v1.9.28 - téléphone : la fiche d'un territoire s'ouvre en bas de l'écran, sur toute la largeur,
+   au lieu de sortir du cadre */
+.popover { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .popover.feuille, .popover.feuille.grand { position: fixed; left: 8px !important; right: 8px; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none !important; max-height: 55vh; overflow-y: auto; z-index: 60; font-size: 1em; }
+  .popover.feuille h4 { padding-right: 34px; }
+  .popover .pc-row { flex-wrap: wrap; }
+}
+
+/* v1.9.28 - grand écran : la colonne des dirigeants se réduit à leurs portraits avec la flèche,
+   pour donner plus de place à la carte */
+aside.left .plier { display: none; }
+@media (min-width: 1280px) {
+  aside.left .section-title { position: relative; padding-right: 36px; }
+  aside.left .plier { position: absolute; right: 0; top: -6px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #242328; color: var(--bone); font-size: 20px; line-height: 1; cursor: pointer; }
+  aside.left .plier:hover, aside.left .plier:focus-visible { border-color: var(--gold); color: var(--gold); }
+  #game.mini-left, #game.mini-left.no-right { grid-template-columns: 72px minmax(0, 1fr) 0; }
+  #game.mini-left:not(.no-right) { grid-template-columns: 72px minmax(0, 1fr) 300px; }
+  #game.mini-left aside.left { padding: 8px 6px; overflow-x: hidden; }
+  #game.mini-left aside.left .section-title { padding: 0; height: 30px; margin-bottom: 8px; }
+  #game.mini-left aside.left .section-title::after { display: none; }
+  #game.mini-left aside.left .section-title > span { display: none; }
+  #game.mini-left aside.left .plier { left: 50%; right: auto; top: 0; transform: translateX(-50%); }
+  #game.mini-left aside.left .opp { grid-template-columns: 1fr; justify-items: center; padding: 5px 3px; border-left-width: 3px; }
+  #game.mini-left aside.left .opp > div { display: none; }
+  #game.mini-left aside.left .opp > img.portrait, #game.mini-left aside.left .opp > .portrait { width: 48px; height: 48px; }
+  #game.mini-left aside.left .opp:hover { transform: none; }
+}
+@media (min-width: 1280px) and (max-width: 1499px) {
+  #game.mini-left:not(.no-right) { grid-template-columns: 72px minmax(0, 1fr) 270px; }
+}
+
+/* v1.9.28 - téléphone, marché réduit : le bouton passe au-dessus et les cinq noms ont chacun leur case,
+   coupés proprement sur deux lignes au lieu de se chevaucher */
+@media (max-width: 620px) {
+  #game .market.compact { flex-direction: column; align-items: stretch; gap: 5px; padding: 5px 8px 6px; }
+  #game .market.compact h3 { align-self: center; }
+  #game .market.compact .market-inner { width: 100%; padding: 0; gap: 4px; }
+  #game .market.compact .ucard { min-width: 0; overflow: hidden; padding: 3px; border-width: 2px; }
+  #game .market.compact .ucard .uh { gap: 2px; min-width: 0; }
+  #game .market.compact .ucard .uh .ribbon { min-width: 0; font-size: 10px; line-height: 1.12; padding: 2px 2px; letter-spacing: 0; white-space: normal; overflow: hidden; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-align: center; }
+  #game .market.compact .ucard .uh .arrow { display: none; }
+}
+
+/* v1.9.28 - téléphone : les objectifs (territoires, temples, diplomatie) passent à la ligne au lieu
+   de recouvrir l'or et le revenu */
+@media (max-width: 620px) {
+  #game .mat .tracks { flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+  #game .mat .me { min-width: 0; }
+}
+
+/* v1.9.28 - barre du joueur sur écran moyen : les cases des objectifs rétrécissent au lieu de passer
+   sous le conseil et le bouton « Annuler » */
+.mat > div:nth-child(2), .mat .tracks, .mat .track { min-width: 0; }
+.mat .track .lbl { flex: none; }
+.mat .track .boxes { min-width: 0; flex: 0 1 auto; }
+.mat .track .boxes i { flex: 0 1 13px; min-width: 5px; }
+@media (min-width: 901px) and (max-width: 1279px) {
+  .mat .tracks { flex-direction: row; flex-wrap: wrap; gap: 4px 14px; }
+  .mat .track .boxes { display: none; }
+  .mat .track .lbl { width: auto; }
+}
+/* v1.9.28 - le bas des fenêtres longues (règles, deck) : le bouton « Fermer » a un fond plein,
+   le texte qui défile ne passe plus à côté de lui */
+.modal .actions { background: linear-gradient(to bottom, rgba(47,32,22,0), #2f2016 3px); padding-top: 12px; padding-bottom: 6px; }
+html[data-theme="braise"] .modal .actions, html[data-theme="feutre"] .modal .actions { background: linear-gradient(to bottom, transparent, var(--t-modal) 3px); }
+/* v1.9.28 - téléphone : le bouton d'habillage de l'accueil se posait sur la case « Didacticiel » ;
+   il passe en haut à droite, en icône seule (son nom reste dans l'infobulle) */
+@media (max-width: 620px) {
+  .setup-theme { top: 12px; bottom: auto; right: 12px; padding: 4px 9px; }
+  .setup-theme span { display: none; }
+}
+/* v1.9.28 - grand écran, marché ouvert : « Regarder la carte » est rangé sous la pile du deck, dans sa
+   colonne ; posé à cheval, il recouvrait la condition de la première carte */
+.deckpile .dp-toggle { display: none; }
+@media (min-width: 1151px) {
+  .market:not(.tight):not(.row1):not(.compact) h3 .mk-h3t { display: none; }
+  .market:not(.tight):not(.row1):not(.compact) .deckpile { padding-bottom: 0; }
+  .market:not(.tight):not(.row1):not(.compact) .deckpile .dp-toggle { display: block; width: 100%; margin-top: 4px; }
+  .deckpile .dp-toggle .btn { width: 100%; white-space: normal; line-height: 1.15; font-size: 12px; padding: 5px 6px; }
+}

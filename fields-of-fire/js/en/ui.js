@@ -293,7 +293,9 @@
       '<span title="Temples"><img class="icn" src="assets/icons/bld-T.png" alt=""> <b>' + tem + '/' + st.victory.rel + '</b></span>';
   }
   function renderOpponents() {
-    setHTML($('players'), '<div class="section-title">Leaders</div>' + st.players.map(function (p) {
+    // v1.9.28 - sur grand écran, la flèche réduit la colonne des dirigeants à leurs portraits
+    var plie = $('game').classList.contains('mini-left');
+    setHTML($('players'), '<div class="section-title"><span>Leaders</span><button type="button" class="plier" data-foldleft="1" aria-expanded="' + !plie + '" title="' + (plie ? 'Show the leaders' : 'Collapse the leaders') + '" aria-label="' + (plie ? 'Show the leaders' : 'Collapse the leaders') + '">' + (plie ? '›' : '‹') + '</button></div>' + st.players.map(function (p) {
       var pills = (p.tyran ? '<span class="pill tyran">Tyrant</span>' : '') + (p.pact !== null ? '<span class="pill pact">Pact</span>' : '') + (!p.alive ? '<span class="pill">Eliminated</span>' : '');
       var busy = p.id === actor() && p.alive && !st.winner && !myTurn();
       return '<div class="opp ' + (p.id === st.cur ? 'active ' : '') + (busy ? 'thinking ' : '') + (!p.alive ? 'dead' : '') + (FOF.procheVictoire(st, p).length ? ' proche' : '') + '" data-heroinfo="' + p.id + '" title="See ' + esc(FOF.LEADERS[p.leader].name) + '’s card" style="--pc:' + color(p.id) + '">' + FOF.heroImg(p.leader) +
@@ -749,11 +751,19 @@
     el.innerHTML = '<button class="x" data-closepop="1" aria-label="Close">×</button>' + html + '<div class="err">' + esc(err) + '</div>';
     el.hidden = false;
     el.classList.toggle('grand', !!st.map.hist);   // v1.9.19 : 20 % plus grand sur la carte historique
-    var wrap = $('boardWrap'), W = wrap.clientWidth, H = wrap.clientHeight, PW = el.offsetWidth || 300;
+    // v1.9.28 - sur téléphone, la fiche s'ouvre en bas de l'écran ; ailleurs elle reste dans la partie
+    // visible de la carte, même zoomée ou défilée (elle sortait de l'écran)
+    el.classList.toggle('feuille', telephone());
+    if (telephone()) { el.style.left = el.style.top = el.style.maxWidth = ''; return; }
+    var wrap = $('boardWrap'), bd = $('board'), W = wrap.clientWidth, H = wrap.clientHeight;
+    var wr = wrap.getBoundingClientRect(), br = bd.getBoundingClientRect();
+    var L = Math.max(0, br.left - wr.left), R = Math.min(W, br.right - wr.left), T = Math.max(0, br.top - wr.top), Bt = Math.min(H, br.bottom - wr.top);
+    el.style.maxWidth = Math.max(200, R - L - 12) + 'px';
+    var PW = el.offsetWidth || 300, PH = el.offsetHeight;
     var x = pop.x + 18, y = pop.y - 30;
-    if (x + PW > W) x = pop.x - PW - 8;
-    el.style.left = Math.max(6, Math.min(x, W - PW - 6)) + 'px';
-    el.style.top = Math.max(6, Math.min(y, H - el.offsetHeight - 6)) + 'px';
+    if (x + PW > R) x = pop.x - PW - 8;
+    el.style.left = Math.max(L + 6, Math.min(x, R - PW - 6)) + 'px';
+    el.style.top = Math.max(T + 6, Math.min(y, Bt - PH - 6)) + 'px';
   }
   function popContent(loc) {
     var p = FOF.cur(st), m = st.map, t = loc[0] === 't' ? m.terr[+loc.slice(1)] : null, h = [];
@@ -870,7 +880,7 @@
     var h = ['<h3><span class="mk-t">Market · ' + nAch + ' purchase' + (nAch > 1 ? 's' : '') + ' and 1 discard per turn</span> <span class="mk-h3t">' + toggle + '</span></h3>' +
       '<div class="market-inner"' + (mini && !(mode && mode.kind === 'deploy') ? ' data-showmarket="1" title="Click to see the full cards again"' : '') + '>'];
     h.push('<div class="deckpile"><img src="assets/cardback.jpg" alt="Deck"><span>Deck: <b class="num">' + st.deck.length + '</b><br>Discard: <b class="num">' + st.discard.length + '</b></span>' +
-      '</div>');
+      '<div class="dp-toggle">' + toggle + '</div></div>');   // v1.9.28 : le bouton sous la pile, dans sa colonne
     st.zone.forEach(function (k, i) {
       if (!k) { h.push('<div></div>'); return; }
       var why = FOF.canBuy(st, k), d = FOF.unitDef(k);
@@ -1594,6 +1604,13 @@
     function setLog(o) { g.classList.toggle('no-right', !o); lb.setAttribute('aria-pressed', String(o)); try { localStorage.setItem('fof-log2', o ? '1' : '0'); } catch (e) {} if (st) render(); }
     setLog(open);
     lb.addEventListener('click', function () { setLog(g.classList.contains('no-right')); });
+    try { if (localStorage.getItem('fof-mini-left') === '1') g.classList.add('mini-left'); } catch (e) {}
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('[data-foldleft]')) return;
+      var m = g.classList.toggle('mini-left');
+      try { localStorage.setItem('fof-mini-left', m ? '1' : '0'); } catch (er) {}
+      if (st) render();
+    });
     // v1.9.28 - téléphone : les commandes de l'en-tête sont rangées derrière un bouton de menu
     var bar = document.querySelector('#game header.bar'), mb = $('menuBtn');
     function setMenu(o) { bar.classList.toggle('menu-open', o); mb.setAttribute('aria-expanded', String(o)); }

@@ -170,7 +170,10 @@
       // v1.9.24 - « un peu plus droit » (créateur, 08/10/2026) : la courbe lissée est simplifiée
       // (Douglas-Peucker, écart maximal de 4,5 unités à la vraie limite près des côtes, 11 au large) ; les traits de moins de
       // 10 unités, ou qui suivent le bord du cadre, sont des restes de découpage : on ne les trace pas.
-      var poly = simplifier(lisse, tolerance), lg = 0;
+      // v1.9.28 - « les limites des cases d'eau sont assez moches » (créateur, 26/10/2026) : les angles
+      // de la ligne simplifiée sont arrondis (Chaikin, trois passes, bouts fixes). Le trait reste
+      // presque droit mais ne fait plus de zigzags.
+      var poly = arrondir(simplifier(lisse, tolerance), 3), lg = 0;
       for (kc = 1; kc < poly.length; kc++) lg += Math.hypot(poly[kc][0] - poly[kc - 1][0], poly[kc][1] - poly[kc - 1][1]);
       var marge = 3 * S, surBord = poly.every(function (p0) { return p0[0] < marge || p0[1] < marge || p0[0] > gw - marge || p0[1] > gh - marge; });
       if (lg >= 10 * S && !surBord) segs.push(poly);
@@ -192,6 +195,18 @@
      pixels, et les pixels du trait reprennent la mer de leur voisin. Une région où deux mers se
      partagent les pixels (trait non tracé, trop court) garde son découpage d'origine. Le moteur n'est pas
      touché : seule la trame (affichage et clic) change. */
+  function arrondir(pts, passes) {
+    for (var ps = 0; ps < passes && pts.length > 2; ps++) {
+      var o = [pts[0]];
+      for (var k = 0; k < pts.length - 1; k++) {
+        var a = pts[k], b = pts[k + 1];
+        if (k > 0) o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+        if (k < pts.length - 2) o.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      o.push(pts[pts.length - 1]); pts = o;
+    }
+    return pts;
+  }
   function alignerMers(kind, id, gw, gh, S, segs, terr) {
     var N = gw * gh, mur = new Uint8Array(N), i;
     function poser(x, y) {
