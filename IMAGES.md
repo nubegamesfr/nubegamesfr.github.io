@@ -4,11 +4,11 @@ Toutes les images du jeu sont dans `assets/images/jeu/`. Pour en changer une, d�
 
 | Fichier | Où on la voit | Taille conseillée |
 |---|---|---|
-| `bandeau-dirigeants.webp` | peinture derrière « Dix dirigeants » (accueil), et en tête des écrans Jouer, Dirigeants et Avis sur téléphone | 1920 x 900, sujet au tiers gauche, bas sombre |
+| `bandeau-dirigeants.webp` | peinture derrière « Dix dirigeants » (accueil), et en tête des écrans Dirigeants et Avis sur téléphone | 1920 x 900, sujet au tiers gauche, bas sombre |
 | `bandeau-regles.webp` | peinture en tête des règles et des pages légales | 1920 x 840, bas sombre |
-| `carte-ancienne.webp`, `carte-ancienne-en.webp` | second style de carte, règles | 1300 x 630 ou plus |
+| `ecumeurs.webp` | peinture du drakkar, derrière « Jouer ensemble » (accueil), en tête de l'écran Jouer sur téléphone, et dans les règles | 1920 x 1171 |
 | `partie.webp`, `partie-en.webp` | partie en cours, règles | 1600 x 950 |
-| `marche.webp`, `marche-en.webp` | les cartes du marché, règles | 1200 x 312 ou plus |
+| `marche.webp`, `marche-en.webp` | les cartes du marché, règles | 1600 x 560 |
 | `dirigeants/<nom>.webp` | les dix portraits, accueil (sur téléphone, recadrés en carré) | 480 x 510, visage au centre |
 | `essai/<unité>.webp` | cartes du tour à essayer et de la carte des terrains | 264 x 161 |
 
