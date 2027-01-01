@@ -6,6 +6,9 @@
   var HERO_ART = ['odon','gustave','edouard','mathilde','adele','henri','hugues','alienor','yusuf','zaynab'];
   FOF.unitArt = function (key) { return HAS_ART.indexOf(key) >= 0 ? 'assets/units/' + key + '.jpg' : null; };
   FOF.heroArt = function (key) { return HERO_ART.indexOf(key) >= 0 ? 'assets/heroes/' + key + '.jpg' : null; };
+  // v1.0 : portrait serré pour les ronds et les vignettes ; cadrage des pions, [centre x, centre y, côté] dans l'image de 800 x 488
+  FOF.heroRond = function (key) { return HERO_ART.indexOf(key) >= 0 ? (FOF.LOBBY_ASSETS || 'assets/lobby/') + 'h_' + key + '.webp' : null; };
+  FOF.CADRE = { bandits: [585, 125, 250], colonie: [340, 270, 300], chevaliers: [535, 240, 360], pretresse: [310, 230, 290] };
   FOF.heroImg = function (key, cls) {
     var a = FOF.heroArt(key);
     return a ? '<img class="' + (cls || 'portrait') + '" src="' + a + '" alt="" loading="lazy">' : '<div class="' + (cls || 'portrait') + ' none">' + FOF.ic('crown', 48) + '</div>';

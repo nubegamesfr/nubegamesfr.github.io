@@ -3,6 +3,7 @@
   'use strict';
   var mer = null, salle = null, k0 = 0, suite = 0, dernier = '', presse = false, DOS = 'lobby/';
   var TOUS = ['voile-2', 'coque-1', 'coque-2', 'coque-3', 'corde-1', 'corde-2', 'accostage', 'bougie-1', 'bougie-2', 'bougie-3', 'lancement', 'presser-C', 'presser-D', 'etendard-B1', 'etendard-B2', 'trinquer-B1', 'trinquer-B2', 'defier-B1', 'defier-B2'];
+  function chemin(n) { return DOS + n; }
   function un(n, f) { F.son(DOS + n, f || 1); }
   function lun(a, b) { un(Math.random() < .5 ? a : b); }
   function deroule() { setTimeout(function () { lun('etendard-B1', 'etendard-B2'); }, 500); }
@@ -29,5 +30,5 @@
   };
   F.sonLobby = function (quoi, k, D) { try { if (F.musicScene) { if (quoi === 'mer') F.musicScene('bateau'); else if (quoi === 'salle') F.musicScene('table'); else if (quoi === 'fin' && document.getElementById('game').hidden) F.musicScene('bateau'); } if (F.boucle) M[quoi](k, D); } catch (e) {} };
   // chargés dès qu'on demande un salon, pour être là quand le bateau part
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mode="create"],[data-mode="join"],[data-mode="vite"],[data-mode="local"],.lb-debut') && F.sonPret) F.sonPret(TOUS.map(function (n) { return DOS + n; }), [DOS + 'bateau-boucle', DOS + 'salle-boucle']); }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mode="create"],[data-mode="join"],[data-mode="vite"],[data-mode="local"],.lb-debut') && F.sonPret) { F.sonPret(TOUS.slice(0, 7).map(chemin), [DOS + 'bateau-boucle']); setTimeout(function () { F.sonPret(['etendard-B1', 'etendard-B2'].map(chemin), [DOS + 'salle-boucle']); }, 1200); setTimeout(function () { F.sonPret(TOUS.slice(7).map(chemin)); }, 3000); } }, true);
 })(window.FOF = window.FOF || {});

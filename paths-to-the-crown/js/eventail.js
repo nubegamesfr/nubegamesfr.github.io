@@ -18,7 +18,7 @@
     var tel = innerWidth < 700, pas = tel ? 84 : 122, haut = tel ? 104 : 142, par = Math.max(3, Math.min(tel ? 4 : 6, Math.floor((innerWidth - 16) / pas))), rangs = Math.ceil(l.length / par);
     var i = 0; for (var r = 0; r < rangs; r++) { // les rangs restent équilibrés : 7 unités font 4 et 3
       var k = Math.ceil((l.length - i) / (rangs - r));
-      for (var j = 0; j < k; j++, i++) { var o = l[i], it = o.it, d = j - (k - 1) / 2, nom = it.leader ? F.LEADERS[st.players[own].leader].name : F.unitDef(it.key).name, src = it.leader ? F.heroArt(st.players[own].leader) : F.unitArt(it.key), e = etat(st, it, own);
+      for (var j = 0; j < k; j++, i++) { var o = l[i], it = o.it, d = j - (k - 1) / 2, nom = it.leader ? F.LEADERS[st.players[own].leader].name : F.unitDef(it.key).name, src = it.leader ? F.heroRond(st.players[own].leader) : F.unitArt(it.key), e = etat(st, it, own);
         h += '<div data-i="' + i + '" data-lire="' + loc + '|' + own + '|' + (it.leader ? 'L' : it.uid) + '" class="ev-p' + (it.leader || F.isElite(it.key) ? ' rond' : '') + (it.leader ? ' chef' : '') + (e ? ' las' : '') + '" style="--x:' + Math.round(d * pas) + 'px;--y:' + Math.round(-r * haut + d * d * (tel ? 4 : 5)) + 'px;--t:' + (i * 18) + 'ms"><i class="ev-m">' + (src ? '<img src="' + src + '" alt="">' : '') + '</i><b class="ev-f">' + o.f + '</b><span>' + F.esc(nom) + (e ? '<small>' + e + '</small>' : '') + '</span></div>'; }
     }
     el.innerHTML = h; el.style.setProperty('--pc', col); el.dataset.l = Math.min(par, Math.ceil(l.length / rangs)) * pas; el.dataset.h = rangs * haut;

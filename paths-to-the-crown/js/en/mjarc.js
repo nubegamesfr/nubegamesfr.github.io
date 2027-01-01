@@ -11,7 +11,7 @@
     points: function (p) { return p === 10 ? 'Dead centre, 10 points!' : p ? p + (p > 1 ? ' points.' : ' point.') : 'Missed.'; },
     score: function (n) { return n + (n === 1 ? ' point' : ' points'); }, fleche: function (n, t) { return 'Arrow ' + n + ' of ' + t; },
     fin: function (n) { return n + (n === 1 ? ' point out of 30.' : ' points out of 30.'); }, record: 'That’s your best!', meilleur: function (n) { return 'Your best: ' + n + '.'; }, rejouer: 'Play again',
-    regles: '<p>Three arrows per round. Press the picture to draw the bow, drag to aim, let go to shoot. On the keyboard: arrow keys to aim, hold then release Space to shoot, Escape to lower the bow.</p><p>The pale circle tightens while you hold your breath, then shakes if you wait too long.</p><p>The red pennant shows the wind: aim a little the other way. The centre is worth 10 points, then 8, 6, 4, 2 and 1.</p>'
+    regles: '<div class="mj-regle mj-r0"><i style="background-image:url(assets/minijeux/aide-arc.webp)"></i><p>Press to draw, drag to aim, let go to shoot. Shoot when the circle is small.</p></div><div class="mj-regle mj-r1"><i style="background-image:url(assets/minijeux/aide-arc.webp)"></i><p>The pennant shows the wind: aim a little the other way.</p></div><div class="mj-regle mj-r2"><i style="background-image:url(assets/minijeux/aide-arc.webp)"></i><p>Three arrows. The centre is worth 10 points.</p></div>'
   };
   var COTE = 1100, CX = 507, CY = 583, RAYON = 205, FLECHES = 3, IMG = 'assets/minijeux/';   // repères mesurés sur l'image
   /* règles pures : positions en fraction du rayon de la cible */

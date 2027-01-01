@@ -102,7 +102,7 @@
     gagne: '<b>Victory!</b>', perdu: '<b>Defeat.</b>', nulle: '<b>Draw.</b>', prendre: '<b>Mill!</b> Take a red piece.', attente: 'Red is thinking…',
     poser: function (n) { return n > 1 ? 'Place a piece. You have ' + n + ' left.' : 'Place your last piece.'; }, sauter: 'Jump anywhere you like.', ou: 'Slide it to a light point.', choisir: 'Choose a white piece.',
     bilan: function (v, d) { return v + (v === 1 ? ' win, ' : ' wins, ') + d + (d === 1 ? ' loss' : ' losses'); }, rejouer: 'Play again', recommencer: 'Start over',
-    regles: '<p>You have the white pieces and you go first. Each side has 9 pieces.</p><p>1. Placing: take turns placing a piece on a free point.<br>2. Moving: once everything is placed, slide a piece along a line to a free neighboring point.<br>3. Flying: a player down to 3 pieces can jump to any free point.</p><p>Three pieces in a row on one line make a mill: you then remove an enemy piece that isn’t in a mill (unless they all are).</p><p>You lose with fewer than 3 pieces or when you can’t move. The game is a draw after 40 moves without a capture.</p>'
+    regles: '<div class="mj-regle mj-r0"><i style="background-image:url(assets/minijeux/aide-moulin.webp)"></i><p>Each side places 9 pieces, one per turn. Yours are white.</p></div><div class="mj-regle mj-r1"><i style="background-image:url(assets/minijeux/aide-moulin.webp)"></i><p>Three in a row on a line make a mill: remove an enemy piece.</p></div><div class="mj-regle mj-r2"><i style="background-image:url(assets/minijeux/aide-moulin.webp)"></i><p>All placed? Slide a piece to the next point. With 3 left you can jump anywhere. With 2 you lose.</p></div>'
   };
   // le niveau facile joue au hasard deux fois sur cinq, et réfléchit un peu le reste du temps
   var NIVEAUX = { ecuyer: { nom: T.n1, prof: 1, erreur: 0.4 }, chevalier: { nom: T.n2, prof: 2 }, seigneur: { nom: T.n3, prof: 3 } };
@@ -110,7 +110,7 @@
   function px(i) { return O + P[i][0] * S; } function py(i) { return O + P[i][1] * S; }
   R.coupDuNiveau = function (s, n) { return R.choisir(s, n.erreur && Math.random() < n.erreur ? 0 : n.prof); };
   FOF.Minijeux.enregistrer({ id: 'moulin', nom: T.nom, regles: T.regles, ic: 'moulin', creer: function (api) {
-    var niveau = api.lire('moulin-niveau', 'chevalier'); if (!NIVEAUX[niveau]) niveau = 'chevalier';
+    var niveau = api.lire('moulin-niveau', 'ecuyer'); if (!NIVEAUX[niveau]) niveau = 'ecuyer';
     var s, sel = -1, enAttente = null, retrait = null, dernier = null, pris = null, anime = false, pensee = null, curseur = 4, clavier = false;
     var img = 'assets/minijeux/';
 

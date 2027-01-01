@@ -6,6 +6,9 @@
   var HERO_ART = ['odon','gustave','edouard','mathilde','adele','henri','hugues','alienor','yusuf','zaynab'];
   FOF.unitArt = function (key) { return HAS_ART.indexOf(key) >= 0 ? 'assets/units/' + key + '.jpg' : null; };
   FOF.heroArt = function (key) { return HERO_ART.indexOf(key) >= 0 ? 'assets/heroes/' + key + '.jpg' : null; };
+  // v1.0 : portrait serré pour les ronds et les vignettes ; cadrage des pions, [centre x, centre y, côté] dans l'image de 800 x 488
+  FOF.heroRond = function (key) { return HERO_ART.indexOf(key) >= 0 ? (FOF.LOBBY_ASSETS || 'assets/lobby/') + 'h_' + key + '.webp' : null; };
+  FOF.CADRE = { bandits: [585, 125, 250], colonie: [340, 270, 300], chevaliers: [535, 240, 360], pretresse: [310, 230, 290] };
   FOF.heroImg = function (key, cls) {
     var a = FOF.heroArt(key);
     return a ? '<img class="' + (cls || 'portrait') + '" src="' + a + '" alt="" loading="lazy">' : '<div class="' + (cls || 'portrait') + ' none">' + FOF.ic('crown', 48) + '</div>';
@@ -37,7 +40,7 @@
     var L = FOF.LEADERS[key], tag = opts.button ? 'button' : 'div';
     return '<' + tag + ' class="hero parch ' + (opts.cls || '') + '" ' + (opts.attrs || '') + '>' + FOF.heroImg(key) +
       '<div class="hbody"><div class="htop"><div class="ribbon">' + esc(L.name) + '</div></div>' +
-      '<div class="htop"><span class="star gold" title="Combat modifier (all terrain)">' + L.mod + '</span><span class="arrow" title="Leader movement">1</span>' + (opts.note ? '<span class="tag">' + esc(opts.note) + '</span>' : '') + '</div>' +
+      '<div class="htop"><span class="star gold" title="Combat modifier (all terrain)">' + L.mod + '</span><span class="arrow" title="Lord movement">1</span>' + (opts.note ? '<span class="tag">' + esc(opts.note) + '</span>' : '') + '</div>' +
       '<div class="power">' + esc(L.text) + '</div></div></' + tag + '>';
   };
 })(window.FOF = window.FOF || {});

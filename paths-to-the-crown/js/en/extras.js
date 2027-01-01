@@ -14,6 +14,7 @@
 
   /* ---------- signaler un bug ---------- */
   function openBug() {
+    if (FOF.Acces.jeune()) return;
     var el = $('bugModal');
     el.innerHTML = '<div class="modal-bg"><div class="modal"><h2>' + FOF.ic('bug', 20) + ' Report a Bug</h2>'+'<p class="muted">Tell us what happened and what you expected. The game state is attached automatically to help us reproduce the problem.</p>' +
       '<textarea id="bugText" rows="6" maxlength="3000" placeholder="E.g. I bought a unit but couldn’t deploy it anywhere…"></textarea>' +
@@ -37,18 +38,21 @@
   }
 
   /* ---------- tchat (parties en ligne) ---------- */
-  var chat = { open: false, last: 0, code: null, timer: null, unread: 0, msgs: [] };
+  var chat = { open: false, last: 0, code: null, timer: null, unread: 0, msgs: [], premier: true };
   function chatRoom() { var net = FOF.currentNet && FOF.currentNet(); return net ? net : null; }
   function chatTick() {
     var net = chatRoom();
     $('chatBtn').hidden = !net;
     if (!net) { $('chatPanel').hidden = true; if (chat.code) { chat.code = null; chat.msgs = []; chat.last = 0; } return; }
-    if (chat.code !== net.code) { chat.code = net.code; chat.msgs = []; chat.last = 0; chat.unread = 0; renderChat(); }
+    if (chat.code !== net.code) { chat.code = net.code; chat.msgs = []; chat.last = 0; chat.unread = 0; chat.premier = true; if (FOF.Bulles) FOF.Bulles.vider(); renderChat(); }
     FOF.chatList(net, chat.last).then(function (rows) {
+      var premier = chat.premier, muet = FOF.tchatCoupe && FOF.tchatCoupe(); chat.premier = false;
+      rows = (rows || []).filter(function (r) { return r.id > chat.last; });   // deux lectures en même temps : pas deux bulles
       if (!rows || !rows.length) return;
-      rows.forEach(function (r) { chat.last = Math.max(chat.last, r.id); chat.msgs.push(r); if (!chat.open && r.cid !== net.cid) chat.unread++; });
+      rows = rows.filter(function (r) { chat.last = Math.max(chat.last, r.id); return !(FOF.memeDuTchat && FOF.memeDuTchat(r, net)); }); if (!rows.length) return; // un meme envoye n'est pas un message
+      rows.forEach(function (r) { chat.msgs.push(r); if (FOF.masque(r)) return; if (!premier && !muet && !chat.open && r.cid !== net.cid) chat.unread++; if (!premier && !muet && FOF.Bulles) FOF.Bulles.recu(r); });
       if (chat.msgs.length > 200) chat.msgs = chat.msgs.slice(-200);
-      if (rows.some(function (r) { return r.cid !== net.cid; }) && FOF.sfx) FOF.sfx(chat.open ? 'tap' : 'select');
+      if (!premier && !muet && rows.some(function (r) { return r.cid !== net.cid && !FOF.masque(r); }) && FOF.sfx) FOF.sfx(chat.open ? 'tap' : 'select');
       renderChat();
     }).catch(function () {});
   }
@@ -56,32 +60,38 @@
   // REFONTE : le blason du joueur à côté de son nom, pour ne pas dépendre de la couleur seule
   function ecu(id) { var st = FOF.currentState && FOF.currentState(), q = st && st.players.filter(function (p) { return p.color === id; })[0]; return q && FOF.Table ? FOF.Table.blason({ color: function () { return hex(id); } }, q.id, 18) : ''; }
   function renderChat() {
-    var b = $('chatBtn'); if (b) b.innerHTML = FOF.ic('chat', 17) + (chat.unread ? '<span class="badge">' + (chat.unread > 99 ? '99+' : chat.unread) + '</span>' : '');
+    var muet = FOF.tchatCoupe && FOF.tchatCoupe(), mots = FOF.tchatMots && FOF.tchatMots(), t = $('chatMute'); if (t && mots) { t.textContent = muet ? mots.remettre : mots.couper; t.setAttribute('aria-pressed', String(!!muet)); $('chatMuet').hidden = !muet; $('chatMuet').textContent = mots.dit; }
+    var b = $('chatBtn'); if (b) b.classList.toggle('coupe', !!muet); if (b) b.innerHTML = FOF.ic('chat', 17) + (chat.unread ? '<span class="badge">' + (chat.unread > 99 ? '99+' : chat.unread) + '</span>' : '');
     var list = $('chatList'); if (!list) return;
-    list.innerHTML = chat.msgs.map(function (m) { return '<div class="cmsg" style="--pc:' + hex(m.color) + '"><b>' + ecu(m.color) + esc(m.name) + '</b> ' + esc(m.msg) + '</div>'; }).join('') || '<div class="muted">No messages yet. Say hi!</div>';
+    var moi = chatRoom(); list.innerHTML = chat.msgs.filter(function (m) { return !FOF.masque(m); }).map(function (m) { return '<div class="cmsg" style="--pc:' + hex(m.color) + '"><b>' + ecu(m.color) + esc(m.name) + '</b> ' + esc(FOF.Emotes.dit(m.msg)) + (FOF.boutonSignaler ? FOF.boutonSignaler(m, moi && m.cid === moi.cid, moi) : '') + '</div>'; }).join('') + FOF.masquesHtml(chat.msgs) || '<div class="muted">No messages yet. Say hi!</div>';
     list.scrollTop = list.scrollHeight;
   }
   function sendChat() {
     var net = chatRoom(), inp = $('chatInput'); if (!net || !inp) return;
     var msg = inp.value.trim().slice(0, 300); if (!msg) return;
     inp.value = '';
-    FOF.chatSend(net, msg).then(chatTick, function (e) { inp.value = msg; alertLine('Message not sent: ' + e.message); });
+    FOF.chatSend(net, msg).then(chatTick, function (e) { inp.value = msg; FOF.tchatErreur(e); });
   }
+  FOF.tchatMessages = function () { return chat.msgs; };
+  FOF.tchatErreur = function (e) { alertLine('Message not sent: ' + e.message); };
   function alertLine(t) { var l = $('chatList'); if (l) { l.insertAdjacentHTML('beforeend', '<div class="err">' + esc(t) + '</div>'); l.scrollTop = l.scrollHeight; } }
 
   document.addEventListener('DOMContentLoaded', function () {
     applyAnim();
     document.addEventListener('click', function (e) {
-      var t = e.target.closest && e.target.closest('#animBtn,#bugBtn,#bugBtn2,#chatBtn,[data-bugclose],[data-bugsend],[data-chatsend],[data-chatclose]'); if (!t) return;
+      var t = e.target.closest && e.target.closest('#animBtn,#bugBtn,#bugBtn2,#chatBtn,[data-bugclose],[data-bugsend],[data-chatsend],[data-chatclose],#chatMute'); if (!t) return;
       if (t.id === 'animBtn') { FOF.animOn = !FOF.animOn; try { localStorage.setItem('fof-anim', FOF.animOn ? '1' : '0'); } catch (x) {} applyAnim(); if (FOF.rerender) FOF.rerender(); }
       if (t.id === 'bugBtn' || t.id === 'bugBtn2') openBug();   // v1.9.28 : bugBtn2 n'a plus d'onclick (CSP)
       if (t.dataset.bugclose) { $('bugModal').hidden = true; $('bugModal').innerHTML = ''; }
       if (t.dataset.bugsend) sendBug(t);
-      if (t.id === 'chatBtn') { chat.open = !$('chatPanel').hidden ? false : true; $('chatPanel').hidden = !chat.open; if (chat.open) { chat.unread = 0; renderChat(); setTimeout(function () { $('chatInput').focus(); }, 30); } else renderChat(); }
+      if (t.id === 'chatBtn') { chat.open = !$('chatPanel').hidden ? false : true; $('chatPanel').hidden = !chat.open; if (chat.open) { chat.unread = 0; renderChat(); if (FOF.Acces.peut('tchat')) setTimeout(function () { $('chatInput').focus(); }, 30); } else renderChat(); }
       if (t.dataset.chatclose) { chat.open = false; $('chatPanel').hidden = true; }
+      if (t.id === 'chatMute') FOF.tchatCouper(!FOF.tchatCoupe());
       if (t.dataset.chatsend) sendChat();
     });
     document.addEventListener('keydown', function (e) { if (e.target.id === 'chatInput' && e.key === 'Enter') { e.preventDefault(); sendChat(); } if (e.key === 'Escape' && !$('bugModal').hidden) { $('bugModal').hidden = true; } });
+    document.addEventListener('fof-emote', chatTick);
+    document.addEventListener('fof-tchat', function () { chat.unread = 0; renderChat(); });
     chat.timer = setInterval(chatTick, 2500);
   });
 

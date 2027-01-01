@@ -19,6 +19,12 @@
   function assezLongue(st) { return !!st.meta && st.round >= 2 && (Date.now() - new Date(st.meta.startedAt)) / 1000 >= FOF.STATS_DUREE_MIN; }
   function uuid() { return (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); })); }
 
+  // Refus des statistiques : choix gardé sur l'appareil (clé fof-stats, '0' = refusé), aussi réglable depuis la page de
+  // confidentialité. En ligne, un seul refus suffit : la marque « non » voyage avec la partie et personne ne l'envoie.
+  FOF.statsRefus = function () { if (FOF.Acces && FOF.Acces.jeune()) return true; try { return localStorage.getItem('fof-stats') === '0'; } catch (e) { return false; } };
+  FOF.statsChoisir = function (oui) { try { if (oui) localStorage.removeItem('fof-stats'); else localStorage.setItem('fof-stats', '0'); } catch (e) {} };
+  function refuse(st) { if (FOF.statsRefus()) st.meta.non = true; return !!st.meta.non; }
+
   // à appeler une fois à la création de la partie
   FOF.statsInit = function (st, mode, room) {
     if (st.meta) return;
@@ -63,7 +69,7 @@
   }
   // à appeler après chaque action par le client qui a joué
   FOF.statsTick = function (st) {
-    if (!st.meta || !humainsSeuls(st)) return;
+    if (!st.meta || !humainsSeuls(st) || refuse(st)) return;
     var ended = !!st.winner && !st.meta.sentEnd;
     if (st.turnNo !== st.meta.lastTurn || ended) {
       if (st.turnNo !== st.meta.lastTurn) { sample(st); st.meta.lastTurn = st.turnNo; }
@@ -74,5 +80,5 @@
   };
   // Les parties sauvegardées avant cette version peuvent contenir des bots : on revérifie ici,
   // sinon une vieille sauvegarde rejouée enverrait encore sa ligne à l'abandon.
-  FOF.statsAbandon = function (st) { if (st && st.meta && !st.winner && humainsSeuls(st) && assezLongue(st)) send(row(st, { abandoned: true })); };
+  FOF.statsAbandon = function (st) { if (st && st.meta && !st.winner && humainsSeuls(st) && !refuse(st) && assezLongue(st)) send(row(st, { abandoned: true })); };
 })(window.FOF = window.FOF || {});

@@ -10,7 +10,8 @@
   function carteValide(c) { return c && (c === 'proc' || (FOF.CARTES && FOF.CARTES[c])) ? c : 'proc'; }
   carte = carteValide(carte);
   // la réservation n'existe en ligne que si tous les humains assis ont cette version du jeu (voir FOF.REGLES)
-  function reglesDuSalon(row) { return row.seats.every(function (s) { return s.bot || s.regles >= 2 || (room && s.cid === room.cid); }) ? FOF.REGLES : 1; }
+  // la plus ancienne version assise décide : 2 pour la réservation, 3 pour l'ordre de jeu tiré aux dés
+  function reglesDuSalon(row) { return row.seats.reduce(function (m, s) { return s.bot || (room && s.cid === room.cid) ? m : Math.min(m, s.regles || 1); }, FOF.REGLES); }
   function carteDuSalon(row) { var h = row.seats.filter(function (s) { return s.cid === row.host_id; })[0]; return carteValide(h && h.carte); }
   // deux familles : cartes procédurales (générées à chaque partie) et cartes historiques (dessinées)
   function mapPickHTML(val, actif) {
@@ -24,14 +25,8 @@
   var DEFAULT_NAMES = ['Aurèle', 'Bérénice', 'Corentin', 'Daphné', 'Élouan', 'Faustine'];
   var LEAD_KEYS = Object.keys(FOF.LEADERS);
   var TRIAL = ['hugues', 'alienor', 'yusuf', 'zaynab'];
-  /* ---------- dirigeants à débloquer ----------
-     Hugues et Alinor ne sont pas jouables tant que le joueur n'a pas laissé son adresse e-mail et
-     accepté d'être recontacté. Le déblocage est mémorisé dans le navigateur. Les bots peuvent les
-     jouer : c'est ce qui donne envie de les débloquer. */
-  var LOCKED = FOF.LOCKED_LEADERS;
+  /* ---------- dirigeants à débloquer ---------- en jouant : voir js/deblocage.js. Les bots peuvent les jouer. */
   function isLocked(k) { return FOF.leaderLocked(k); }
-  // « Hugues le Bâtisseur, Alinor l’Amirale et Yusuf le Marchand » (v1.9.19 : trois dirigeants)
-  function nomsVerrou() { var n = LOCKED.map(function (k) { return esc(FOF.LEADERS[k].name); }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' et ' + n[n.length - 1] : n.join(''); }
   // Les dirigeants verrouillés sont repoussés en fin de liste : avec 6 sièges au plus pour 8
   // dirigeants, ils ne sont jamais distribués tant qu'ils ne sont pas débloqués - ni au joueur,
   // ni aux autres sièges de la partie locale, qui sont eux aussi des humains.
@@ -119,7 +114,7 @@
       '<button type="button" role="tab" aria-selected="' + (catTab === 'cards') + '" class="cat-tab' + (catTab === 'cards' ? ' on' : '') + '" data-cattab="cards">Cartes du deck <b>' + FOF.cartesEnJeu().length + '</b></button></div></div>'];
     if (catTab === 'heroes') {
       h.push('<div class="cat-grid heroes">' + LEAD_KEYS.map(function (k) {
-        return FOF.heroHTML(k, { note: isLocked(k) ? 'à débloquer' : '' });
+        return FOF.heroHTML(k, { note: FOF.Deblocage.note(k) });
       }).join('').replace(/heroes\/(\w+)\.jpg/g, 'heroes/petits/$1.webp') + '</div>');
     } else {
       h.push('<div class="cat-filters">' + [['tout', 'Toutes'], ['el', 'Élites'], ['sp', 'Spéciales']].map(function (f) {
@@ -142,14 +137,14 @@
     $('rows').innerHTML = rows.slice(0, count).map(function (r, i) {
       var hex = colorHex(r.color);
       return '<div class="prow"><button type="button" class="swatch" data-swatch="' + i + '" style="background:' + hex + '" aria-label="Changer de couleur"></button>' +
-        '<div class="pname-box"><input id="pname' + i + '" data-name="' + i + '" value="' + esc(r.name) + '" maxlength="16" aria-label="Nom du joueur ' + (i + 1) + '">' +
+        '<div class="pname-box"><input id="pname' + i + '" data-name="' + i + '" value="' + FOF.escBrut(r.name) + '" maxlength="16" aria-label="Nom du joueur ' + (i + 1) + '">' +
         '<button type="button" class="btn small bot-toggle' + (r.bot ? ' on' : '') + '" data-bot="' + i + '" aria-pressed="' + !!r.bot + '" title="Joueur humain ou ordinateur">' + (r.bot ? FOF.icS('helm', 14) + ' Ordinateur' : FOF.icS('person', 14) + ' Humain') + '</button></div>' +
         FOF.heroHTML(r.leader, { button: true, attrs: 'type="button" data-pickhero="' + i + '" title="Changer de dirigeant"', note: TRIAL.indexOf(r.leader) >= 0 ? 'à l’essai · changer' : 'changer' }) + '</div>';
     }).join('');
     $('mapPick').innerHTML = mapPickHTML(carte, true);
     $('winInfo').textContent = winText(count, carte);
     var tw = document.getElementById('tutoOpt');
-    if (tw) tw.innerHTML = '<label class="tuto-check"><input type="checkbox" id="tutoChk"' + (tutoWanted ? ' checked' : '') + '> ' + FOF.icS('book', 15) + ' Didacticiel (3 tours, on peut l’arrêter à tout moment)</label>';
+    if (tw) tw.innerHTML = '<label class="tuto-check"><input type="checkbox" id="tutoChk"' + (tutoWanted ? ' checked' : '') + '> ' + FOF.icS('book', 15) + ' Didacticiel (5 tours guidés, on peut l’arrêter à tout moment)</label>';
   }
 
   /* ---------- salon en ligne ---------- */
@@ -184,7 +179,7 @@
       var sortir = host && !mine ? '<button type="button" class="lien" data-rmbot="' + esc(s.cid) + '">' + (s.bot ? 'Retirer' : 'Exclure') + '</button>' : '';
       h.push('<div class="prow seat' + (mine ? ' mine' : '') + '">' +
         (mine ? '<button type="button" class="swatch" data-oswatch="1" style="background:' + hex + '" aria-label="Changer de couleur" title="Changer de couleur"></button>' : '<span class="swatch" style="background:' + hex + '"></span>') +
-        (FOF.Blasons ? blasonSiege(s, mine, hex) : '') + '<div class="pname-box">' + (mine ? '<input id="seatName" value="' + esc(s.name) + '" maxlength="16" aria-label="Votre nom">' : '<b class="sal-nom">' + esc(s.name) + '</b>') +
+        (FOF.Blasons ? blasonSiege(s, mine, hex) : '') + '<div class="pname-box">' + (mine ? '<input id="seatName" value="' + FOF.escBrut(s.name) + '" maxlength="16" aria-label="Votre nom">' : '<b class="sal-nom">' + esc(s.name) + '</b>') +
         '<div class="sal-etat">' + (role ? '<span>' + role + '</span>' : '') + etat + sortir + '</div></div>' +
         (mine ? FOF.heroHTML(s.leader, { button: true, attrs: 'type="button" data-opick="1" title="Changer de dirigeant"', note: 'changer' }) : FOF.heroHTML(s.leader, { note: '' })) + '</div>');
     });
@@ -205,7 +200,8 @@
     if (reglesDuSalon(row) < 2) h.push('<p class="sal-attente">Un joueur n’a pas encore rechargé sa page : cette partie se jouera sans la réservation de carte, pour tout le monde.</p>');
     $('lobby').innerHTML = h.join('');
   }
-  function embarquer(m, code) {
+  function embarquer(m, code) { FOF.Acces.enLigne(function () { embarquerLa(m, code); }, function () { if (FOF.Menu) FOF.Menu.vue(false); }); }
+  function embarquerLa(m, code) {
     FOF.Lobby.embarquer({ mode: m, code: code, nom: $('myName').value.trim() }, function (nom) { $('myName').value = nom; return (m === 'create' ? FOF.createRoom(nom) : FOF.joinRoom(code, nom)).then(enterRoom); });
   }
   /* ---------- la table du lobby, pour une partie sur cet écran ---------- */
@@ -250,7 +246,7 @@
   }
   function onRoom(row) {
     if (!room) return;
-    if (room.seatIndex() < 0) { var c = room.code; leaveLocal(); setErr('L’hôte vous a retiré du salon ' + c + '.'); return; }   // v1.9.26 : un départ volontaire passe par leaveLocal avant
+    if (room.seatIndex() < 0) { var c = room.code, sorti = room, dits = FOF.Lobby ? FOF.Lobby.messages().slice() : []; FOF.exclus(c, true); leaveLocal(); setErr('L’hôte vous a retiré du salon ' + c + '.'); FOF.ecranExclu(dits, sorti, false); return; }   // v1.9.26 : un départ volontaire passe par leaveLocal avant
     if (row.status !== 'lobby' && row.state) {
       var r = room; room = null; r.listeners = []; r.stop();
       picking = null; renderPicker();
@@ -258,7 +254,7 @@
       return;
     }
     if (step !== 'lobby') show('lobby'); else if (!document.activeElement || document.activeElement.id !== 'seatName') renderLobby();
-    // v1.9.25 - la fenêtre de déblocage (e-mail) reste ouverte quand un autre joueur change de dirigeant
+    // v1.9.25 - la fiche d’un dirigeant verrouillé reste ouverte quand un autre joueur change de dirigeant
     if (picking && picking.online && !picking.unlock) renderPicker();
   }
   function leaveLocal() { if (room) { room.stop(); room.listeners = []; } room = null; FOF.clearOnline(); try { history.replaceState(null, '', location.pathname); } catch (e) {} show('mode'); }
@@ -288,72 +284,24 @@
     }
     el.hidden = false;
     el.innerHTML = '<div class="modal-bg"><div class="modal wide"><h2>Choisissez le dirigeant de <span style="color:' + colorHex(who.color) + '">' + esc(who.name || 'ce joueur') + '</span></h2>' +
-      '<p class="muted">Chaque fiche indique la force au combat du dirigeant, son déplacement et son pouvoir.' + (online ? ' Un dirigeant déjà choisi par un autre joueur n’est pas disponible.' : ' Un dirigeant déjà pris peut être échangé : cliquez dessus pour intervertir.') + '</p>' +
+      '<p class="muted">Chaque fiche indique la force au combat du dirigeant, son déplacement et son pouvoir.' + (online ? ' Un dirigeant déjà choisi par un autre joueur n’est pas disponible.' : ' Un dirigeant déjà pris peut être échangé : cliquez dessus pour intervertir.') + '</p>' + (FOF.Deblocage.resume() ? '<p class="db-suite">' + esc(FOF.Deblocage.resume()) + '</p>' : '') +
       '<div class="gallery">' + LEAD_KEYS.map(function (k) {
         var o = owner[k], mine = k === myKey, taken = o !== undefined && !mine;
         var name = taken ? (online ? room.row.seats[o].name : rows[o].name) : '';
         var lock = isLocked(k);
-        var note = lock ? 'à débloquer' : mine ? 'actuel' : taken ? 'pris par ' + name + (online ? '' : ' · échanger') : TRIAL.indexOf(k) >= 0 ? 'à l’essai' : '';
+        var note = lock ? FOF.Deblocage.note(k) : mine ? 'actuel' : taken ? 'pris par ' + name + (online ? '' : ' · échanger') : TRIAL.indexOf(k) >= 0 ? 'à l’essai' : '';
         return FOF.heroHTML(k, { button: true, cls: (lock ? 'locked ' : '') + (mine ? 'chosen' : taken ? 'taken' : ''), attrs: 'type="button" data-hero="' + k + '"' + (online && taken ? ' disabled' : ''), note: note });
       }).join('') + '</div><div class="actions"><button class="btn" type="button" data-closepick="1">Fermer</button></div></div></div>';
   }
 
 
-  /* ---------- déblocage des deux dirigeants ---------- */
-  function showUnlock(k) {
-    var el = $('heroPick'); if (!el) return;
-    if (picking) picking.unlock = k;
-    var nom = FOF.LEADERS[k] ? FOF.LEADERS[k].name : 'ce dirigeant';
-    el.hidden = false;
-    el.innerHTML = '<div class="modal-bg"><div class="modal" style="max-width:520px">' +
-      '<h2>Débloquer ' + esc(nom) + '</h2>' +
-      '<p class="muted">' + nomsVerrou() + ' se débloquent ensemble, définitivement, sur ce navigateur.</p>' +
-      '<label class="fld"><span>Votre adresse e-mail</span>' +
-      '<input id="unlockMail" type="email" inputmode="email" autocomplete="email" placeholder="vous@exemple.fr" maxlength="120"></label>' +
-      '<label class="chk"><input id="unlockOk" type="checkbox"> <span>J’accepte d’être recontacté par Nube Games au sujet de l’avancée de Paths to the Crown (conseils de jeu, statistiques des dirigeants et des cartes, nouvelles versions). Désinscription à tout moment.</span></label>' +
-      '<p class="muted" style="font-size:12px">Votre adresse ne sert qu’à cela. Elle est conservée chez Supabase, notre hébergeur de base de données (Europe), et n’est transmise à personne d’autre. Désinscription à tout moment par le formulaire de contact.</p>' +
-      '<p id="unlockErr" class="err" role="alert"></p>' +
-      '<div class="actions"><button class="btn" type="button" data-unlockclose="1">Plus tard</button>' +
-      '<button class="btn primary" type="button" data-unlockgo="1">Débloquer</button></div></div></div>';
-    var f = $('unlockMail'); if (f) f.focus();
-  }
-  function doUnlock() {
-    var mail = (($('unlockMail') || {}).value || '').trim();
-    var okBox = $('unlockOk'), err = $('unlockErr'), btn = document.querySelector('[data-unlockgo]');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { err.textContent = 'Entrez une adresse e-mail valide.'; return; }
-    if (!okBox || !okBox.checked) { err.textContent = 'Cochez la case pour accepter d’être recontacté.'; return; }
-    err.textContent = ''; if (btn) btn.disabled = true;
-    var row = { message: 'Déblocage des dirigeants', contact: mail.slice(0, 120),
-      context: { source: 'unlock-heroes', consent: true, version: FOF.CONFIG.version, url: location.href } };
-    function fini() {
-      try { localStorage.setItem('fof-heroes', '1'); } catch (e) {}
-      $('heroPick').innerHTML = '<div class="modal-bg"><div class="modal" style="max-width:480px;text-align:center">' +
-        '<h2>C’est débloqué</h2><p>' + nomsVerrou() +
-        ' sont désormais jouables. Merci, vous serez tenu au courant de la suite.</p>' +
-        '<div class="actions" style="justify-content:center"><button class="btn primary" type="button" data-unlockdone="1">Choisir mon dirigeant</button></div></div></div>';
-    }
-    if (!FOF.sbReq || !FOF.CONFIG.supabaseUrl) { fini(); return; }
-    // Le repli vers bug_reports ne vaut QUE si la table dédiée n'existe pas encore. Une erreur de
-    // droits ou de réseau ne doit pas faire atterrir une adresse e-mail dans la table des bugs :
-    // ce sont deux traitements différents, et l'utilisateur n'a pas consenti à ça.
-    function tableAbsente(e) {
-      var m = (e && e.message ? e.message : '') + '';
-      return /PGRST205|PGRST20[0-9]|does not exist|n.existe pas|Not Found|404/i.test(m);
-    }
-    FOF.sbReq('POST', 'newsletter_signups', { email: mail.slice(0, 120), consent: true, source: 'unlock-heroes' }, 'return=minimal')
-      .then(fini, function (e1) {
-        if (!tableAbsente(e1)) { err.textContent = 'Envoi impossible : ' + e1.message; if (btn) btn.disabled = false; return; }
-        FOF.sbReq('POST', 'bug_reports', row, 'return=minimal').then(fini, function (e) {
-          err.textContent = 'Envoi impossible : ' + e.message; if (btn) btn.disabled = false;
-        });
-      });
-  }
+  function showUnlock(k) { if (picking) picking.unlock = k; FOF.Deblocage.expliquer(k); }
   FOF.showSetup = function () {
     $('setup').hidden = false; $('game').hidden = true; picking = null; renderPicker();
     initRows(); setErr('');
     var q = new URLSearchParams(location.search).get('salon');
     if (q) $('joinCode').value = FOF.normCode(q);
-    show('mode');
+    show('mode'); FOF.Deblocage.rappel();
   };
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -386,7 +334,7 @@
       if (d.resume === 'local') { var s = FOF.loadSaved(); if (s) FOF.Lobby.charger(function () { FOF.startUI(s); }); return; }
       if (d.resume === 'online') {
         var so = FOF.loadOnline(); if (!so) return;
-        FOF.resumeRoom(so.code, so.cid, so.sec).then(enterRoom, function (err) { FOF.clearOnline(); setErr(err.message); renderMode(); });
+        FOF.Acces.enLigne(function () { FOF.resumeRoom(so.code, so.cid, so.sec).then(enterRoom, function (err) { FOF.clearOnline(); setErr(err.message); renderMode(); }); });
         return;
       }
       if (d.blason) return ouvrirBlason();
@@ -436,7 +384,8 @@
           room.mutate(function (row) {
             if (row.status !== 'lobby' || row.seats.length < 3) return null;
             if (!row.seats.every(function (s) { return seatReady(s, row); })) return null;
-            var st = FOF.newGame({ regles: reglesDuSalon(row), pregen: pg, players: row.seats.map(function (s, i) { return { name: s.name || 'Joueur ' + (i + 1), color: s.color, leader: s.leader, bot: !!s.bot }; }) });
+            var st = FOF.newGame({ regles: reglesDuSalon(row), tirage: reglesDuSalon(row) >= 3, pregen: pg, players: row.seats.map(function (s, i) { return { name: s.name || 'Joueur ' + (i + 1), color: s.color, leader: s.leader, bot: !!s.bot }; }) });
+            FOF.botPoser(st);
             FOF.statsInit(st, 'online', row.code);
             FOF.statsTick(st);
             return { status: 'playing', state: st };
@@ -461,10 +410,9 @@
     });
     $('setup').addEventListener('keydown', function (e) { if (e.target.id === 'seatName' && e.key === 'Enter') e.target.blur(); if (e.target.id === 'joinCode' && e.key === 'Enter') $('joinBtn').click(); });
     $('heroPick').addEventListener('click', function (e) {
-      if (e.target.closest('[data-unlockgo]')) return doUnlock();
-      if (e.target.closest('[data-unlockclose]') || e.target.closest('[data-unlockdone]')) { if (picking) delete picking.unlock; return renderPicker(); }
+      if (e.target.closest('[data-unlockclose]')) { if (picking) delete picking.unlock; return renderPicker(); }
       if (e.target.classList.contains('modal-bg') || e.target.closest('[data-closepick]')) { picking = null; return renderPicker(); }
-      if (picking && picking.unlock) return;   // clics dans la fenêtre de déblocage
+      if (picking && picking.unlock) return;   // clics dans la fiche du dirigeant verrouillé
       var b = e.target.closest('[data-hero]'); if (!b || b.disabled) return;
       var k = b.dataset.hero;
       if (isLocked(k)) return showUnlock(k);
@@ -491,9 +439,9 @@
       var btn = $('startBtn'); if (btn.disabled) return;
       btn.disabled = true;
       carteSure(players.length, carte, function (pg) {
-        var nv = FOF.newGame({ players: players, pregen: pg });
+        var nv = FOF.newGame({ players: players, pregen: pg, tirage: !(tutoWanted && FOF.tutorialStart) }); FOF.botPoser(nv);
         ecranGeneration(false); btn.disabled = false;
-        var ouvrir = function () { FOF.startUI(nv); if (tutoWanted && FOF.tutorialStart) FOF.tutorialStart(); };
+        var ouvrir = function () { if (tutoWanted && FOF.tutorialStart) FOF.tutorialStart(nv); else FOF.startUI(nv); };
         if (room && room.local) { room = null; picking = null; renderPicker(); FOF.Lobby.partir(ouvrir); } else ouvrir();
       }, function () { btn.disabled = false; btn.focus(); });
     });
@@ -501,7 +449,7 @@
     // reprise automatique seulement dans l'onglet qui était déjà assis dans ce salon (après un rechargement)
     var q = new URLSearchParams(location.search).get('salon'), so = FOF.loadOnline(), mine = null;
     try { mine = sessionStorage.getItem('fof-cid'); } catch (e) {}
-    if (q && so && so.code === FOF.normCode(q) && so.cid === mine && FOF.onlineEnabled()) FOF.resumeRoom(so.code, so.cid, so.sec).then(enterRoom, function () {});
+    if (q && so && so.code === FOF.normCode(q) && so.cid === mine && FOF.onlineEnabled()) FOF.Acces.enLigne(function () { FOF.resumeRoom(so.code, so.cid, so.sec).then(enterRoom, function () {}); });
     else if (q && FOF.Lobby && FOF.onlineEnabled() && FOF.normCode(q).length === 5) embarquer('join', FOF.normCode(q));
   });
 })(window.FOF = window.FOF || {});

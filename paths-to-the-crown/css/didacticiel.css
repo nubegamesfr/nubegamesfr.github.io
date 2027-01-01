@@ -1,0 +1,62 @@
+/* Le didacticiel : voile, halo, grains d'or, corbeau. Chargé par js/didacticiel.js seulement quand la leçon commence. */
+#lecon{position:fixed;inset:0;z-index:9000;pointer-events:none;overflow:hidden;contain:strict}
+#lecon[hidden]{display:none}
+/* la personne a ouvert autre chose par-dessus : la leçon s'efface, elle reprendra au même endroit */
+#lecon.muet>*{visibility:hidden}
+/* pendant la visite de l'écran, la fenêtre des revenus attend */
+.lecon-visite #modal{visibility:hidden!important}
+#lecon>canvas{position:absolute;left:0;top:0;pointer-events:none}
+#lecon .lc-voile{width:100%;height:100%}
+#lecon .lc-halo{opacity:0;transition:opacity .28s}
+#lecon .lc-halo.la{opacity:1;animation:lcSouffle 1.7s ease-in-out infinite}
+@keyframes lcSouffle{0%,100%{opacity:1;filter:brightness(1)}50%{opacity:.72;filter:brightness(1.28)}}
+#lecon .lc-fleche{width:76px;height:92px;opacity:0;transform-origin:0 0}
+#lecon .lc-fleche.la{opacity:1;animation:lcPointe 1s cubic-bezier(.45,0,.35,1) infinite alternate}
+@keyframes lcPointe{from{margin-top:-13px}to{margin-top:3px}}
+#lecon .lc-guide{position:absolute;left:0;top:0;width:420px;padding-top:104px;transition:transform .5s cubic-bezier(.3,.9,.3,1)}
+#lecon .lc-oiseau{position:absolute;left:-14px;top:0;width:190px;height:152px;background:url(../assets/didacticiel/corbeau-vol.webp) 0 0/400% 400%;filter:drop-shadow(0 8px 10px #17102b66);z-index:1;transition:left .5s}
+#lecon .tourne .lc-oiseau{left:244px;scale:-1 1}
+#lecon .saut .lc-oiseau{animation:lcSaut .55s ease-out}
+@keyframes lcSaut{35%{translate:0 -22px;rotate:-5deg}70%{translate:0 3px}}
+#lecon .lc-mot{position:relative;padding:40px 24px 14px 28px;color:#2c1d4f;background:#ffe9d2 var(--p-clair) 0 0/380px;border:0 solid transparent;border-image:var(--c-clair) 72/38px/12px stretch;box-shadow:0 18px 40px 2px #17102b80;font:400 23px/1.24 Grenze,serif;pointer-events:auto}
+#lecon .lc-mot p{margin:0;text-wrap:pretty}
+#lecon .lc-mot h2{margin:0 0 6px;font:400 42px/1 'Grenze Gotisch',Grenze,serif;color:#2c1d4f;letter-spacing:0;text-transform:none}
+#lecon .neuf>p{animation:lcLit .35s ease-out}
+@keyframes lcLit{from{opacity:0;translate:0 6px}}
+#lecon .lc-bas{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:8px;min-height:44px}
+#lecon .lc-lien{min-height:44px;padding:4px 2px;background:none;border:0;color:#5b4568;font:400 18px/1.1 Grenze,serif;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer}
+#lecon .lc-lien:hover{color:#b3162a}
+#lecon .lc-rouge{min-height:58px;padding:8px 34px 13px;border:0;background:url(../assets/charte/r_bouton.webp) center/100% 100% no-repeat;color:#fff;font:600 24px/1 Grenze,serif;cursor:pointer}
+#lecon .lc-rouge:hover{filter:brightness(1.1)}#lecon :is(.lc-rouge,.lc-lien):focus-visible{outline:3px solid #2c1d4f;outline-offset:3px}
+/* rien à toucher sur la carte : le trait reste calme, c'est le bouton « Suivant » qui appelle */
+#lecon.montre .lc-halo.la{animation:none}
+#lecon.montre .lc-rouge{animation:lcAppel 1.3s ease-in-out infinite}
+@keyframes lcAppel{0%,100%{filter:drop-shadow(0 0 2px #f3b43c00);scale:1}50%{filter:drop-shadow(0 0 9px #f3b43c) brightness(1.1);scale:1.05}}
+/* cinq sceaux de cire, un par tour */
+#lecon .lc-sceaux{display:flex;gap:7px}
+#lecon .lc-sceaux i{width:19px;height:18px;border-radius:52% 48% 55% 45%/50% 55% 45% 50%;background:#d9bda6}
+#lecon .lc-sceaux i:nth-child(2n){border-radius:46% 54% 48% 52%/55% 46% 54% 45%;rotate:20deg}
+#lecon .lc-sceaux .fait{background:radial-gradient(circle at 36% 32%,#e8505a 0 14%,#b9182c 42%,#8e0f26)}
+#lecon .lc-sceaux .ici{background:#f3b43c;box-shadow:0 0 0 3px #f3b43c55}
+#lecon .grand{width:560px;padding-top:150px}
+#lecon .grand .lc-oiseau{width:290px;height:232px;left:128px;top:-28px}
+#lecon .grand .lc-mot{padding:54px 42px 26px;text-align:center;font-size:25px}
+#lecon .grand .lc-bas{flex-direction:column;gap:4px;margin-top:20px}
+#lecon .lc-voies{display:flex;justify-content:center;gap:14px;margin:20px 0 0;padding:0;list-style:none}
+#lecon .lc-voies li{flex:1;display:grid;align-content:start;justify-items:center;gap:2px;font-size:20px;line-height:1.1}
+#lecon .lc-voies b{font:600 44px/1 'Grenze Gotisch',Grenze,serif;color:#b3162a}
+#lecon .lc-voies :is(svg,img){width:40px;height:40px}
+#lecon.non .lc-guide{animation:lcNon .4s}
+@keyframes lcNon{20%{margin-left:-9px}45%{margin-left:8px}70%{margin-left:-4px}}
+@media (max-width:620px){
+#lecon .lc-guide{width:calc(100vw - 16px);padding-top:80px}
+#lecon .lc-oiseau{width:126px;height:101px;left:0}
+#lecon .tourne .lc-oiseau{left:calc(100% - 126px)}
+#lecon .lc-mot{padding:28px 16px 4px 18px;font-size:21px;border-image-width:30px;border-image-outset:6px}
+#lecon .lc-bas{margin-top:2px}
+#lecon .grand{width:calc(100vw - 32px);padding-top:118px}#lecon .grand .lc-oiseau{width:220px;height:176px;left:calc(50% - 104px);top:-20px}
+#lecon .grand .lc-mot{padding:44px 22px 20px;font-size:22px}#lecon .grand h2{font-size:38px}}
+#lecon .lc-bas:has(.lc-rouge){padding-bottom:8px;margin-top:12px}
+@media (max-height:640px){#lecon .grand{padding-top:96px}#lecon .grand .lc-oiseau{width:170px;height:136px;left:calc(50% - 82px);top:-12px}#lecon .grand .lc-mot{padding:34px 24px 14px;font-size:21px}#lecon .grand .lc-voies{margin-top:10px}#lecon .grand .lc-bas{margin-top:10px}}
+@media (prefers-reduced-motion:reduce){#lecon *{animation:none!important;transition:none!important}}
+.no-anim #lecon *{animation:none!important;transition:none!important}

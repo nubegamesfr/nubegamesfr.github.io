@@ -60,7 +60,7 @@
     nom: 'Trésor (façon 2048)', titre: 'Trésor', but: 'Glissez pour réunir les pièces pareilles.', fini: 'Plus un geste possible.', couronne: 'La Couronne est à vous !', suite: 'Continuez.',
     grille: 'Grille du trésor. Flèches du clavier pour pousser.', vide: 'vide', g: 'Pousser à gauche', h: 'Pousser vers le haut', b: 'Pousser vers le bas', d: 'Pousser à droite',
     points: 'points', record: function (n) { return 'Votre record : ' + n + '.'; }, prochaine: 'Prochaine :', annuler: 'Annuler', rejouer: 'Rejouer', recommencer: 'Recommencer',
-    regles: '<p>Glissez le doigt ou la souris sur le coffre, touchez un bord du cadre, ou utilisez les flèches du clavier : toutes les pièces partent de ce côté.</p><p>Deux pièces pareilles qui se touchent n’en font plus qu’une, qui vaut le double. Une nouvelle pièce apparaît après chaque poussée. Vous pouvez annuler la dernière.</p><p>But : frapper la Couronne (2048). La partie s’arrête quand plus rien ne peut bouger.</p>'
+    regles: '<div class="mj-regle mj-r0"><i style="background-image:url(assets/minijeux/aide-tresor.webp)"></i><p>Glissez d’un côté : toutes les pièces y vont. Les flèches du clavier marchent aussi.</p></div><div class="mj-regle mj-r1"><i style="background-image:url(assets/minijeux/aide-tresor.webp)"></i><p>Deux pièces pareilles qui se touchent n’en font qu’une, qui vaut le double.</p></div><div class="mj-regle mj-r2"><i style="background-image:url(assets/minijeux/aide-tresor.webp)"></i><p>But : frapper la Couronne, 2048. Le coffre bloqué, c’est fini.</p></div>'
   };
   var DIRS = { ArrowLeft: 'g', ArrowRight: 'd', ArrowUp: 'h', ArrowDown: 'b' };
   var BORD = 92 / 1320 * 100, CASE = (100 - 2 * BORD) / 4, PIECE = CASE * 250 / 246;   // en pourcentage de l'image
@@ -72,15 +72,15 @@
       var v = api.lire('tresor-partie', null); if (!v || !grilleOk(v.g) || !(v.s >= 0) || R.bloque(v.g)) return false;
       g = v.g; score = +v.s; couronne = !!v.c; fini = false; avant = v.a && grilleOk(v.a.g) && v.a.s >= 0 ? { g: v.a.g, s: +v.a.s, c: !!v.a.c } : null; return true;
     }
-    function nouveau() { g = R.poser(R.poser(new Array(N * N).fill(0))); score = 0; fini = false; couronne = false; avant = null; anime = null; garder(); }
+    function nouveau() { g = R.poser(R.poser(new Array(N * N).fill(0))); score = 0; fini = false; couronne = false; avant = null; anime = null; garder(); api.debut('tresor'); }
     function pousser(d) {
       if (fini) return false;
       var r = R.pousser(g, d); if (!r.bouge) return false;
       anime = { t: R.trajets(g, d), neuve: -1 }; avant = { g: g, s: score, c: couronne };
       g = R.poser(r.g); score += r.pts; g.forEach(function (v, i) { if (v && !r.g[i]) anime.neuve = i; });
       if (!couronne && g.some(function (v) { return v >= 11; })) { couronne = true; api.son('flag'); }
-      if (R.bloque(g)) { fini = true; api.record('tresor-score', score, false); api.record('tresor-piece', Math.max.apply(null, g), false); api.son('page'); }
-      else if (r.pts) api.son('coin');
+      if (R.bloque(g)) { fini = true; api.record('tresor-score', score, false); api.record('tresor-piece', Math.max.apply(null, g), false); api.son('page'); api.finie('tresor', { score: score }); }
+      else api.son(!r.pts ? 'glisser' : r.pts >= 128 ? 'gros' : 'fondre');
       garder(); return true;
     }
     function annuler() { if (!avant) return false; g = avant.g; score = avant.s; couronne = avant.c; avant = null; fini = false; anime = null; api.son('tap'); garder(); return true; }

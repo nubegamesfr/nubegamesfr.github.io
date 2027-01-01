@@ -1,12 +1,14 @@
 /* Paths to the Crown - plateau 3D (three.js r188). Remplace le dessin à plat de board.js.
    Les règles et l'interface ne changent pas : ce module lit l'état de partie, il ne le modifie jamais.
    Repère : x vers l'est, z vers le sud, y vers le haut. Une case moyenne fait environ 5,6 unités de large. */
-import { creerLimites, teintesDeMer } from './limites3d.js?v=beta-1.9.37';
+import { creerLimites, teintesDeMer } from './limites3d.js?v=1.0.0';
 import * as THREE from '../lib/three/three.module.js';
-import { creerFaune } from './faune3d.js?v=beta-1.9.37';
-import { creerVaches } from './vaches3d.js?v=beta-1.9.37';
-import { creerAnimaux } from './animaux3d.js?v=beta-1.9.37';
-import * as LU from './lumiere3d.js?v=beta-1.9.37';
+import { creerFaune } from './faune3d.js?v=1.0.0';
+import { creerVaches } from './vaches3d.js?v=1.0.0';
+import { creerAnimaux } from './animaux3d.js?v=1.0.0';
+import { creerVie } from './vie3d.js?v=1.0.0';
+import * as LU from './lumiere3d.js?v=1.0.0';
+import { decorer } from './salle3d.js?v=1.0.0';
 import { mergeGeometries } from '../lib/three/addons/utils/BufferGeometryUtils.js';
 
 const FOF = window.FOF, V3 = THREE.Vector3;
@@ -62,14 +64,15 @@ function flou(a, w, h, r) { // trois passes de moyenne : proche d'un flou gaussi
 
 /* ---------- scène ---------- */
 let rendu, scene, cam, toile, soleil, ciel, monde = null, etat = null, couleurDe = null;
-const MAXO = 48, U = { oP: { value: Array.from({ length: 48 }, () => new THREE.Vector4()) }, oN: { value: 0 }, oDir: { value: new THREE.Vector2(1, 0) }, uVent: { value: 0 }, tBrosse: { value: null }, uT: { value: 0 }, tId: { value: null }, tCl: { value: null }, tProche: { value: null }, tBatis: { value: null }, uFondu: { value: 1 }, tD: { value: null }, tEtat: { value: null }, uTaille: { value: new THREE.Vector2() }, uLim: { value: 0 } };
+const NEUTRE = new THREE.DataArrayTexture(new Uint8Array(48).fill(128), 1, 1, 12); NEUTRE.needsUpdate = true;
+const MAXO = 48, U = { tMatieres: { value: NEUTRE }, uMat: { value: 1 }, uLoin: { value: 0 }, oP: { value: Array.from({ length: 48 }, () => new THREE.Vector4()) }, oN: { value: 0 }, oDir: { value: new THREE.Vector2(1, 0) }, uVent: { value: 0 }, tBrosse: { value: null }, uT: { value: 0 }, uGris: { value: 0 }, tId: { value: null }, tCl: { value: null }, tProche: { value: null }, tClM: { value: null }, tProcheM: { value: null }, tBatis: { value: null }, uFondu: { value: 1 }, tD: { value: null }, tEtat: { value: null }, uTaille: { value: new THREE.Vector2() }, uLim: { value: 0 } };
 let LIMITES = (/[?&]limites=(A|B)/.exec(location.search) || [0, 'B'])[1]; // limites des mers : A laiton, B mers de bleus differents
 let repere = 'A';
 const effets = { ombreDouce: true, fondu: true, vie: true, ombres: true, arbres: true, bordures: true, pions: true };
 const INC = 1.06; // inclinaison habituelle de la caméra (radians)
 const vue = { x: 0, z: 0, d: 60, cap: 0, inc: INC }, but = { x: 0, z: 0, d: 60, cap: 0, inc: INC };
 let sale = true, bas = 0, basBut = 0, hautBut = 0, dernier = 0, larg = 0, haut = 0, figee = false, horloge = 0;
-const tweens = []; let faune = null, vaches = null, animaux = null; let souffle = 0;
+const tweens = []; let faune = null, vaches = null, animaux = null, petits = null; let souffle = 0;
 
 function creer() {
   toile = document.createElement('canvas'); toile.id = 'cv3d'; toile.setAttribute('aria-label', 'Plateau de jeu en 3D');
@@ -95,7 +98,7 @@ const MOTIF = { P: 0, F: 1, M: 2, Ma: 3 };
 function construire(st, rs) {
   if (monde && monde.cle === rs.key) return;
   if (!rendu) creer();
-  if (monde) { scene.remove(monde.racine); monde.racine.traverse(o => { if (o.geometry && !o.userData.partage) o.geometry.dispose(); }); for (const k of ['tId', 'tD', 'tEtat', 'tCl', 'tProche', 'tBatis']) if (U[k].value) U[k].value.dispose(); monde.racine.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.material) o.material.dispose(); }); pions.forEach(p => { scene.remove(p.g); p.tex.dispose(); if (p.tex2) p.tex2.dispose(); p.mat.dispose(); }); pions.clear(); tweens.length = 0; ombreJeton.forEach(m => m.dispose()); ombreJeton.clear(); }
+  if (monde) { scene.remove(monde.racine); monde.racine.traverse(o => { if (o.geometry && !o.userData.partage) o.geometry.dispose(); }); for (const k of ['tId', 'tD', 'tEtat', 'tCl', 'tProche', 'tClM', 'tProcheM', 'tBatis']) if (U[k].value) U[k].value.dispose(); monde.racine.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.material) { const t = o.material.map; if (t && t.isCanvasTexture) t.dispose(); o.material.dispose(); } }); pions.forEach(p => { scene.remove(p.g); p.tex.dispose(); if (p.tex2) p.tex2.dispose(); p.mat.dispose(); }); pions.clear(); tweens.length = 0; ombreJeton.forEach(m => m.dispose()); ombreJeton.clear(); }
   const t0 = performance.now(), T = st.map.terr, gr = rs.seed;
   // trame réduite : assez fine pour les frontières, assez légère pour les calculs
   const pas = Math.max(1, Math.round(rs.gw / 1500)), w0 = Math.floor(rs.gw / pas), h0 = Math.floor(rs.gh / pas), uPx = pas / rs.S;
@@ -117,21 +120,21 @@ function construire(st, rs) {
   // place libre autour de l'ancre de chaque territoire, pour poser bâtiments et pions à plat
   const ancres = {}; Object.keys(rs.anchor).forEach(k => { const a = rs.anchor[k]; ancres[k] = { x: (a.x - rs.minX) * ech + mg * px - W / 2, z: (a.y - rs.minY) * ech + mg * px - H / 2 }; });
   capBase = larg ? sensPour(W, H) : 0;
-  const places = placer4(T, ancres, reg, dB, w, h, px, W, H); placerPorts(T, places, reg, cote, w, h, px, W, H, mg ? auBois : null); const relief = new Float32Array(N);
+  const places = placer4(T, ancres, reg, dB, w, h, px, W, H); placerPorts(T, places, reg, cote, w, h, px, W, H, mg ? auBois : null); const relief = new Float32Array(N), mont = massif(T, places, reg, cote, poids[2], dB, w, h, px, W, H, gr);
   for (let i = 0; i < N; i++) {
     const x = (i % w + .5) * px - W / 2, z = ((i / w | 0) + .5) * px - H / 2, c = cote[i];
     if (c <= -.16) { relief[i] = -lisse(0, 2.4, -c) * 1.6 - .06; continue; }
     const r = reg[i], pl = poids[0][i], f = poids[1][i], m = poids[2][i], ma = poids[3][i];
-    let calme = 1, devant = 0, pose = 0;
+    let calme = 1, pose = 0;
     if (r > 0) { // terrain aplani sous le pion et sous chaque emplacement de bâtiment
       const q = places[r - 1]; for (const p of q.tout) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + .55) calme = Math.min(calme, lisse(p.r, p.r + .55, d)); }
-      const dx = x - q.pion.x, dz = z - q.pion.z, vers = dx * Math.sin(capBase) + dz * Math.cos(capBase); devant = lisse(-.2, 1.1, vers); pose = 1 - calme;
+      pose = 1 - calme;
     }
-    const bord = .3 + .7 * lisse(.1, .8, dB[i] * px), rive = lisse(0, .55, c);
+    const rive = lisse(0, .55, c);
     let y = .045 + .48 * lisse(0, .30, c);
     y += pl * calme * rive * .32 * fbm(x * .35, z * .35, gr);
     y += f * calme * rive * .5 * fbm(x * .4, z * .4, gr + 5);
-    y += m * rive * (.18 + calme * bord * lisse(.1, 1.1, c) * (.35 + 3.1 * (1 - .78 * devant) * Math.pow(cretes(x * .27 + 9, z * .27, gr + 11), 1.6))); // côté joueur, la crête s'abaisse pour ne jamais cacher les pions
+    y += m * rive * .18 + mont[i];
     // marécage : terre basse, trouée de mares (le plan d'eau est à y = 0)
     const mare = lisse(.43, .54, fbm(x * .75, z * .75, gr + 23, 3)) * calme * lisse(.35, .8, dB[i] * px) * lisse(.3, .9, c);
     y = y * (1 - ma * .55) - ma * mare * .62;
@@ -141,6 +144,11 @@ function construire(st, rs) {
     if (mg) { const e = lisse(0, 1.1, auBois(i % w, i / w | 0)); y = y * e + Math.min(y, .42) * (1 - e); } // jamais plus haut que le bois
     relief[i] = y;
   }
+  { const num = new Float32Array(N), den = new Float32Array(N), fort = new Float32Array(N), BORD = .50; // chaque emplacement tire le sol vers la hauteur de sa case ; loin du centre, son poids tombe a zero
+    places.forEach((q, n) => { const ht = { P: .525, F: .525, M: .70, Ma: .50 }[T[n].biome]; for (const p of q.bat) { const R = p.r * 1.13, D = R + BORD, x0 = Math.max(0, Math.floor((p.x - D + W / 2) / px)), x1 = Math.min(w - 1, Math.ceil((p.x + D + W / 2) / px)), y0 = Math.max(0, Math.floor((p.z - D + H / 2) / px)), y1 = Math.min(h - 1, Math.ceil((p.z + D + H / 2) / px));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (cote[i] <= 0) continue; const v = (1 - lisse(R, D, Math.hypot((x + .5) * px - W / 2 - p.x, (y + .5) * px - H / 2 - p.z))) * (mg ? lisse(0, .25, auBois(x, y)) : 1); if (v <= 0) continue; const k = v ** 6; num[i] += k * ht; den[i] += k; fort[i] = Math.max(fort[i], v); } } });
+    for (const q of places) if (q.port) for (let y = 0, e = q.port.ech * 1.25; y < h; y++) { const dz = (y + .5) * px - H / 2 - q.port.z; if (Math.abs(dz) > e) continue; for (let x = 0; x < w; x++) if (Math.hypot((x + .5) * px - W / 2 - q.port.x, dz) < e) fort[y * w + x] = 0; } // la terrasse d'un port garde son propre sol
+    for (let i = 0; i < N; i++) if (fort[i] > 0 && den[i] > 0) relief[i] += (num[i] / den[i] - relief[i]) * fort[i]; }
   monde = { cle: rs.key, st, rs, w, h, px, W, H, cadreW: W - 2 * cache, cadreH: H - 2 * cache, ech, reg, dB, cote, relief, ancres, places, racine: new THREE.Group(), uPx };
   const R = monde.racine; scene.add(R);
 
@@ -161,22 +169,28 @@ function construire(st, rs) {
   const tex = (d, f) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = f; t.needsUpdate = true; return t; };
   U.tId.value = tex(id, THREE.NearestFilter); U.tD.value = tex(dist, THREE.LinearFilter);
   { const c = classes(T, reg, w, h, Math.max(2, Math.round(.15 / px)), Math.round(.8 / px)); U.tCl.value = tex(c.poids, THREE.LinearFilter); U.tProche.value = tex(c.proche, THREE.NearestFilter); U.uFondu.value = effets.fondu ? 1 : 0; }
+  { // les mers aussi : sans ces poids adoucis, le bord d'une mer choisie suit les carreaux de la carte
+    let nm = 0; const mer = new Int16Array(N); for (let i = 0; i < N; i++) if (reg[i] < 0) { mer[i] = -reg[i]; nm = Math.max(nm, mer[i]); }
+    const V = Array.from({ length: nm }, () => new Set()); for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const i = y * w + x, a = mer[i]; if (a) for (const k of [i + 1, i + w]) { const b = mer[k]; if (b && b !== a) { V[a - 1].add(b - 1); V[b - 1].add(a - 1); } } }
+    const c = classes(V.map(v => ({ adj: [...v] })), mer, w, h, Math.max(2, Math.round(.15 / px)), Math.round(.8 / px)); U.tClM.value = tex(c.poids, THREE.LinearFilter); U.tProcheM.value = tex(c.proche, THREE.NearestFilter); }
   if (!LU.P.tTouches.value) LU.touches(new URL('../assets/table/brosse.webp', import.meta.url).href, () => { sale = true; }); U.tBrosse.value = texture('brosse', false, true); U.tBrosse.value.wrapS = U.tBrosse.value.wrapT = THREE.RepeatWrapping;
   monde.etat = new Float32Array(128 * 4 * 4); T.forEach((t, i) => { monde.etat[(256 + i) * 4 + 3] = MOTIF[t.biome]; });
   U.tEtat.value = new THREE.DataTexture(monde.etat, 128, 4, THREE.RGBAFormat, THREE.FloatType); U.uTaille.value.set(W, H);
 
-  { const c = document.createElement('canvas'), k = Math.min(16, 1400 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k); monde.pied = c.getContext('2d'); monde.pied.fillRect(0, 0, c.width, c.height); U.tBatis.value = new THREE.CanvasTexture(c); U.tBatis.value.generateMipmaps = false; U.tBatis.value.minFilter = THREE.LinearFilter; }
+  { const c = document.createElement('canvas'), k = qualite === 'basse' ? Math.min(16, 1400 / Math.max(W, H)) : Math.min(32, 2048 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k); monde.pied = c.getContext('2d'); monde.pied.fillRect(0, 0, c.width, c.height); U.tBatis.value = new THREE.CanvasTexture(c); U.tBatis.value.generateMipmaps = false; U.tBatis.value.minFilter = THREE.LinearFilter; }
 
   // sol
+  matieres();
   const nx = Math.min(qualite === 'basse' ? 260 : 520, w - 1), nz = Math.round(nx * H / W), sol = new THREE.PlaneGeometry(W, H, nx, nz); sol.rotateX(-Math.PI / 2);
   const p = sol.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hauteur(p.getX(i), p.getZ(i), true));
   sol.computeVertexNormals();
   const mSol = new THREE.Mesh(sol, matSol()); mSol.castShadow = mSol.receiveShadow = true; mSol.name = 'terrain'; R.add(mSol);
   const mer = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, H + 2).rotateX(-Math.PI / 2), matMer()); mer.material.userData.mer = true; mer.receiveShadow = true; mer.name = 'mer'; R.add(mer);
-  R.add(...tableDeRoi(monde.cadreW, monde.cadreH)); U.uLim.value = LIMITES === 'B' ? 1 : 0; R.add(creerLimites(monde, LIMITES, { tBrosse: U.tBrosse, nom: i => FOF.locName(st, 's' + i), cap: capBase }));
-  semer(st); brume(st); batir(); LU.creux(monde, flou); monde.bougies = LU.bougies(monde.cadreW, monde.cadreH, E_CADRE * monde.cadreW / REF, qualite === 'basse'); R.add(monde.bougies); monde.rayons = LU.rayons(Math.hypot(W, H) / 2, capBase); R.add(monde.rayons); LU.P.lDemi.value = Math.hypot(W, H) / 2 * .62; if (faune) faune.finir(); if (vaches) vaches.finir(); if (animaux) animaux.finir();
-  const terreO = { U, get cap() { return capBase; }, occupe: t => { const s = etat || monde.st, l = 't' + t, q = monde.places[t]; return [...s.map.terr[t].blds.slice(0, 3).map((b, i) => lieuBat(t, i, b)), ...(s.players.some(p => p.lpos === l || FOF.unitsAt(s, l, p.id).length) ? [q.pion] : [])]; }, hauteur, lieuEn, nuee, racine: () => monde.racine, places: () => monde.places, arbres: () => monde.arbres, forets: () => monde.st.map.terr.map((t, i) => t.biome === 'F' ? i : -1).filter(i => i >= 0), plaines: () => monde.st.map.terr.map((t, i) => t.biome === 'P' ? i : -1).filter(i => i >= 0), graine: () => monde.rs.seed, legere: () => qualite === 'basse', par: b => monde.st.map.terr.map((t, i) => b === '*' || t.biome === b ? i : -1).filter(i => i >= 0), monde: () => monde, vaches: () => vaches };
-  faune = faune || creerFaune(terreO); vaches = vaches || creerVaches(terreO); animaux = animaux || creerAnimaux(terreO);
+  R.add(...tableDeRoi(monde.cadreW, monde.cadreH)); { const t = tableDeRoi.cotes(monde.cadreW, monde.cadreH), d = FOF.decorTable && FOF.decorTable({ THREE, qualite, table: t }); if (d) { R.add(d); R.children.filter(o => o.name === 'salle').forEach(o => { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); }); } } U.uLim.value = LIMITES === 'B' ? 1 : 0; R.add(creerLimites(monde, LIMITES, { tBrosse: U.tBrosse, nom: i => FOF.locName(st, 's' + i), cap: capBase }));
+  semer(st); brume(st); batir(); LU.creux(monde, flou); monde.bougies = LU.bougies(monde.cadreW, monde.cadreH, E_CADRE * monde.cadreW / REF, qualite === 'basse'); R.add(monde.bougies); monde.rayons = LU.rayons(Math.hypot(W, H) / 2, capBase); R.add(monde.rayons); LU.P.lDemi.value = Math.hypot(W, H) / 2 * .62; if (faune) faune.finir(); if (vaches) vaches.finir(); if (animaux) animaux.finir(); if (petits) petits.finir();
+  const terreO = { U, get cap() { return capBase; }, occupe: t => { const s = etat || monde.st, l = 't' + t, q = monde.places[t]; return [...s.map.terr[t].blds.slice(0, 3).map((b, i) => lieuBat(t, i, b)), ...(s.players.some(p => p.lpos === l || FOF.unitsAt(s, l, p.id).length) ? [q.pion] : [])]; }, hauteur, lieuEn, lieuBat, nuee, racine: () => monde.racine, places: () => monde.places, arbres: () => monde.arbres, forets: () => monde.st.map.terr.map((t, i) => t.biome === 'F' ? i : -1).filter(i => i >= 0), plaines: () => monde.st.map.terr.map((t, i) => t.biome === 'P' ? i : -1).filter(i => i >= 0), graine: () => monde.rs.seed, legere: () => qualite === 'basse', par: b => monde.st.map.terr.map((t, i) => b === '*' || t.biome === b ? i : -1).filter(i => i >= 0), monde: () => monde, vaches: () => vaches,
+    batiments: () => { const st = etat || monde.st, l = []; st.map.terr.forEach(t => t.blds.forEach((b, i) => { const dc = lieuBat(t.id, i, b), po = dc.port; for (const k of b.fort ? [ORDRE.indexOf(b.t), 6] : [ORDRE.indexOf(b.t)]) { const m = monde.bat && monde.bat[k] && monde.bat[k][0]; if (m) l.push({ t: b.t, g: m.geometry, e: (k === 0 ? 1.55 : 1.4) * (m.userData.taille || 1), ech: dc.ech, x: (po || dc).x, z: (po || dc).z, a: po ? po.rot : capBase + (hach(t.id, i, 5) - .5) * .5, mat: k === 6 ? null : typeof lieuMat === 'function' ? lieuMat(t.id, dc) : null }); } })); return l; } };
+  faune = faune || creerFaune(terreO); vaches = vaches || creerVaches(terreO); animaux = animaux || creerAnimaux(terreO); petits = petits || creerVie(terreO);
   const ray = Math.hypot(W, H) / 2 + 2;
   soleilK = -1; // couchant : bas, venu du fond a gauche soleil.target.position.set(0, 0, 0);
   Object.assign(soleil.shadow.camera, { left: -ray, right: ray, top: ray * .8, bottom: -ray * .8, near: 1, far: ray * 3 }); soleil.shadow.camera.updateProjectionMatrix();
@@ -186,6 +200,30 @@ function construire(st, rs) {
 // hauteur du sol en un point du monde ; brut = même sous l'eau
 // choisit dans chaque case la place du pion et de trois bâtiments : loin des bords, sans se toucher ni se cacher
 const FORME = [[-1.3, -.7], [1.3, -.7], [0, -1.55]];
+// massifs : un relief de cretes larges, puis une regle de pente. Aucun point ne monte plus vite que la pente permise depuis les terrains plats voisins :
+// les parois deviennent des versants, et un versant tourne vers le fond de la carte reste doux, pour ne rien cacher au joueur
+function massif(T, places, reg, cote, poids, dB, w, h, px, W, H, gr) {
+  const N = w * h, a = new Float32Array(N), sx = Math.sin(capBase), sz = Math.cos(capBase), pente = new Float32Array(N), rav = new Float32Array(N).fill(1); let y0 = h, y1 = -1;
+  for (let i = 0; i < N; i++) { const m = poids[i], c = cote[i]; if (m < .02 || c <= .12) continue; const x = (i % w + .5) * px - W / 2, z = ((i / w | 0) + .5) * px - H / 2, j = i / w | 0, r = reg[i]; if (j < y0) y0 = j; if (j > y1) y1 = j;
+    const tx = x + 1.1 * (fbm(x * .5, z * .5, gr + 41, 3) - .5), tz = z + 1.1 * (fbm(x * .5 + 40, z * .5, gr + 43, 3) - .5); // cretes qui serpentent
+    a[i] = lisse(0, .7, m) * lisse(.1, .9, c) * (.55 + .45 * lisse(0, .8, dB[i] * px)) * (.22 + 1.9 * Math.pow(cretes(tx * .34 + 9, tz * .34, gr + 11), 1.5)) * (r > 0 ? 1.15 - .72 * lisse(-.1, 1.3, (x - places[r - 1].pion.x) * sx + (z - places[r - 1].pion.z) * sz) : 1);
+    pente[i] = (.80 + .90 * fbm(x * .9, z * .9, gr + 47, 3)) * (1.12 - .12 * lisse(.2, 1, c)); } // devant le pion le massif s'abaisse, les sommets sont derriere et sur les cotes ; eboulis doux, ressauts plus raides
+  if (y1 < 0) return a;
+  const pas = Math.max(1, Math.round(.14 / px)), cimes = T.map(() => []); // une vraie cime par case, et une seconde plus basse : la ou il reste le plus de place entre les terrains plats et la cote
+  for (let y = y0; y <= y1; y += pas) for (let x = 0; x < w; x += pas) { const i = y * w + x, n = reg[i] - 1; if (n < 0 || T[n].biome !== 'M' || cote[i] < .3) continue; const X = (x + .5) * px - W / 2, Z = (y + .5) * px - H / 2, q = places[n]; let d = Math.min(9, cote[i] * .95); places.forEach(u => { for (const p of u.tout) d = Math.min(d, Math.hypot(X - p.x, Z - p.z) - p.r); }); if (d > .25) cimes[n].push({ X, Z, d, s: d - .22 * ((X - q.pion.x) * sx + (Z - q.pion.z) * sz) }); }
+  cimes.forEach((l, n) => { if (!l.length) return; l.sort((p, q) => q.s - p.s); const A = l[0], B = l.find(p => Math.hypot(p.X - A.X, p.Z - A.Z) > 1.5), g = gr + n * 13;
+    [[A, 1], [B, .72]].forEach(([C, k], j) => { if (!C) return; const ht = k * borne(1.15 + 1.5 * C.d, 1.5, 3), R = ht / 1.02, X0 = Math.max(0, Math.floor((C.X - R * 1.4 + W / 2) / px)), X1 = Math.min(w - 1, Math.ceil((C.X + R * 1.4 + W / 2) / px)), Y0 = Math.max(y0, Math.floor((C.Z - R * 1.4 + H / 2) / px)), Y1 = Math.min(y1, Math.ceil((C.Z + R * 1.4 + H / 2) / px));
+      for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const i = y * w + x; if (poids[i] < .02 || cote[i] <= .12) continue; const dx = (x + .5) * px - W / 2 - C.X, dz = (y + .5) * px - H / 2 - C.Z, t = Math.atan2(dz, dx), tt = t + .5 * (bruit(dx * 1.1 + C.X, dz * 1.1 + C.Z, gr + 61) - .5), ar = 1 - Math.abs(Math.sin(tt * 1.5 + g)), ar2 = 1 - Math.abs(Math.sin(tt * 3.5 + g * 1.7 + j)), e = .74 + .42 * ar + .14 * ar2, u = Math.hypot(dx, dz) / (R * e); // trois grandes aretes et des plus petites, qui descendent de la cime
+        if (u >= 1) continue; const v = ht * (Math.pow(1 - u, 1.12) + .07 * lisse(.25, .42, u) * (1 - lisse(.5, .95, u))) * lisse(0, .7, poids[i]) * lisse(.1, .95, cote[i]); pente[i] += .75 * (1 - u); rav[i] = Math.min(rav[i], 1 - .34 * (1 - ar2) * lisse(.04, .40, u) * (1 - lisse(.75, 1, u))); if (v > a[i]) a[i] = v; } }); });
+  places.forEach((q, n) => { for (const p of q.tout) { const R = p.r, X0 = Math.max(0, Math.floor((p.x - R + W / 2) / px)), X1 = Math.min(w - 1, Math.ceil((p.x + R + W / 2) / px)), Y0 = Math.max(0, Math.floor((p.z - R + H / 2) / px)), Y1 = Math.min(h - 1, Math.ceil((p.z + R + H / 2) / px)); for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) if (Math.hypot((x + .5) * px - W / 2 - p.x, (y + .5) * px - H / 2 - p.z) < R) a[y * w + x] = 0; } });
+  const V = [[-1, 0], [-1, -1], [0, -1], [1, -1]].map(([x, y]) => { const d = Math.hypot(x, y), k = (-x * sx - y * sz) / d; return { o: y * w + x, x, d: d * px, av: 1 - .38 * lisse(0, .9, k), ar: 1 - .38 * lisse(0, .9, -k) }; }); // de la voisine vers le point : plus doux si l'on monte vers le joueur
+  y0 = Math.max(1, y0 - 1); y1 = Math.min(h - 2, y1 + 1);
+  for (let t = 0; t < 2; t++) {
+    for (let y = y0; y <= y1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; let v = a[i]; if (v <= 0) continue; for (const q of V) { const k = a[i + q.o] + pente[i] * q.d * q.av; if (k < v) v = k; } a[i] = v; }
+    for (let y = y1; y >= y0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; let v = a[i]; if (v <= 0) continue; for (const q of V) { const k = a[i - q.o] + pente[i] * q.d * q.ar; if (k < v) v = k; } a[i] = v; } }
+  for (let i = 0; i < N; i++) if (a[i] > 0) { const x = (i % w + .5) * px, z = ((i / w | 0) + .5) * px; a[i] *= rav[i] * (.78 + .46 * cretes(x * .95 + 3, z * .95, gr + 53)); } // epaules et ravines, d'autant plus marquees qu'on est haut
+  return flou(a, w, h, Math.max(1, Math.round(.03 / px))); // sommets uses, pas de pointe
+}
 function placer4(T, ancres, reg, dB, w, h, px, W, H) {
   const pas = Math.max(1, Math.round(.16 / px)), par = T.map(() => []);
   for (let y = 0; y < h; y += pas) for (let x = 0; x < w; x += pas) { const i = y * w + x; if (reg[i] > 0 && dB[i] * px > .3) par[reg[i] - 1].push({ x: (x + .5) * px - W / 2, z: (y + .5) * px - H / 2, c: dB[i] * px }); }
@@ -220,15 +258,34 @@ function hauteur(x, z, brut) {
   const y = (a[i] * (1 - u) + a[i + 1] * u) * (1 - v) + (a[i + m.w] * (1 - u) + a[i + m.w + 1] * u) * v;
   return brut ? y : Math.max(0, y);
 }
+// le sol le plus bas sous l'empreinte d'un objet : sur une pente, son bord ne flotte plus
+const piedSol = (x, z, r, brut) => { let y = hauteur(x, z, brut); for (let k = 0; k < 8; k++) y = Math.min(y, hauteur(x + Math.cos(k * .785) * r, z + Math.sin(k * .785) * r, brut)); return y; };
+const EMPRISE = { rocA: .17, rocB: .14, eboulis: .17, meule: .20, haie: .30, pommier: .06, sapinA: .05, sapinB: .05, chene: .055, hetre: .055, pin: .05, saule: .07, mort: .06, fourre: .12, fleurs: .06 };
 const lieuEn = (x, z) => { const m = monde; if (Math.abs(x) >= m.W / 2 || Math.abs(z) >= m.H / 2) return null; const r = m.reg[((z + m.H / 2) / m.px | 0) * m.w + ((x + m.W / 2) / m.px | 0)]; return r > 0 ? 't' + (r - 1) : r < 0 ? 's' + (-r - 1) : null; };
 
 /* ---------- matières (étape grise : valeurs seulement, la peinture viendra ensuite) ---------- */
-const ENTETE = `
+// matieres peintes (textures-ultra/peindre.py) : rouge = ton, vert et bleu = pente ; 0 pierre, 1 enduit, 2 tuile, 3 chaume, 4 bois, 5 toile, 6 ble, 7 sous-bois, 8 roche, 9 neige, 10 tourbe, 11 terre
+let matVoulue = false;
+function matieres() {
+  if (matVoulue || qualite === 'basse') return; matVoulue = true; const im = new Image();
+  im.onload = () => { const n = 1024, k = 12, d = new Uint8Array(n * n * 4 * k), c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true });
+    let i = 0; const suite = () => { x.drawImage(im, 0, i * n, n, n, 0, 0, n, n); d.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); if (++i < k) return setTimeout(suite, 0); // une matiere a la fois : l'image ne se fige pas
+      const t = new THREE.DataArrayTexture(d, n, n, k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; }; t.needsUpdate = true; U.tMatieres.value = t; sale = true; }; suite(); };
+  im.onerror = () => { matVoulue = false; }; im.src = new URL('../assets/matieres/matieres.webp', import.meta.url).href;
+}
+const ultra = () => qualite !== 'basse';
+// lecture d'une matiere, et relief pose sur n'importe quelle surface a partir de ses coordonnees
+const LIRE_MAT = `
+uniform highp sampler2DArray tMatieres; uniform float uMat;
+vec3 lireMat(vec2 uv, float k) { return (texture(tMatieres, vec3(uv, k)).rgb - .502) * uMat; }
+vec3 teinter(vec3 c, float t, float f) { return c * max(.12, 1. + t * f) * mix(vec3(1.), t > 0. ? vec3(1.10, 1.01, .86) : vec3(.90, .97, 1.14), min(1., abs(t) * 2.2)); }
+vec3 gonfler(vec3 N, vec3 P, vec2 uv, vec2 g) { vec3 a = cross(dFdy(P), N), b = cross(N, dFdx(P)); vec2 u = dFdx(uv), v = dFdy(uv); vec3 T = a * u.x + b * v.x, B = a * u.y + b * v.y; float m = max(dot(T, T), dot(B, B)); return m == 0. ? N : normalize(N - (T * g.x + B * g.y) * inversesqrt(m)); }`;
+const ENTETE = () => `
   // carte de distance lue en courbe (4 lectures) : lue en ligne droite, la cote montrait les carreaux de la carte
   vec4 lisse4(sampler2D t, vec2 uv) { vec2 n = vec2(textureSize(t, 0)), p = uv * n - .5, f = fract(p); p -= f; vec2 f2 = f * f, f3 = f2 * f, a = (1. - 3. * f + 3. * f2 - f3) / 6., b = (4. - 6. * f2 + 3. * f3) / 6., d = f3 / 6., c = 1. - a - b - d, g0 = a + b, g1 = c + d, h0 = (p - .5 + b / g0) / n, h1 = (p + 1.5 + d / g1) / n;
     return (texture2D(t, vec2(h0.x, h0.y)) * g0.x + texture2D(t, vec2(h1.x, h0.y)) * g1.x) * g0.y + (texture2D(t, vec2(h0.x, h1.y)) * g0.x + texture2D(t, vec2(h1.x, h1.y)) * g1.x) * g1.y; }
 
-uniform sampler2D tId, tD, tEtat, tBrosse, tCl, tProche, tBatis; uniform float uT, uLim, uFondu; uniform vec4 oP[48]; uniform int oN; uniform vec2 oDir; uniform vec2 uTaille; varying vec2 vCarte; varying vec3 vMonde;
+uniform sampler2D tId, tD, tEtat, tBrosse, tCl, tProche, tClM, tProcheM, tBatis; ${ultra() ? LIRE_MAT : ''} uniform float uT, uLim, uFondu, uGris, uLoin; uniform vec4 oP[48]; uniform int oN; uniform vec2 oDir; uniform vec2 uTaille; varying vec2 vCarte; varying vec3 vMonde;
 // ombre des pions : sombre et nette au pied, puis etiree et fondue dans le sens du soleil. oP : x, z, taille, piles (entier) + force (reste)
 vec3 ombrePions() { float s = 0.; for (int i = 0; i < 48; i++) { if (i >= oN) break; vec4 o = oP[i]; vec2 r = (vMonde.xz - o.xy) / o.z; if (dot(r, r) > 12.) continue;
     float n = floor(o.w), u = dot(r, oDir), v = (r.x * oDir.y - r.y * oDir.x) / (1. + .16 * n), k = clamp(u / 2.6, 0., 1.), fl = .10 + .30 * k, lg = .56 + .22 * sin(min(1., k * 1.5) * 1.571);
@@ -285,14 +342,17 @@ function tableDeRoi(W, H) {
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2).translate(0, -16, 0), new THREE.MeshStandardMaterial({ color: '#3a2c48', roughness: 1 })); sol.receiveShadow = true; sol.name = 'salle';
   return [cadre, sol];
 }
+// point d'accroche du decor autour de la table. FOF.decorTable({ THREE, qualite, table }) rend un objet, pose a la racine de la carte et jete avec elle ; il remplace le sol uni (« salle »).
+// table, en unites du monde, centree en 0 : lx et lz = dimensions hors tout, haut et bas = dessus et dessous du cadre, sol = hauteur du plancher actuel
+tableDeRoi.cotes = (W, H) => { const E = E_CADRE * W / REF; return { lx: W + 2 + 2 * E, lz: H + 2 + 2 * E, haut: .75, bas: -2.6, sol: -16, cadre: E }; };
 function greffer(m, corps, relief, normale = '', apres = '', fonctions = '') {
   m.onBeforeCompile = s => {
     if (relief) reliefPlat(s, relief);
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uTaille; varying vec2 vCarte; varying vec3 vMonde;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMonde = (modelMatrix * vec4(position, 1.)).xyz; vCarte = vec2(vMonde.x / uTaille.x + .5, .5 - vMonde.z / uTaille.y);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ENTETE + LU.SOL_HAUTEUR).replace('void main() {', fonctions + '\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\nvec3 lueur = vec3(0.);\n' + corps).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normale).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (relief ? normale : '') + apres + '\ntotalEmissiveRadiance += lueur;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ENTETE() + LU.SOL_HAUTEUR).replace('void main() {', fonctions + '\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\nvec3 lueur = vec3(0.);\n' + corps).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normale).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (relief ? normale : '') + apres + '\ntotalEmissiveRadiance += lueur;');
   };
-  m.customProgramCacheKey = () => corps + (relief || ''); // sinon three réutilise le même programme pour le sol et la mer
+  const uk = ultra() ? 'u' : ''; m.customProgramCacheKey = () => uk + corps + (relief || ''); // sinon three réutilise le même programme pour le sol et la mer
   return m;
 }
 // surbrillances communes : r = atteignable, g = choisi, b = capitale, a = survol
@@ -302,6 +362,18 @@ const SURBRILLANCE = `
   lueur += f.r * (vec3(.20, .19, .15) * (.35 + .65 * puls) + vec3(.75, .72, .6) * lisere * (.4 + .6 * puls));
   lueur += f.g * vec3(.95, .92, .82) * smoothstep(.26, .12, d);
   lueur += f.a * vec3(.055);`;
+const SOL_MAT = `
+  { vec2 mm = vMonde.xz; float la = smoothstep(.38, .62, texture2D(tBrosse, mm * .055 + .2, 2.).b); vec2 u1 = mm * .34, u2 = mat2(.77, .64, -.64, .77) * mm * .29 + .37; vec3 m1, m2, m; float k = b < .5 ? 6. : b < 1.5 ? 7. : b < 2.5 ? 8. : 10.;
+    if (b > 1.5 && b < 2.5) { vec3 Nw = normalize((vec4(normalize(vNormal), 0.) * viewMatrix).xyz), w = pow(abs(Nw), vec3(4.)); w /= w.x + w.y + w.z; // roche : les strates suivent la paroi
+      float raide = smoothstep(.25, .75, 1. - w.y), ne = smoothstep(.45, .72, dot(g, vec3(.33))); vec2 px = vec2(vMonde.z, -vMonde.y), pz = vec2(vMonde.x, -vMonde.y);
+      vec3 rx = lireMat(px * .30, 8.), rz = lireMat(pz * .30, 8.), ry = lireMat(u1, 8.), n9 = mix(lireMat(u1, 9.), lireMat(u2, 9.), la) * w.y + lireMat(px * .34, 9.) * w.x + lireMat(pz * .34, 9.) * w.z;
+      float gros = lireMat(px * .11 + .3, 8.).r * w.x + lireMat(pz * .11 + .6, 8.).r * w.z, t = rx.r * w.x + ry.r * w.y + rz.r * w.z; vec2 p = ry.gb * w.y + vec2(rz.g * w.z, rx.g * w.x);
+      float perce = ne * raide * smoothstep(-.02, .12, gros + t * .7); ne *= 1. - perce; g = mix(g, vec3(.36, .29, .33), perce * .78); // la ou c'est raide, la neige ne tient pas
+      m = mix(vec3(t, p * (1. + raide)), n9, ne); g = teinter(g, m.r + gros * raide * .6, mix(2.1 + .7 * raide, 1.5, ne)); }
+    else { m1 = lireMat(u1, k); m2 = lireMat(u2, k); m2.gb = m2.gb * mat2(.77, .64, -.64, .77); m = mix(m1, m2, la);
+      if (b < .5) { float n1, se; vec2 dir; float ch = champDe(mm, n1, se, dir); vec2 du = vec2(dot(mm, vec2(-dir.y, dir.x)), dot(mm, dir)); vec3 t1 = lireMat(du * .42, n1 > .62 ? 11. : 6.); t1.gb = vec2(-dir.y, dir.x) * t1.g + dir * t1.b; m = mix(m, t1, smoothstep(.3, .7, ch)); }
+      g = teinter(g, m.r, 2.5); g = mix(g, g * (b < .5 ? vec3(.80, 1.04, .62) : b < 1.5 ? vec3(1.30, 1.10, .62) : vec3(1.25, 1.12, .72)), smoothstep(.02, .16, m.r) * .5 * (1. - la * .6)); } // quelques touches d'une autre teinte
+    m *= smoothstep(.515, .56, q.g) * .7 + .3; gTon = mix(gTon, m.r, gPoids); gPoids = .5; lPente += m.gb * 1.5; }`;
 const matSol = () => greffer(new THREE.MeshStandardMaterial({ roughness: .95, alphaToCoverage: true }), `
   vec4 c = texture2D(tId, vCarte) * 255.; vec4 q = lisse4(tD, vCarte); float d = q.r * 2.55;
   float n = floor(c.r + .5) - 1., n2 = -1., part = 0.; float b = c.b, b2 = c.b, melange = 0.;
@@ -318,20 +390,22 @@ const matSol = () => greffer(new THREE.MeshStandardMaterial({ roughness: .95, al
   { // pied des batiments : la terre tassee du terrain de la case, au bord irregulier, et l'ombre de contact
     vec3 bt = texture2D(tBatis, vCarte).rgb; if (bt.r + bt.g > .01) { vec3 w1 = texture2D(tBrosse, vMonde.xz * .31).rgb, w2 = texture2D(tBrosse, vMonde.zx * .83 + .2).rgb;
       vec3 te = b < .5 ? vec3(.47, .31, .13) : b < 1.5 ? vec3(.165, .135, .070) : b < 2.5 ? vec3(.25, .22, .29) : vec3(.105, .135, .085); float h1 = (w1.r - .5) * .75 + (w2.g - .5) * .55;
-      g = mix(g, te * (.72 + .56 * mix(w1.g, w2.r, .5)), smoothstep(.34, .70, bt.r + h1) * .74); g *= mix(vec3(1.), vec3(.40, .36, .48), smoothstep(.12, .85, bt.g + h1 * .25) * .80); } }
+      g = mix(g, te * (.72 + .56 * mix(w1.g, w2.r, .5)), smoothstep(.34, .70, bt.r + h1) * .74); g *= mix(vec3(1.), vec3(.27, .24, .36), smoothstep(.06, .62, bt.g + h1 * .12) * .94); } }
   if (n > -.5) {
-    vec4 e = lireEtat(n, 0.), f = lireEtat(n, 1.); if (n2 > -.5 && part > .001) { vec4 e2 = lireEtat(n2, 0.); e.rgb = mix(e.rgb, e2.rgb, e.a > 0. ? part * step(.001, e2.a) : 1.); e.a = mix(e.a, e2.a, part); }
-    float larg = f.b > 1.5 ? .66 : f.b > .5 ? .46 : .29;
+    vec4 e = lireEtat(n, 0.), f = lireEtat(n, 1.); if (n2 > -.5 && part > .001) { vec4 e2 = lireEtat(n2, 0.); e.rgb = mix(e.rgb, e2.rgb, e.a > 0. ? part * step(.001, e2.a) : 1.); e.a = mix(e.a, e2.a, part); f.rga = mix(f.rga, lireEtat(n2, 1.).rga, part); }
+    d += gTon * .16; e.rgb *= 1. + gTon * 1.5;
+    float larg = f.b > 1.5 ? .66 : f.b > .5 ? .48 : .29;
     float bande = smoothstep(larg, larg - .1, d) * e.a;
     g = mix(g, e.rgb, e.a * (f.b > 1.5 ? .34 : .07)); // la couleur du joueur reste sur le contour
     float bordure = e.a * smoothstep(larg + .11, larg + .04, d) * smoothstep(larg - .05, larg, d); g = mix(g, vec3(.030, .018, .050), bordure * .80); // lisere sombre : le jaune reste lisible sur le ble
     g = mix(g, e.rgb, bande * .92);
     if (f.b > 1.5) { float ray = smoothstep(-.12, .12, sin((vMonde.x + vMonde.z) * 5.2)); g = mix(g, mix(e.rgb, vec3(.92, .80, .62), ray), smoothstep(.56, .50, d) * smoothstep(.16, .22, d)); g = mix(g, vec3(.90, .62, .16), smoothstep(.96, .88, d) * smoothstep(.72, .80, d)); } // capitale B : lisere raye, double d'or
-    else if (f.b > .5) g = mix(g, vec3(.80, .55, .16), smoothstep(.80, .74, d) * smoothstep(.60, .66, d));
+    else if (f.b > .5) { g = mix(g, g * vec3(1.55, 1.22, .74) + vec3(.040, .022, 0.), .55 * smoothstep(.6, 1.1, d)); g = mix(g, vec3(.05, .025, .02), smoothstep(1.26 + uLoin * .6, 1.18 + uLoin * .6, d) * smoothstep(.54, .60, d) * .75); g = mix(g, vec3(2.3, 1.55, .42), smoothstep(1.14 + uLoin * .6, 1.08 + uLoin * .6, d) * smoothstep(.60, .66, d)); } // capitale : la terre chaude, comme éclairée, et un large filet d'or
+    g = mix(g, vec3(dot(g, vec3(.30, .55, .15))) * vec3(.50, .48, .58), uGris * (1. - f.r) * .78); // déploiement : ce qui n'est pas possible s'efface
     g = mix(g, vec3(.05), smoothstep(.09, .03, d) * .8);
     ${SURBRILLANCE}
   }
-  diffuseColor.rgb = g * ombrePions();`, '', LU.SOL_NORMALE, '', 'vec3 terrain(float b, vec4 q, out vec2 lPente) { vec3 g = solPeint(b, q); lPente = vec2(0.);\n' + LU.SOL_COULEUR + '\nreturn g; }');
+  diffuseColor.rgb = g * ombrePions();`, '', LU.SOL_NORMALE, '', 'float gTon = 0., gPoids = 1.; vec3 terrain(float b, vec4 q, out vec2 lPente) { vec3 g = solPeint(b, q); lPente = vec2(0.);\n' + LU.SOL_COULEUR + (ultra() ? SOL_MAT : '') + '\nreturn g; }');
 const matMer = () => greffer(new THREE.MeshStandardMaterial({ map: texture('mer', true), normalMap: texture('mer-relief'), roughness: .5 }), `
   vec4 c = texture2D(tId, vCarte) * 255.; vec4 q = lisse4(tD, vCarte); float d = q.r * 2.55; float large = (.502 - q.g) * 6.4;
   vec3 g = diffuseColor.rgb * vec3(1.18, 1.34, 1.42); // le couchant orange eteint le bleu : on compense
@@ -339,10 +413,16 @@ const matMer = () => greffer(new THREE.MeshStandardMaterial({ map: texture('mer'
     vec3 p = texture2D(tBrosse, vMonde.xz * .22).rgb, p2 = texture2D(tBrosse, vMonde.zx * .9).rgb; g = mix(vec3(.060, .150, .185), vec3(.130, .260, .280), p.r); g = mix(g, vec3(.28, .50, .62), smoothstep(.45, .75, texture2D(tBrosse, vMonde.xz * .07, 3.).r) * .45); g = mix(g, vec3(.17, .26, .06), smoothstep(.80, .86, p2.r) * smoothstep(.45, .6, p.b));
   } else g *= mix(.62, 1., smoothstep(0., 1.1, large));
   float lOnde = 0., lEcume = 0.; vec2 lPenteE = vec2(0.); ${LU.EAU_COULEUR} // ombre de contact au pied des iles
-  float n = floor(c.g + .5) - 1.;
+  float n = floor(c.g + .5) - 1., n2 = -1., part = 0.;
+  { vec4 k = lisse4(tClM, vCarte), ids = texelFetch(tProcheM, ivec2(vCarte * vec2(textureSize(tProcheM, 0))), 0) * 255.; k *= step(.5, ids); int i1 = 0; for (int i = 1; i < 4; i++) if (k[i] > k[i1]) i1 = i; int i2 = i1 == 0 ? 1 : 0; for (int i = 0; i < 4; i++) if (i != i1 && k[i] > k[i2]) i2 = i;
+    float u = (k[i1] - k[i2]) / max(k[i1] + k[i2], .001), ec = max(fwidth(k[0] - k[1]) + fwidth(k[2] - k[3]), .002) / max(k[i1] + k[i2], .05);
+    if (k[i1] > .004) n = floor(ids[i1] + .5) - 1.; if (k[i2] > .004) { n2 = floor(ids[i2] + .5) - 1.; part = .5 - .5 * smoothstep(0., 1., u / ec); }
+    ivec2 tt = textureSize(tId, 0); vec2 pm = vCarte * vec2(tt) - .5, fm = fract(pm); ivec2 o = ivec2(floor(pm)), mx = tt - 1; // la teinte des mers, lue en douceur elle aussi
+    c.a = 255. * mix(mix(texelFetch(tId, clamp(o, ivec2(0), mx), 0).a, texelFetch(tId, clamp(o + ivec2(1, 0), ivec2(0), mx), 0).a, fm.x), mix(texelFetch(tId, clamp(o + ivec2(0, 1), ivec2(0), mx), 0).a, texelFetch(tId, clamp(o + 1, ivec2(0), mx), 0).a, fm.x), fm.y); }
   if (n > -.5) {
-    vec4 f = lireEtat(n, 3.);
+    vec4 f = lireEtat(n, 3.); if (n2 > -.5 && part > .001) f = mix(f, lireEtat(n2, 3.), part);
 g *= mix(vec3(1.), mix(mix(vec3(.92, .97, 1.05), vec3(.96, 1.13, 1.04), smoothstep(0., .333, c.a / 255.)), mix(vec3(.84, .87, .97), vec3(1.10, 1.13, 1.12), smoothstep(.667, 1., c.a / 255.)), smoothstep(.333, .667, c.a / 255.)), uLim); // chaque mer a son bleu
+    g = mix(g, vec3(dot(g, vec3(.30, .55, .15))) * vec3(.50, .50, .62), uGris * .72);
     lueur += (f.a * .9 + f.r * .5) * (vec3(.0, .040, .065) + vec3(.34, .27, .15) * smoothstep(.55, .12, d)); // toute la mer s'eclaire
     ${SURBRILLANCE.replace('f.a * vec3(.055)', 'f.a * vec3(.012)')}
   }
@@ -391,7 +471,7 @@ function kit() {
   const tronc = (h, r, c = '#3a2620') => teinter(cyl(r * .7, r, h, 5), c, '#6b4a3a', 0, h);
   // sapin : des couronnes de touches qui retombent, larges en bas, serrées en haut
   const sapin = (h, larg, n, bas, haut) => {
-    const l = [tronc(h * .3, .05), teinter(new THREE.ConeGeometry(larg * .60, h * .66, 6, 1, true).translate(0, h * .50, 0), bas, bas, 0, 1)], o = new THREE.Object3D(), A = new THREE.Color(bas), B = new THREE.Color(haut), c = new THREE.Color();
+    const l = [tronc(h * .3, .05), teinter(new THREE.ConeGeometry(larg * .60, h * (.09 + .70 * (n - 1) / n), 6, 1, true).translate(0, h * (.215 + .35 * (n - 1) / n), 0), bas, bas, 0, 1)], o = new THREE.Object3D(), A = new THREE.Color(bas), B = new THREE.Color(haut), c = new THREE.Color();
     for (let i = 0; i < n; i++) { const k = i / n, R = larg * (1.12 - k * .92), y = h * (.24 + .70 * k), m = Math.max(4, Math.round(8 - k * 4));
       for (let j = 0; j < m; j++) { const a = (j + .5 * (i % 2)) / m * 6.283 + i * .4, H = R * 1.25, g = new THREE.PlaneGeometry(R * 1.35, H).toNonIndexed(); o.position.set(Math.sin(a) * R * .52, y, Math.cos(a) * R * .52); o.rotation.set(-.92, a, 0, 'YXZ'); o.updateMatrix(); g.applyMatrix4(o.matrix);
         const p = g.attributes.position, nn = g.attributes.normal, col = new Float32Array(p.count * 3), v = new V3(); for (let q = 0; q < p.count; q++) { const d = Math.hypot(p.getX(q), p.getZ(q)); v.set(p.getX(q), .16 + larg * .5, p.getZ(q)).normalize(); nn.setXYZ(q, v.x, v.y, v.z); c.lerpColors(A, B, borne(.15 + .55 * d / R + .35 * k + (hach(i, j, 6) - .5) * .3, 0, 1)).toArray(col, q * 3); }
@@ -419,7 +499,12 @@ function kit() {
     saule: unir([tronc(.46, .07, '#2c2222'), ...touffe(0, .58, 0, .27, .17, 12, .27, '#2c3a22', '#93a35a', 81), ...Array.from({ length: 13 }, (_, i) => { const a = i * .4833, h = .36 + .14 * hach(i, 8, 8), g = new THREE.PlaneGeometry(.15, h).toNonIndexed().translate(0, -h / 2, 0).rotateX(-.10).rotateY(a).translate(Math.sin(a) * .25, .60, Math.cos(a) * .25), t = teinter(g, '#27341f', '#8a9a55', .1, .6), n = t.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, Math.sin(a) * .8, .6, Math.cos(a) * .8); t.userData.carte = true; return t; })])
   };
 }
-let KIT = null;
+let KIT = null, KITU = null;
+// Ultra : trois cartes croisees, peintes ; memes places et memes hauteurs que les plantes simples
+function kitUltra() { if (KITU) return KITU; const carte = (l, h, a, x, z, cl) => { const g = new THREE.PlaneGeometry(l, h, 1, 3).toNonIndexed().translate(0, h / 2, 0).rotateX(-.10).rotateY(a).translate(x, 0, z), n = g.attributes.normal, k = g.attributes.position, c = new Float32Array(k.count * 3); for (let i = 0; i < n.count; i++) { n.setXYZ(i, -.35, .9, -.25); c.fill((.68 + .45 * borne(k.getY(i) / h, 0, 1)) * (cl || 1), i * 3, i * 3 + 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+  KITU = { ble: mergeGeometries([carte(.40, .36, .2, 0, .05), carte(.38, .33, 1.25, .04, -.03), carte(.38, .35, 2.3, -.05, -.02)]), fleurs: mergeGeometries([carte(.38, .30, .3, 0, .02, 1.5), carte(.36, .27, 1.9, .02, 0, 1.5)]), roseaux: mergeGeometries([carte(.36, .50, .4, 0, .03, 1.1), carte(.34, .46, 1.5, .03, -.02, 1.1), carte(.34, .48, 2.6, -.03, -.01, 1.1)]) }; for (const g of Object.values(KITU)) g.userData = { partage: true }; return KITU; }
+const forme = k => ultra() && kitUltra()[k] || KIT[k], imageDe = k => ultra() ? matiereImage(['ble', 'fleurs', 'roseaux'].includes(k) ? k : 'feuille') : texture('feuille', true, true);
+function matiereImage(n) { const c = 'm-' + n; let t = chargees.get(c); if (!t) { t = new THREE.TextureLoader().load(new URL('../assets/matieres/' + n + '.webp', import.meta.url).href, () => { sale = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; chargees.set(c, t); } return t; }
 // le vent : le haut des tiges se couche, par rafales qui traversent la case. Rien ne bouge si les animations sont coupées ou en qualité légère
 const SOUPLE = { ble: .20, roseaux: .16, saule: .09, fleurs: .12 };
 function auVent(m, force, herbe) { // herbe : eclairee comme le sol quel que soit le tour de la touffe, sinon une touffe sur deux vire au gris
@@ -447,14 +532,14 @@ function semer(st) {
   for (let i = 0; i < essais; i++) {
     const x = (r() - .5) * m.W, z = (r() - .5) * m.H, t = lieuEn(x, z), a = r(), b = r(), rot = r() * 6.28; if (!t || t[0] !== 't') continue;
     const j = ((z + m.H / 2) / m.px | 0) * m.w + ((x + m.W / 2) / m.px | 0), y = hauteur(x, z, true), bord = m.dB[j] * m.px; if (y < .10 || bord < .36 || m.cote[j] < .3) continue;
-    const loin = Math.min(...m.places[+t.slice(1)].tout.map(p => Math.hypot(x - p.x, z - p.z) / (p.r + .16))), bio = T[+t.slice(1)].biome; if (loin < 1) continue;
+    const loin = Math.min(...m.places[+t.slice(1)].tout.map(p => Math.hypot(x - p.x, z - p.z) / (p.r + .16))), bio = T[+t.slice(1)].biome; if (loin < 1) continue; const serre = m.places.some(q => q.bat.some(p => Math.hypot(x - p.x, z - p.z) < p.r + .48));
     const pn = m.places[+t.slice(1)].pion, dx = x - pn.x, dz = z - pn.z, vers = dx * Math.sin(capBase) + dz * Math.cos(capBase), cote = Math.abs(dx * Math.cos(capBase) - dz * Math.sin(capBase)), masque = vers > 0 && vers < 1.9 && cote < 1; // devant un pion, rien de haut : le portrait reste visible
     const o = { x, y, z, s: .78 + b * .5, r: rot, k: b, a, masque }, n = fbm(x * .5, z * .5, 71);
     if (bio === 'F') { if (a < .86) mettre(n > .5 ? (b < .5 ? 'sapinA' : 'sapinB') : b < .45 ? 'chene' : b < .62 ? 'hetre' : 'sapinA', o); else if (a > .92) mettre('fourre', o); }
-    else if (bio === 'M') { if (a < .07 && y < 1.5) mettre('pin', o); else if (a > .90 && y < 2.2) mettre(b < .5 ? 'rocA' : 'rocB', o); else if (a > .80 && y < 1.6) mettre('eboulis', o); }
+    else if (bio === 'M') { if (a < .07 && y < 1.5) mettre('pin', o); else if (a > .90 && y < 2.2) { if (!serre) mettre(b < .5 ? 'rocA' : 'rocB', o); } else if (a > .80 && y < 1.6) mettre('eboulis', o); }
     else if (bio === 'Ma') { if (a < .80 && n > .36) mettre('roseaux', o, 1.3); else if (a > .975) mettre('mort', o, 1.15); else if (a > .945) mettre('saule', o, 1.1); }
     else { // la plaine : champs de ble par parcelles, haies au bord, meules, fleurs, un pommier isole
-      const champ = fbm(x * .42, z * .42, 91); if (champ > .46 && a < .93) mettre('ble', o); else if (a > .985) mettre('pommier', o); else if (a > .966) mettre('meule', o); else if (a > .90 && bord < .9) mettre('haie', { ...o, r: rot > 3.14 ? .5 : 2.07 }); else if (a < .10) mettre('fleurs', o);
+      const champ = fbm(x * .42, z * .42, 91); if (champ > .46 && a < .93) mettre('ble', o); else if (a > .985) mettre('pommier', o); else if (a > .966) { if (!serre) mettre('meule', o); } else if (a > .90 && bord < .9) mettre('haie', { ...o, r: rot > 3.14 ? .5 : 2.07 }); else if (a < .10) mettre('fleurs', o);
     }
   }
   const ECART = { ble: .115, haie: .5, meule: 1.1, fleurs: .5, pommier: 1.2, sapinA: .27, sapinB: .30, chene: .38, hetre: .38, fourre: .3, rocA: .45, rocB: .4, eboulis: .45, pin: .5, roseaux: .20, mort: 1.0, saule: 1.1 };
@@ -465,9 +550,9 @@ function semer(st) {
   monde.arbres = []; const g = new THREE.Group(); g.name = 'vegetation'; monde.racine.add(g); monde.vege = g; const c = new THREE.Color(), o3 = new THREE.Object3D();
   for (const k of Object.keys(ECART).sort((a, b) => ECART[b] - ECART[a])) {
     const l = (L[k] || []).filter(o => libre(o, ECART[k] * o.s)); if (!l.length) continue; for (const o of l) monde.arbres.push({ x: o.x, z: o.z, s: o.s, t: +lieuEn(o.x, o.z).slice(1), ble: k === 'ble', gros: HAUTS.includes(k), bas: ['fourre', 'haie', 'rocB', 'meule', 'eboulis'].includes(k) });
-    const im = new THREE.InstancedMesh(KIT[k], new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, map: texture('feuille', true, true), alphaTest: .42, alphaToCoverage: true, side: ['ble', 'roseaux'].includes(k) ? THREE.DoubleSide : k[0] === 'r' || k === 'eboulis' || k === 'mort' || k === 'meule' ? THREE.FrontSide : THREE.DoubleSide }), l.length); im.name = k; if (HAUTS.includes(k)) im.userData.grands = l; else im.userData.petits = l;
-    if (['rocA', 'rocB', 'eboulis'].includes(k)) { im.material.dispose(); im.material = matRoche(); } else auVent(im.material, SOUPLE[k] || (HAUTS.includes(k) && k !== 'rocA' && k !== 'mort' ? .040 : 0), ['ble', 'roseaux', 'fleurs'].includes(k));
-    l.forEach((o, i) => { o3.position.set(o.x, o.y - .03, o.z); o3.rotation.set((o.a - .5) * .08, o.r, (o.k - .5) * .1); o3.scale.set(o.s, o.s * (.82 + o.k * .42), o.s); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); im.setColorAt(i, c.setHSL(.09 + .05 * (o.k - .5), .35, .84 + .16 * o.a)); });
+    const im = new THREE.InstancedMesh(forme(k), new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, map: imageDe(k), alphaTest: .42, alphaToCoverage: true, side: ['ble', 'roseaux'].includes(k) ? THREE.DoubleSide : k[0] === 'r' || k === 'eboulis' || k === 'mort' || k === 'meule' ? THREE.FrontSide : THREE.DoubleSide }), l.length); im.name = k; if (HAUTS.includes(k)) im.userData.grands = l; else im.userData.petits = l;
+    if (['rocA', 'rocB', 'eboulis'].includes(k)) { im.material.dispose(); im.material = matRoche(); } else if (k === 'meule' && ultra()) peindrePion(im.material, 3, 2.4, 2.6); else auVent(im.material, SOUPLE[k] || (HAUTS.includes(k) && k !== 'rocA' && k !== 'mort' ? .040 : 0), ['ble', 'roseaux', 'fleurs'].includes(k));
+    l.forEach((o, i) => { o3.position.set(o.x, (EMPRISE[k] ? piedSol(o.x, o.z, EMPRISE[k] * o.s, true) : o.y) - .03, o.z); o3.rotation.set((o.a - .5) * .08, o.r, (o.k - .5) * .1); o3.scale.set(o.s, o.s * (.82 + o.k * .42), o.s); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); im.setColorAt(i, c.setHSL(.09 + .05 * (o.k - .5), .35, .84 + .16 * o.a)); });
     im.castShadow = !['fleurs'].includes(k); im.receiveShadow = true; g.add(im);
   }
 }
@@ -507,7 +592,7 @@ function lireModele(b) {
   for (let i = 0; i < e; i++) {
     const n = t[i * 2], m = t[i * 2 + 1], g = new THREE.BufferGeometry();
     const p = new Int16Array(b, o, n * 4), P = new Float32Array(n * 3); for (let k = 0; k < n; k++) for (let q = 0; q < 3; q++) P[k * 3 + q] = p[k * 4 + q] / 32767 * 1.7; o += n * 8;
-    const no = new THREE.InterleavedBuffer(new Int8Array(b, o, n * 4), 4); o += n * 4; const c = new Uint8Array(b, o, n * 4); o += n * 4;
+    const mt = new Uint8Array(n); for (let k = 0; k < n; k++) mt[k] = p[k * 4 + 3]; g.setAttribute('aMat', new THREE.BufferAttribute(mt, 1)); const no = new THREE.InterleavedBuffer(new Int8Array(b, o, n * 4), 4); o += n * 4; const c = new Uint8Array(b, o, n * 4); o += n * 4;
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(no, 3, 0, true)); g.setAttribute('aEtape', new THREE.InterleavedBufferAttribute(no, 1, 3, false)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, m), 1)); o += m * 2 + (m % 2 ? 2 : 0); g.userData = { partage: true }; out.push(g);
   } return out;
@@ -521,32 +606,41 @@ const NAITRE = `
   transformed.y -= smoothstep(.90, 1., aNe) * 1.25; if (av <= 0. || aNe >= 1.) transformed *= 0.;`;
 function matRoche() { // roche peinte : coups de pinceau, dessus poudre de neige
   const m = new THREE.MeshStandardMaterial({ roughness: .92, vertexColors: true });
-  m.onBeforeCompile = s => { s.uniforms.tBrosse = U.tBrosse; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc, vNl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position + instanceMatrix[3].xyz * .37; vNl = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tBrosse; varying vec3 vLoc, vNl;').replace('#include <color_fragment>', `#include <color_fragment>
+  m.onBeforeCompile = s => { s.uniforms.tBrosse = U.tBrosse; s.uniforms.tMatieres = U.tMatieres; s.uniforms.uMat = U.uMat; const ul = ultra(); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc, vNl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position + instanceMatrix[3].xyz * .37; vNl = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tBrosse; varying vec3 vLoc, vNl;' + (ul ? LIRE_MAT : '')).replace('#include <color_fragment>', `#include <color_fragment>
       vec3 an = abs(vNl); vec2 ur = an.y > .7 ? vLoc.xz : an.x > an.z ? vLoc.zy : vLoc.xy; vec3 pr = texture2D(tBrosse, ur * .55, 1.5).rgb, ps = texture2D(tBrosse, ur.yx * .28 + .4, 1.).rgb;
-      diffuseColor.rgb *= .55 + .85 * mix(pr.r, ps.r, .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .90), smoothstep(.62, .80, vNl.y + (pr.r - .5) * .5) * .8);`); }; m.customProgramCacheKey = () => 'roche'; return m;
+      diffuseColor.rgb *= .55 + .85 * mix(pr.r, ps.r, .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .90), smoothstep(.62, .80, vNl.y + (pr.r - .5) * .5) * .8);` + (ul ? 'vec2 um = ur * 1.15; vec3 tr = lireMat(um, 8.); diffuseColor.rgb = teinter(diffuseColor.rgb, tr.r, 2.5);' : '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (ul ? '\nnormal = gonfler(normal, -vViewPosition, um, tr.gb * 1.6);' : '')); }; const cle = ultra() ? 'roche-u' : 'roche'; m.customProgramCacheKey = () => cle; return m;
 }
+// pions : bois peint a la couleur du joueur, veines et touches visibles
+function peindrePion(m, k = 4, e = .9, f = 1.7) { if (!ultra()) return m; m.onBeforeCompile = s => { s.uniforms.tMatieres = U.tMatieres; s.uniforms.uMat = U.uMat; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc, vNl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position; vNl = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc, vNl;' + LIRE_MAT).replace('#include <color_fragment>', '#include <color_fragment>\nvec3 an = abs(vNl); vec2 um = (an.y > .7 ? vLoc.xz : an.x > an.z ? vLoc.zy : vLoc.xy) * ' + e.toFixed(2) + '; vec3 tr = lireMat(um, ' + k + '.); diffuseColor.rgb = teinter(diffuseColor.rgb, tr.r, ' + f.toFixed(2) + ');').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = gonfler(normal, -vViewPosition, um, tr.gb);'); }; m.customProgramCacheKey = () => 'pion-u' + k; return m; }
 const naissant = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEtape, aNe;').replace('#include <project_vertex>', NAITRE + '\n#include <project_vertex>').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>'); };
 const ombreNaissante = () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = naissant; m.customProgramCacheKey = () => 'ombre-naissante'; return m; };
+// chaque face recoit sa matiere dans son propre sens : rangs de pierre horizontaux, tuiles et chaume dans la pente
+const MAT_BATI = `
+      float mk = -1.; vec2 um = vec2(0.), mg = vec2(0.); { vec3 ng = normalize(cross(dFdx(vLoc), dFdy(vLoc))); if (dot(ng, vNl) < 0.) ng = -ng; vec3 tg = abs(ng.y) > .96 ? vec3(1., 0., 0.) : normalize(cross(vec3(0., 1., 0.), ng)), bg = cross(ng, tg); vec2 fa = vec2(dot(vLoc, tg), -dot(vLoc, bg));
+        float id = floor(vMat + .5), e = 1.5, co = 1.; if (id == 1.) { mk = abs(ng.y) > .96 ? 1. : 0.; co = 1.25; } else if (id == 2.) { mk = 1.; e = 1.6; co = 2.6; } else if (id == 3. || id == 7.) { mk = 2.; e = 1.75; co = 1.7; } else if (id == 4.) { mk = 3.; e = 1.7; co = 2.3; } else if (id == 5.) { mk = 4.; e = 2.3; co = 1.5; } else if (id == 6.) { mk = 5.; e = 1.3; co = 2.; }
+        um = fa * e + vec2(floor(ng.x * 3.) * .37, 0.); if (mk > -.5) { vec3 t = texture(tMatieres, vec3(um, mk), -.7).rgb - .502; t *= uMat; float loin = smoothstep(.0035, .014, length(fwidth(um))); cs = teinter(cs, t.r * (1. + .5 * loin) + loin * .75 * lireMat(um * .31 + .17, mk).r, co); // de loin, des touches trois fois plus larges prennent le relais
+         mg = t.gb * (mk == 0. ? 1.5 : 1.3); } }`;
 function matPierre() { // meme matiere pour tous les batiments : couleurs du sommet, coups de pinceau, fenetres allumees
   const m = new THREE.MeshStandardMaterial({ roughness: .86, vertexColors: true });
-  m.onBeforeCompile = s => { s.uniforms.tBrosse = U.tBrosse;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc, vNl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position; vNl = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tBrosse; varying vec3 vLoc, vNl;').replace('#include <color_fragment>', `
+  m.onBeforeCompile = s => { s.uniforms.tBrosse = U.tBrosse; s.uniforms.tMatieres = U.tMatieres; s.uniforms.uMat = U.uMat; const ul = ultra();
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc, vNl;' + (ul ? 'attribute float aMat; flat varying float vMat;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position; vNl = normal;' + (ul ? 'vMat = aMat;' : ''));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tBrosse; varying vec3 vLoc, vNl;' + (ul ? 'flat varying float vMat;' + LIRE_MAT : '')).replace('#include <color_fragment>', `
       vec3 cs = pow(vColor.rgb, vec3(2.2)); vec3 an = abs(vNl); vec2 uvb = an.y > .7 ? vLoc.xz : an.x > an.z ? vLoc.zy : vLoc.xy;
       vec3 pb = texture2D(tBrosse, uvb * 1.1).rgb, pc = texture2D(tBrosse, uvb.yx * .5 + .3).rgb; float feu = 1. - vColor.a;
-      cs *= .72 + .56 * mix(pb.r, pc.r, .4); cs = mix(cs, cs * vec3(1.14, .98, .84), pc.b * .6); diffuseColor.rgb = cs; vec3 rebond = cs * vec3(.40, .27, .25) * (.55 + .45 * smoothstep(0., .9, vLoc.y)); // lumiere renvoyee par la table : la face tournee vers le joueur reste lisible`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += feu * vec3(1.5, .72, .22) + rebond * (1. - feu);'); };
-  m.customProgramCacheKey = () => 'pierre'; return m;
+      cs *= .72 + .56 * mix(pb.r, pc.r, .4); cs = mix(cs, cs * vec3(1.14, .98, .84), pc.b * .6); ${ul ? MAT_BATI : ''} diffuseColor.rgb = cs; vec3 rebond = cs * vec3(.40, .27, .25) * (.55 + .45 * smoothstep(0., .9, vLoc.y)); // lumiere renvoyee par la table : la face tournee vers le joueur reste lisible`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (ul ? '\nif (mk > -.5) normal = gonfler(normal, -vViewPosition, um, mg);' : '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += feu * vec3(1.5, .72, .22) + rebond * (1. - feu);'); };
+  const cle = ultra() ? 'pierre-u' : 'pierre'; m.customProgramCacheKey = () => cle; return m;
 }
 function matTissu() {
   const m = new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide });
-  m.onBeforeCompile = s => { s.uniforms.uVent = U.uVent; s.uniforms.tBrosse = U.tBrosse;
+  m.onBeforeCompile = s => { s.uniforms.uVent = U.uVent; s.uniforms.tBrosse = U.tBrosse; s.uniforms.tMatieres = U.tMatieres; s.uniforms.uMat = U.uMat; const ul = ultra();
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; varying vec3 vLoc;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vLoc = position; float lib = position.y > .8 ? position.x : max(0., .33 - position.y) * .5; transformed.z += lib * .22 * sin(uVent * 4.2 - position.x * 13. + position.y * 6. + instanceMatrix[3].x);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tBrosse; varying vec3 vLoc;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .78 + .5 * texture2D(tBrosse, vLoc.xy * 1.6).r;'); };
-  m.customProgramCacheKey = () => 'tissu'; return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tBrosse; varying vec3 vLoc;' + (ul ? LIRE_MAT : '')).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .78 + .5 * texture2D(tBrosse, vLoc.xy * 1.6).r;' + (ul ? 'diffuseColor.rgb = teinter(diffuseColor.rgb, lireMat(vec2(vLoc.x, -vLoc.y) * 2.1, 5.).r, 2.4);' : '')); };
+  const cle = ultra() ? 'tissu-u' : 'tissu'; m.customProgramCacheKey = () => cle; return m;
 }
-function poserModele(k) { const l = monde && monde.bat && monde.bat[ORDRE.indexOf(k)], g = charges[k]; if (!l || !g || !g.length) return; l.forEach((im, q) => { im.geometry = g[q]; im.material = q ? matTissu() : matPierre(); im.userData.taille = TAILLE[k]; }); }
+function poserModele(k) { const l = monde && monde.bat && monde.bat[ORDRE.indexOf(k)], g = charges[k]; if (!l || !g || !g.length) return; l.forEach((im, q) => { im.geometry = g[q]; im.material = q ? matTissu() : matPierre(); im.userData.taille = TAILLE[k]; }); coupes = ''; }
 function batir() {
   const mp = new THREE.MeshStandardMaterial({ color: '#b9b5ab', roughness: .9 }), mc = new THREE.MeshStandardMaterial({ roughness: .75, side: THREE.DoubleSide });
   monde.bat = modeles().map((g, i) => g.map((geo, k) => { const im = new THREE.InstancedMesh(geo, k ? mc : mp, MAXB); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = ORDRE[i] + k; if (k) im.setColorAt(0, new THREE.Color()); monde.racine.add(im); return im; }));
@@ -563,7 +657,7 @@ let connus = null; const DUREE = 1.1, CHANTIER = 2.4, COURT = 1.3, MAXC = 12, ch
 let chantierVoulu = false; const chargerChantier = () => { if (chantierVoulu) return Promise.resolve(); chantierVoulu = true; return fetch(new URL('../assets/batiments/chantier.bin', import.meta.url)).then(q => { if (!q.ok) throw 0; return q.arrayBuffer(); }).then(b => { geoChantier = lireModele(b)[0]; }).catch(() => {}); };
 function outilChantier() { if (monde.chantier) return monde.chantier; const g = geoChantier.clone(); g.setAttribute('aNe', new THREE.InstancedBufferAttribute(new Float32Array(MAXC), 1)); const m = matPierre(), av = m.onBeforeCompile; m.onBeforeCompile = s => { av(s); naissant(s); }; m.customProgramCacheKey = () => 'chantier'; const im = new THREE.InstancedMesh(g, m, MAXC); im.name = 'chantier'; im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.customDepthMaterial = ombreNaissante(); monde.racine.add(im); return monde.chantier = im; }
 function ecrireChantiers() { if (!chantiers.size && !monde.chantier) return; const im = outilChantier(); let i = 0; for (const c of chantiers.values()) { monde.bat[c.k].forEach(b => { b.setMatrixAt(c.j, CACHE); b.instanceMatrix.needsUpdate = true; }); im.setMatrixAt(i, c.sol); im.geometry.attributes.aNe.array[i++] = Math.min(.999, c.t / c.duree); } im.count = i; im.instanceMatrix.needsUpdate = im.geometry.attributes.aNe.needsUpdate = true; }
-function avancerChantiers(dt) { if (!chantiers.size) return false; for (const [cle, c] of chantiers) { const a = c.t / c.duree; c.t += dt; const b = c.t / c.duree; for (const [s, r] of [[.17, .65], [.46, .7]]) if (a < s && b >= s) poussiere(c.x, c.y, c.z, r); if (!a && FOF.son) c.taire = FOF.son(c.duree < 2 ? 'chantier-court' : 'chantier-' + (MODELES[ORDRE[c.k]] || 'fort'), c.duree < 2 ? .10 : .165); if (b >= .9 && !c.leve) { c.leve = true; if (c.saute && c.taire) c.taire(); if (FOF.son) FOF.son('arrivee', c.duree < 2 ? .10 : .165); if (FOF.sonBatiment && c.duree >= 2) FOF.sonBatiment(ORDRE[c.k]); poussiere(c.x, c.y, c.z, .85); } if (b >= 1) { chantiers.delete(cle); monter(c); } } ecrireChantiers(); return true; }
+function avancerChantiers(dt) { if (!chantiers.size) return false; for (const [cle, c] of chantiers) { const a = c.t / c.duree; c.t += dt; const b = c.t / c.duree; for (const [s, r] of [[.17, .65], [.46, .7]]) if (a < s && b >= s) poussiere(c.x, c.y, c.z, r); if (!a && FOF.son) c.taire = FOF.son(c.duree < 2 ? 'chantier-court' : 'chantier-' + (MODELES[ORDRE[c.k]] || 'fort'), c.duree < 2 ? .10 : .165); if (b >= (FOF.sonPionAuClic ? .9 : 1) && !c.leve) { c.leve = true; if (c.saute && c.taire) c.taire(); if (FOF.son) FOF.son('arrivee', c.duree < 2 ? .10 : .165, undefined, 0, coteDe(c.x, c.y, c.z)); if (FOF.sonBatiment && c.duree >= 2) FOF.sonBatiment(ORDRE[c.k]); poussiere(c.x, c.y, c.z, .85); } if (b >= 1) { chantiers.delete(cle); monter(c); } } ecrireChantiers(); return true; }
 function monter(c) { etendards(); monde.bat[c.k].forEach(b => { b.setMatrixAt(c.j, c.m); b.instanceMatrix.needsUpdate = true; }); surgir(monde.bat[c.k], c.j, c.m); tweens[tweens.length - 1].surgir = true; }
 function sauterChantiers() { for (const c of chantiers.values()) if (c.t && c.t < c.duree * .9) { c.t = c.duree * .9; c.saute = true; } } // un clic passe directement a l'arrivee du batiment
 function poussiere(x, y, z, r) {
@@ -602,7 +696,20 @@ function cadre(rond, r1, r2, ep, bis) { // anneau ou cadre biseaute, face vers l
   const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), v = .86 + .14 * Math.sin(a * 5 + 1.3) * Math.sin(a * 11) + .05 * Math.sin(a * 37); c[i * 3] = v; c[i * 3 + 1] = v * (.985 + .015 * Math.sin(a * 3)); c[i * 3 + 2] = v; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; // patine : jamais une teinte unique
 }
 const CT = { mats: {} };
-const matCT = (cle, o) => CT.mats[cle] || (CT.mats[cle] = new THREE.MeshStandardMaterial({ vertexColors: true, ...o }));
+// NUANCIER : une image de 128 x 512 dessinee par le jeu (rien a telecharger). Une bande = une couleur, de l'ombre a gauche a la lumiere a droite : violet profond, couleur, puis ton chaud. Ajouter une bande suffit pour une nouvelle couleur de joueur
+const NU = { l: new Map(), n: 32, t: null, cv: null, copies: [] };
+function bande(hex) { if (!NU.cv) { NU.cv = document.createElement('canvas'); NU.cv.width = 128; NU.cv.height = 16 * NU.n; NU.t = new THREE.CanvasTexture(NU.cv); NU.t.colorSpace = THREE.SRGBColorSpace; NU.t.generateMipmaps = false; NU.t.minFilter = THREE.LinearFilter; }
+  if (NU.l.has(hex)) return NU.l.get(hex); const k = NU.l.size % NU.n, x = NU.cv.getContext('2d'), c = new THREE.Color(hex), h = {}; NU.l.set(hex, k); c.getHSL(h, THREE.SRGBColorSpace);
+  const ton = (dh, s, l) => new THREE.Color().setHSL((h.h + dh + 1) % 1, borne(h.s * s, 0, 1), borne(l, 0, 1), THREE.SRGBColorSpace), versV = borne(((.76 - h.h + 1.5) % 1) - .5, -.07, .07), versJ = borne(((.11 - h.h + 1.5) % 1) - .5, -.045, .045);
+  const A = [[0, ton(versV, .85, h.l * .26)], [.30, ton(versV * .5, 1, h.l * .58)], [.58, c], [.82, ton(versJ * .6, 1.02, h.l + (1 - h.l) * .20)], [1, ton(versJ, .95, h.l + (1 - h.l) * .52)]];
+  for (let y = 0; y < 16; y++) for (let i = 0; i < 128; i++) { const u = borne(i / 127 + (hach(y >> 2, k, 3) - .5) * .04, 0, 1); let j = 0; while (j < 3 && u > A[j + 1][0]) j++; const q = (u - A[j][0]) / (A[j + 1][0] - A[j][0]), m = A[j][1].clone().lerp(A[j + 1][1], borne(q, 0, 1)); x.fillStyle = '#' + m.getHexString(); x.fillRect(i, k * 16 + y, 1, 1); } // chaque ligne decalee : le degrade garde des traits de pinceau
+  NU.t.needsUpdate = true; NU.copies.forEach(t => { t.needsUpdate = true; }); return k; }
+function nuancer(m, hex, lueur) { const k = bande(hex), t = NU.t.clone(); t.offset.y = 1 - (k + 1) / NU.n; t.needsUpdate = true; NU.copies.push(t); m.color.set('#ffffff'); m.map = m.emissiveMap = t; m.emissive.set('#ffffff'); m.emissiveIntensity = lueur; return m; }
+function nuUV(g, anneau) { if (g.userData.nu) return g; g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, n = g.attributes.normal, h = b.max.y - b.min.y || 1, l = Math.max(b.max.x - b.min.x, .001), uv = new Float32Array(p.count * 2); // lumiere venue du haut a gauche, comme le soleil de la carte
+  for (let i = 0; i < p.count; i++) { const y = (p.getY(i) - b.min.y) / h, x = (p.getX(i) - b.min.x) / l, a = Math.atan2(p.getY(i), p.getX(i)) + Math.atan2(p.getZ(i), p.getX(i)); if (anneau) { const X = p.getX(i), Y = p.getY(i), r = Math.hypot(X, Y) || 1; uv[i * 2] = borne(.55 + .45 * (Y * .84 - X * .54) / r + (r > .78 ? .05 : -.07), .03, .97); } else uv[i * 2] = borne(.40 + .26 * y + .12 * (1 - x) + .12 * n.getY(i) - .08 * n.getX(i), .02, .98); uv[i * 2 + 1] = .5 / NU.n; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.userData.nu = true; return g; }
+const NUE = { or: ['#b98a3c', .24], clou: ['#e0b863', .30], orC: ['#e3ab45', .42], lisC: ['#ffd277', .40] };
+const matCT = (cle, o) => CT.mats[cle] || (CT.mats[cle] = (m => NUE[cle] ? nuancer(m, ...NUE[cle]) : o.nu ? nuancer(m, o.nu, .58) : m)(peindrePion(new THREE.MeshStandardMaterial({ vertexColors: true, ...(({ nu, ...q }) => q)(o) }), 1, 1.3, 1.1)));
 function souder(l) { // plusieurs petites pieces de meme matiere en une seule : un seul envoi a la carte graphique
   const P = [], N = [], I = []; for (const [g, x = 0, y = 0, z = 0, ry = 0] of l) { const o = P.length / 3, q = g.clone().applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (const i of q.index.array) I.push(i + o); q.dispose(); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.userData = { partage: true }; return g;
@@ -618,14 +725,14 @@ function couronneOr() { // un vrai cercle ouvert : bandeau, huit fleurons, perle
 function couronner(p, col) {
   const T = p.tyran;
   const K = couronneOr(), or = T ? matCT('orT', { color: '#1d1020', roughness: .4, metalness: .5, emissive: '#3a0610', emissiveIntensity: .6, side: THREE.DoubleSide }) : matCT('orC', { color: '#e3ab45', roughness: .32, metalness: .3, emissive: '#6b3d0c', emissiveIntensity: .85, side: THREE.DoubleSide }), lis = T ? matCT('lisT', { color: '#e02234', roughness: .3, emissive: '#e02234', emissiveIntensity: .8, vertexColors: false }) : matCT('lisC', { color: '#ffd277', roughness: .3, metalness: .25, emissive: '#7a4a12', emissiveIntensity: .8, vertexColors: false }), gem = T ? matCT('gT', { color: '#ff3a48', roughness: .12, emissive: '#e02234', emissiveIntensity: 1.1, vertexColors: false }) : matCT('g' + col, { color: col, roughness: .12, emissive: col, emissiveIntensity: .7, vertexColors: false });
-  const g = new THREE.Group(); for (const [geo, m] of [[K.g, or], [K.lis, lis], [K.gem, gem]]) { const q = new THREE.Mesh(geo, m); q.castShadow = true; g.add(q); }
+  const g = new THREE.Group(); for (const [geo, m] of [[K.g, or], [K.lis, lis], [K.gem, gem]]) { const q = new THREE.Mesh(nuUV(geo), m); q.castShadow = true; g.add(q); }
   g.position.set(0, .9, 0); g.rotation.x = .06; g.scale.setScalar(T ? 1.28 : 1.04); return g;
 }
 function contourner(p, col) { // monte ou remonte le contour d'un pion, et ceux des unites empilees derriere lui
   const m = contour(), k = m + col + (p.autres || '') + (p.tyran ? 'T' : ''); if (p.ct === k) return; p.ct = k; if (p.gct) p.gct.removeFromParent(); p.gct = null; if (p.vieille) p.vieille.visible = !m; if (!m) return;
-  const or = matCT('or', { color: '#b98a3c', roughness: .42, metalness: .3, emissive: '#3d230a', emissiveIntensity: .8 }), em = matCT('e' + col, { color: col, roughness: .28, emissive: col, emissiveIntensity: .62 }), cl = matCT('clou', { color: '#e0b863', roughness: .35, metalness: .3, emissive: '#4a2c0c', vertexColors: false }), clou = new THREE.SphereGeometry(.036, 8, 5);
-  const medaillon = (rond, dos) => { const g = new THREE.Group(), n = rond ? 'R' : 'C', pose = (geo, mat) => { const q = new THREE.Mesh(geo, mat); q.castShadow = true; g.add(q); return q; };
-    const b = pose(CT['a' + n] || (CT['a' + n] = cadre(rond, .93, .865, .2, .024)), or); pose(CT['b' + n] || (CT['b' + n] = cadre(rond, .875, .685, .15, .012)), em);
+  const or = matCT('or', { color: '#b98a3c', roughness: .42, metalness: .3, emissive: '#3d230a', emissiveIntensity: .8 }), em = matCT('e' + col, { nu: col, color: col, roughness: .28, emissive: col, emissiveIntensity: .62 }), cl = matCT('clou', { color: '#e0b863', roughness: .35, metalness: .3, emissive: '#4a2c0c', vertexColors: false }), clou = new THREE.SphereGeometry(.036, 8, 5);
+  const medaillon = (rond, dos) => { const g = new THREE.Group(), n = rond ? 'R' : 'C', pose = (geo, mat, an) => { const q = new THREE.Mesh(nuUV(geo, an), mat); q.castShadow = true; g.add(q); return q; };
+    const b = pose(CT['a' + n] || (CT['a' + n] = cadre(rond, .93, .865, .2, .024)), or); pose(CT['b' + n] || (CT['b' + n] = cadre(rond, .875, .685, .15, .012)), em, true);
     if (dos) { pose(rond ? G.rond : G.carre, matCT('fond', { color: '#2b1c30', roughness: .8, vertexColors: false })); return g; }
     p.bord = b; pose(CT['c' + n] || (CT['c' + n] = cadre(rond, .695, .65, .18, .016)), or);
     pose(CT['k' + n] || (CT['k' + n] = souder(Array.from({ length: 8 }, (_, i) => { const a = (i + .5) * Math.PI / 4, r = rond ? .78 : .671 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [clou, Math.cos(a) * r, Math.sin(a) * r, .15]; }))), cl); return g; };
@@ -639,7 +746,7 @@ function dessinerFace(p) {
   if (contour()) return dessinerFace2(p);
   const c = p.cv.getContext('2d'), S = 256; c.clearRect(0, 0, S, S); c.save();
   const rond = p.rond, R = rond ? 94 : 80; c.beginPath(); if (rond) c.arc(128, 128, R, 0, 7); else c.roundRect(128 - R, 128 - R, 2 * R, 2 * R, 18); c.fillStyle = '#4a4640'; c.fill(); c.clip();
-  const im = p.src && image(p.src); if (im && im.pret) { const e = Math.max(2 * R / im.width, 2 * R / im.height), w = im.width * e, h = im.height * e; c.drawImage(im, 128 - w / 2, p.chef ? 128 - R : 128 - h / 2, w, h); }
+  const im = p.src && image(p.src); if (im && im.pret) { const q = p.cadre, e = q ? 2 * R / q[2] : Math.max(2 * R / im.width, 2 * R / im.height), w = im.width * e, h = im.height * e; c.drawImage(im, 128 - (q ? q[0] * e : w / 2), 128 - (q ? q[1] * e : h / 2), w, h); }
   c.restore(); c.lineWidth = p.choisi ? 15 : 11; c.strokeStyle = p.choisi ? '#fff' : p.col; c.beginPath(); if (rond) c.arc(128, 128, R, 0, 7); else c.roundRect(128 - R, 128 - R, 2 * R, 2 * R, 18); c.stroke();
   if (p.force > 0) { if (FOF.reglesTel) { c.save(); c.translate(62, 66); c.scale(1.55, 1.55); c.translate(-50, -52); ecuForce(c, 50, 52, p.force); c.restore(); } else ecuForce(c, 50, 52, p.force); } // reglesTel : pose par le module telephone, chiffres plus gros
   if (p.nb > 1) pastille(c, 206, 202, 29, '#1c1712', p.nb, '#f1d488');
@@ -648,7 +755,7 @@ function dessinerFace(p) {
 }
 function dessinerFace2(p) { // l'image d'un cote, les chiffres de l'autre, par-dessus le contour en relief
   const c = p.cv.getContext('2d'), S = 256, R = p.rond ? 87 : 76; c.clearRect(0, 0, S, S); c.save(); c.beginPath(); if (p.rond) c.arc(128, 128, R, 0, 7); else c.roundRect(128 - R, 128 - R, 2 * R, 2 * R, 12); c.fillStyle = '#4a4640'; c.fill(); c.clip();
-  const im = p.src && image(p.src); if (im && im.pret) { const e = Math.max(2 * R / im.width, 2 * R / im.height), w = im.width * e, h = im.height * e; c.drawImage(im, 128 - w / 2, p.chef ? 128 - R : 128 - h / 2, w, h); }
+  const im = p.src && image(p.src); if (im && im.pret) { const q = p.cadre, e = q ? 2 * R / q[2] : Math.max(2 * R / im.width, 2 * R / im.height), w = im.width * e, h = im.height * e; c.drawImage(im, 128 - (q ? q[0] * e : w / 2), 128 - (q ? q[1] * e : h / 2), w, h); }
   c.lineWidth = 16; c.strokeStyle = 'rgba(18,8,24,.35)'; c.beginPath(); if (p.rond) c.arc(128, 128, R, 0, 7); else c.rect(128 - R, 128 - R, 2 * R, 2 * R); c.stroke(); c.restore(); p.tex.needsUpdate = true; // le contour fait une ombre sur l'image
   const d = p.cv2.getContext('2d'); d.clearRect(0, 0, S, S); const g = FOF.reglesTel;
   if (p.force > 0) { // plusieurs unites : la force totale, dans un ecu plus grand, avec deux ecus a la couleur du joueur derriere lui
@@ -681,42 +788,56 @@ function ombrerPions() {
 }
 let choix = null, vientDeBouger = false;
 function jetons() {
-  geosJeton(); const st = etat, vus = new Set(), gr = FOF.groupesPions = groupes(st), pj = st.players[st.cur], mil = st.phase === 'military' && !st.pending.length && !st.winner;
+  geosJeton(); const st = etat, vus = new Set(), gr = FOF.groupesPions = groupes(st), rs = monde.rs, V = derniereVue, moi = V.moi === undefined ? st.cur : V.moi, pj = st.players[st.cur], mil = st.phase === 'military' && !st.pending.length && !st.winner;
   const peut = o => o.leader ? !(pj.lConq || pj.lFought || pj.lMovesLeft <= 0) : !(o.fought || o.pacif || o.movesLeft <= 0);
   vientDeBouger = false;
   for (const loc in gr) {
-    const a = monde.ancres[loc]; if (!a) continue; const n = gr[loc].length, E = Math.min(1.75, 4.6 / n);
+    const a = monde.ancres[loc]; if (!a) continue; const n = gr[loc].length, mer = loc[0] === 's' && FOF.placeMer, base = mer ? a : monde.places[+loc.slice(1)] ? monde.places[+loc.slice(1)].pion : a;
+    // à terre : assez écartés pour ne pas se toucher si la case le permet, sinon serrés et rangés l'un devant l'autre
+    let E = Math.min(1.75, 4.6 / n); if (!mer && n > 1) for (const e of [2.5, 2.3, 2.1]) if (gr[loc].every((g, i) => { const q = deca(base, (i - (n - 1) / 2) * e, 0); return lieuEn(q.x, q.z) === loc; })) { E = e; break; }
+    const cote = !mer && repere === 'A' && loc[0] === 't' && st.players.some(q => q.alive && q.capital === +loc.slice(1)) ? ecartRoyal(+loc.slice(1), n, E) : 0;
     gr[loc].forEach((g, i) => {
       const it = g.rep, cle = (it.leader ? 'L' : it.uid) + '|' + g.owner, col = couleurDe(g.owner), mien = g.owner === st.cur; vus.add(cle);
       let p = pions.get(cle); const neuf = !p;
       if (neuf) {
         p = { g: new THREE.Group(), tete: new THREE.Group(), cv: document.createElement('canvas'), h: 0 }; p.cv.width = p.cv.height = 256; p.tex = new THREE.CanvasTexture(p.cv); p.tex.colorSpace = THREE.SRGBColorSpace; p.tex.anisotropy = 4;
-        p.mat = new THREE.MeshStandardMaterial({ color: col, roughness: .6 }); p.socles = [];
+        p.mat = peindrePion(new THREE.MeshStandardMaterial({ color: col, roughness: .6 })); p.socles = [];
         p.rond = it.leader || FOF.isElite(it.key); const dos = new THREE.Mesh(p.rond ? G.rond : G.carre, p.mat); dos.castShadow = true;
         const face = new THREE.Mesh(G.face, new THREE.MeshBasicMaterial({ map: p.tex, transparent: true, alphaTest: .02 })); face.position.z = .07; face.renderOrder = 3; p.tete.add(dos, face);
         if (it.leader) { const c = new THREE.Mesh(G.couronne, new THREE.MeshStandardMaterial({ color: '#e8b440', roughness: .4, metalness: .25, emissive: '#7a4a10', emissiveIntensity: .7 })); c.position.y = .8; c.castShadow = true; p.vieille = c; p.tete.add(c); p.tete.scale.setScalar(1.12); }
         p.halo = new THREE.Mesh(G.halo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthWrite: false })); p.halo.position.y = .05; p.g.add(p.tete, p.halo); scene.add(p.g); pions.set(cle, p);
       }
       const nMob = mien && mil ? g.list.filter(peut).length : 0, seul = g.list.length === 1;
-      Object.assign(p, { loc, owner: g.owner, chef: !!it.leader, tyran: !!(it.leader && st.players[g.owner].tyran), col, nb: g.list.length, autres: g.list.filter(o => o !== it).slice(0, 2).map(o => o.leader || FOF.isElite(o.key) ? 'R' : 'C').join(''), force: g.pw, piece: seul ? (it.leader ? 'L' : it.uid) : 'G', src: it.leader ? FOF.heroArt(st.players[g.owner].leader) : FOF.unitArt(it.key), mob: nMob ? (seul ? (it.leader ? pj.lMovesLeft : it.movesLeft) : nMob) : null, choisi: !!(mien && choix !== null && g.list.some(o => choix === (o.leader ? 'L' : o.uid))) });
+      Object.assign(p, { loc, owner: g.owner, chef: !!it.leader, tyran: !!(it.leader && st.players[g.owner].tyran), col, nb: g.list.length, autres: g.list.filter(o => o !== it).slice(0, 2).map(o => o.leader || FOF.isElite(o.key) ? 'R' : 'C').join(''), force: g.pw, piece: seul ? (it.leader ? 'L' : it.uid) : 'G', src: it.leader ? FOF.heroRond(st.players[g.owner].leader) : FOF.unitArt(it.key), cadre: it.leader ? null : FOF.CADRE[it.key], mob: nMob ? (seul ? (it.leader ? pj.lMovesLeft : it.movesLeft) : nMob) : null, choisi: !!(mien && choix !== null && g.list.some(o => choix === (o.leader ? 'L' : o.uid))) });
       const sig = [p.nb, p.autres, p.force, p.mob, p.choisi, p.src, col, p.tyran].join(); if (sig !== p.sig) { p.sig = sig; const av = p.ct; contourner(p, col); if (av !== p.ct) { p.bordM = null; if (p.face2) p.face2.visible = p.contact.visible = !!contour(); } dessinerFace(p); }
       const etages = contour() ? Math.min(3, p.nb) : p.nb; while (p.socles.length < etages) { const s = new THREE.Mesh(G.socle, p.mat); s.castShadow = s.receiveShadow = true; s.position.y = p.socles.length * .16; p.g.add(s); p.socles.push(s); }
       while (p.socles.length > etages) p.g.remove(p.socles.pop());
-      p.tete.position.y = etages * .16 + (p.chef ? .92 : .82); p.halo.visible = nMob > 0 || p.choisi; p.halo.material.color.set(p.choisi ? '#ffffff' : '#ffe9a8');
-      const e = Math.min(1, E / 1.6), dc = deca(loc[0] === 't' ? monde.places[+loc.slice(1)].pion : a, (i - (n - 1) / 2) * E, 0), but = new V3(dc.x, 0, dc.z); but.y = hauteur(but.x, but.z);
+      p.hTete = p.tete.position.y = etages * .16 + (p.chef ? .92 : .82); p.halo.visible = p.choisi; p.moi = g.owner === moi; p.agit = !!(V.agit && p.moi && g.list.some(o => FOF.peutAgir && FOF.peutAgir(st, st.players[moi], o.leader ? 'L' : o))); luire(p);
+      const e = mer ? 1 : Math.min(1, E / 1.6), pm = mer && FOF.placeMer(st, loc, g, 2.75 / monde.ech), dc = pm ? { x: a.x + (pm.x - rs.anchor[loc].x) * monde.ech, z: a.z + (pm.y - rs.anchor[loc].y) * monde.ech } : deca(base, cote + (i - (n - 1) / 2) * E, 0), but = new V3(dc.x, 0, dc.z); but.y = hauteur(but.x, but.z);
       p.ech = e; p.pop = p.pop || 1;
       if (neuf) { p.g.position.copy(but); if (anime() && !premier) tween(p, .42, t => { p.pop = Math.max(.01, (1 + .25 * Math.sin(t * Math.PI)) * Math.min(1, t * 2)); }); }
       else if (!p.but || p.but.distanceTo(but) > .01) {
         const de = p.g.position.clone(), L = de.distanceTo(but); if (L > .6) vientDeBouger = true;
-        if (anime()) tween(p, borne(.35 + L * .055, .35, .95), t => { const u = t * t * (3 - 2 * t); p.g.position.lerpVectors(de, but, u); const s = hauteur(p.g.position.x, p.g.position.z); p.g.position.y = Math.max(s, de.y + (but.y - de.y) * u) + Math.sin(Math.PI * u) * Math.min(1.8, L * .22); }); else p.g.position.copy(but);
+        const dur = borne(.35 + L * .055, .35, .95); if (L > .6 && FOF.sonPion) FOF.sonPion(anime() ? dur : 0, coteDe(but.x, but.y, but.z)); if (anime()) tween(p, dur, t => { const u = t * t * (3 - 2 * t); p.g.position.lerpVectors(de, but, u); const s = hauteur(p.g.position.x, p.g.position.z); p.g.position.y = Math.max(s, de.y + (but.y - de.y) * u) + Math.sin(Math.PI * u) * Math.min(1.8, L * .22); }); else p.g.position.copy(but);
       }
       p.but = but;
     });
   }
   pions.forEach((p, k) => { if (!vus.has(k)) { scene.remove(p.g); p.tex.dispose(); if (p.tex2) p.tex2.dispose(); p.mat.dispose(); for (let i = tweens.length; i--;) if (tweens[i].o === p) tweens.splice(i, 1); pions.delete(k); } });
   pions.forEach(p => { p.g.traverse(o => { if (o.isMesh && o.castShadow === effets.ombreDouce && (o.castShadow || o.userData.ombre)) { o.userData.ombre = true; o.castShadow = !effets.ombreDouce; } }); if (p.contact) p.contact.visible = !effets.ombreDouce && !!contour(); });
+  // la place de chacun : à quelle distance est son plus proche voisin de case
+  const lp = [...pions.values()]; lp.forEach(p => { p.voisin = 1e9; lp.forEach(q => { if (q !== p && q.loc === p.loc) p.voisin = Math.min(p.voisin, Math.hypot(q.but.x - p.but.x, q.but.z - p.but.z)); }); });
   premier = false; ombres();
 }
+// lueur des pions qui peuvent encore agir : un halo blanc très doux derrière le médaillon, qui respire au même rythme que dans la liste
+let tLueur = null, gLueur = null, devant = null, respT = 0;
+function luire(p) {
+  if (!p.agit) { if (p.lu) p.lu.visible = false; return; }
+  if (!tLueur) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = x.createRadialGradient(64, 64, 34, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(.28, 'rgba(255,255,255,1)'); r.addColorStop(.5, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); tLueur = new THREE.CanvasTexture(c); gLueur = new THREE.PlaneGeometry(2.9, 2.9); gLueur.userData = { partage: true }; }
+  if (!p.lu) { p.lu = new THREE.Mesh(gLueur, new THREE.MeshBasicMaterial({ map: tLueur, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .3, fog: false })); p.lu.position.z = -.06; p.lu.renderOrder = 2; p.tete.add(p.lu); }
+  p.lu.visible = true;
+}
+const souffleLueur = () => anime() ? .30 - .20 * Math.cos(performance.now() / 2800 * Math.PI * 2) : .36;
 let premier = true;
 function tween(o, d, f) { for (let i = tweens.length; i--;) if (tweens[i].o === o) tweens.splice(i, 1); tweens.push({ o, d, f, t: 0 }); f(0); sale = true; }
 
@@ -725,6 +846,13 @@ const cLin = new THREE.Color(), o3 = new THREE.Object3D();
 let derniereVue = {};
 // devant un batiment, les grands arbres sont coupes court : il reste lisible. Ils repoussent s'il disparait
 let coupes = '', coupesDe = null;
+const DEMI = 1.45, pas1 = 56; // l'empreinte d'un modele : une petite image, dessinee une fois
+function empreinte(k) { const g = charges[k] && charges[k][0]; if (!g) return null; if (g.userData.pied) return g.userData.pied;
+  const c = n => { const a = document.createElement('canvas'); a.width = a.height = Math.round(2 * DEMI * pas1); return a.getContext('2d'); }, net = c(), L = net.canvas.width, p = g.attributes.position, I = g.index, e = (k === 'C' ? 1.55 : 1.4) * TAILLE[k], n = I ? I.count : p.count, X = i => (p.getX(i) * e + DEMI) * pas1, Z = i => (p.getZ(i) * e + DEMI) * pas1;
+  net.fillStyle = net.strokeStyle = '#0f0'; net.lineWidth = 2; net.beginPath(); for (let i = 0; i < n; i += 3) { const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, d = I ? I.getX(i + 2) : i + 2; if (Math.min(p.getY(a), p.getY(b), p.getY(d)) * e > .12) continue; net.moveTo(X(a), Z(a)); net.lineTo(X(b), Z(b)); net.lineTo(X(d), Z(d)); net.closePath(); } net.fill(); net.stroke();
+  const flouter = s => { const a = c(); a.shadowColor = '#0f0'; a.shadowBlur = s * 2 * pas1; a.shadowOffsetX = L * 2; a.drawImage(net.canvas, -L * 2, 0); return a.canvas; };
+  return g.userData.pied = [[flouter(.05), .80, .02], [flouter(.17), .75, .10]]; }
+const lieuMat = (t, dc) => { const po = dc.port; if (po) { const a = Math.cos(po.rot) * po.ech, b = Math.sin(po.rot) * po.ech, x = po.x + .2 * a - .74 * b, z = po.z - .2 * b - .74 * a; if (lieuEn(x, z) === 't' + t && hauteur(x, z) > .1) return [x, z]; } const e0 = monde.places[t].ech, c = Math.cos(capBase), s = Math.sin(capBase), ou = e => [dc.x + (-.66 * c + .52 * s) * e0 * e, dc.z + (.66 * s + .52 * c) * e0 * e], loin = ou(1.24); return lieuEn(...loin) === 't' + t && hauteur(...loin) > .08 ? loin : ou(1); }; // ou se plante l'etendard d'un batiment
 // le sol autour des batiments : terre tassee et ombre (peintes dans tBatis, lues par le terrain), petit chemin vers le pion, touffes et cailloux du terrain au pied des murs
 const PIED = { P: [['fleurs', .85], ['ble', .62], ['haie', .42]], F: [['fourre', .62], ['fleurs', .5], ['fourre', .45]], M: [['eboulis', .75], ['rocB', .48], ['eboulis', .55]], Ma: [['roseaux', .55], ['fourre', .5], ['roseaux', .42]] };
 function pieds(st) {
@@ -732,19 +860,23 @@ function pieds(st) {
   x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
   const rond = (X, Z, r, coul, f, dur) => { const px = (X + monde.W / 2) * k, pz = (Z + monde.H / 2) * k, g = x.createRadialGradient(px, pz, r * k * dur, px, pz, r * k); g.addColorStop(0, `rgba(${coul},${f})`); g.addColorStop(1, `rgba(${coul},0)`); x.fillStyle = g; x.fillRect(px - r * k, pz - r * k, 2 * r * k, 2 * r * k); };
   st.map.terr.forEach(t => t.blds.forEach((b, i) => { const q = lieuBat(t.id, i, b), R = .80 * q.ech, pn = monde.places[t.id].pion, port = !!q.port;
-    rond(q.x, q.z, R * 1.28, '255,0,0', port ? .55 : .85, .30); if (!port) rond(q.x, q.z, R * 1.02, '0,255,0', 1, .62); else rond(q.x, q.z, R * .85, '0,255,0', .7, .5);
+    rond(q.x, q.z, R * 1.28, '255,0,0', port ? .55 : .85, .30); if (!port) rond(q.x, q.z, R * 1.02, '0,255,0', .35, .62); else rond(q.x, q.z, R * .85, '0,255,0', .5, .5);
+    { const e = empreinte(b.t), a = port ? q.port.rot : capBase + (hach(t.id, i, 5) - .5) * .5, X = port ? q.port.x : q.x, Z = port ? q.port.z : q.z, ca = Math.cos(a) * q.ech * k / pas1, sa = Math.sin(a) * q.ech * k / pas1, D = DEMI * pas1; // dans le sens de la lumiere : le soleil vient de -x, -z
+      if (e) for (const [im, f, dec] of e) { x.globalAlpha = f; x.setTransform(ca, -sa, sa, ca, (X + dec * .8 + monde.W / 2) * k, (Z + dec * .6 + monde.H / 2) * k); x.drawImage(im, -D, -D); } x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
+      const [mx, mz] = lieuMat(t.id, q); rond(mx + .02, mz + .015, .15, '0,255,0', .9, .2);
+      if (qualite !== 'basse') for (const im of monde.vege.children) { const l = im.userData.grands || im.userData.petits, r = (EMPRISE[im.name] || 0) * (im.userData.grands ? 3.4 : 1.5); if (l && r && im.name !== 'fleurs') for (const o of l) if (Math.hypot(o.x - q.x, o.z - q.z) < 1.9) rond(o.x + .03, o.z + .02, r * o.s, '0,255,0', .6, .25); } }
     const dx = pn.x - q.x, dz = pn.z - q.z, d = Math.hypot(dx, dz), co = (hach(t.id, i, 21) - .5) * .5; for (let u = R * .8; u < d - .45; u += .11) { const v = (u - R * .8) / Math.max(.1, d - R * .8), e = Math.sin(v * 3.14) * co; rond(q.x + dx / d * u - dz / d * e, q.z + dz / d * u + dx / d * e, .17, '255,0,0', .30 * (1 - .5 * v), 0); } // petit chemin
-    for (let j = 0; j < 13; j++) { const a = (j + hach(t.id * 3 + i, j, 5) * .8) / 13 * 6.283, av = Math.sin(a) * s + Math.cos(a) * c, rr = R * (.86 + .22 * hach(t.id + i, j, 7)) * (port ? 1.12 : 1); if (av > .55 && Math.abs(Math.sin(a) * c - Math.cos(a) * s) < .45) continue; // l'entree reste degagee
+    for (let j = 0; j < 13; j++) { const a = (j + hach(t.id * 3 + i, j, 5) * .8) / 13 * 6.283, av = Math.sin(a) * s + Math.cos(a) * c, rr = R * ((b.t === 'Ci' ? 1.04 : .86) + .22 * hach(t.id + i, j, 7)) * (port ? 1.12 : 1); if (av > .55 && Math.abs(Math.sin(a) * c - Math.cos(a) * s) < .45) continue; // l'entree reste degagee
       const X = q.x + Math.sin(a) * rr, Z = q.z + Math.cos(a) * rr; if (lieuEn(X, Z) !== 't' + t.id || hauteur(X, Z, true) < .12 || Math.hypot(X - pn.x, Z - pn.z) < .62) continue;
-      const [n, e] = PIED[t.biome][j % 3]; (L[n] = L[n] || []).push([X, Z, e * (.75 + .5 * hach(i, j, 9)) * (.7 + .3 * q.ech), hach(j, t.id, 3) * 6.28, hach(j, i, 2)]); } }));
+      const [n, e] = PIED[t.biome][j % 3]; if (n !== 'fleurs' && n !== 'ble' && n !== 'roseaux') rond(X + .02, Z + .015, (EMPRISE[n] || .1) * e * 1.4, '0,255,0', .6, .25); (L[n] = L[n] || []).push([X, Z, e * (.75 + .5 * hach(i, j, 9)) * (.7 + .3 * q.ech), hach(j, t.id, 3) * 6.28, hach(j, i, 2)]); } }));
   // rien ne pousse a travers le quai d'un port
   const quais = st.map.terr.flatMap(t => t.blds.map((b, i) => lieuBat(t.id, i, b)).filter(q => q.port)), mq = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
   for (const im of monde.vege.children) { const l = im.userData.petits; if (!l) continue; const caches = im.userData.caches || (im.userData.caches = new Map()); let chg = false;
     l.forEach((o, i) => { const c = quais.some(q => Math.hypot(o.x - q.x, o.z - q.z) < .78 * q.ech); if (c === caches.has(i)) return; chg = true; if (c) { im.getMatrixAt(i, mq); caches.set(i, mq.clone()); im.setMatrixAt(i, zero); } else { im.setMatrixAt(i, caches.get(i)); caches.delete(i); } }); if (chg) im.instanceMatrix.needsUpdate = true; }
   U.tBatis.value.needsUpdate = true; if (monde.touffes) { monde.touffes.removeFromParent(); monde.touffes.children.forEach(m => { m.material.dispose(); m.dispose(); }); }
   const G = monde.touffes = new THREE.Group(), cl = new THREE.Color(); G.name = 'pieds des batiments'; monde.racine.add(G);
-  for (const n in L) { const roc = n === 'rocB' || n === 'eboulis', m = roc ? matRoche() : new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, map: texture('feuille', true, true), alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide }); if (!roc) auVent(m, SOUPLE[n] || 0, ['ble', 'roseaux', 'fleurs'].includes(n));
-    const im = new THREE.InstancedMesh(KIT[n], m, L[n].length); L[n].forEach(([X, Z, e, r, h], i) => { o3.position.set(X, hauteur(X, Z) - .025, Z); o3.rotation.set(0, r, 0); o3.scale.set(e, e * (.8 + .4 * h), e); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); im.setColorAt(i, cl.setHSL(.09 + .05 * (h - .5), .35, .84 + .16 * h)); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; G.add(im); }
+  for (const n in L) { const roc = n === 'rocB' || n === 'eboulis', m = roc ? matRoche() : new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true, map: imageDe(n), alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide }); if (!roc) auVent(m, SOUPLE[n] || 0, ['ble', 'roseaux', 'fleurs'].includes(n));
+    const im = new THREE.InstancedMesh(forme(n), m, L[n].length); L[n].forEach(([X, Z, e, r, h], i) => { o3.position.set(X, (EMPRISE[n] ? piedSol(X, Z, EMPRISE[n] * e) : hauteur(X, Z)) - .025, Z); o3.rotation.set(0, r, 0); o3.scale.set(e, e * (.8 + .4 * h), e); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); im.setColorAt(i, cl.setHSL(.09 + .05 * (h - .5), .35, .84 + .16 * h)); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; G.add(im); }
 }
 function degager(st) {
   const l = []; st.map.terr.forEach(t => t.blds.forEach((b, i) => { const p = lieuBat(t.id, i, b); l.push([p.x, p.z, p.ech]); }));
@@ -760,7 +892,7 @@ function maj(st, v, couleur) {
   st.map.terr.forEach(t => t.blds.forEach(b => chargerModele(b.t)));
   if (!monde) return; derniereVue = v; if (etat && etat.t0 !== st.t0) { premier = true; } etat = st; couleurDe = couleur;
   const E = monde.etat; E.fill(0); monde.st.map.terr.forEach((t, i) => { E[(256 + i) * 4 + 3] = MOTIF[t.biome]; }); /* ligne 2 : le type de terrain */ const mettre = (n, l, c, x) => { E[(l * 128 + n) * 4 + c] = x; };
-  st.map.terr.forEach(t => { if (t.ctrl === null) return; cLin.set(couleur(t.ctrl)); [cLin.r, cLin.g, cLin.b, 1].forEach((x, k) => mettre(t.id, 0, k, x)); const q = st.players[t.ctrl]; if (q.alive && q.capital === t.id) mettre(t.id, 1, 2, repere === 'B' ? 2 : 1); });
+  st.map.terr.forEach(t => { if (t.ctrl === null) return; cLin.set(couleur(t.ctrl)); [cLin.r, cLin.g, cLin.b, 1].forEach((x, k) => mettre(t.id, 0, k, x)); const q = st.players[t.ctrl]; if (q.alive && q.capital === t.id) mettre(t.id, 1, 2, repere === 'B' ? 2 : 1); }); monde.gris = v.gris ? 1 : 0; sale = true;
   const marque = (loc, k) => mettre(+loc.slice(1), loc[0] === 't' ? 1 : 3, k, 1);
   Object.keys(v.reach || {}).forEach(l => marque(l, 0)); (v.picks || []).forEach(t => marque('t' + t, 0)); if (v.sel) marque(v.sel, 1); if (survol) marque(survol, 3);
   monde.pulse = !!(v.reach || (v.picks && v.picks.length)); U.tEtat.value.needsUpdate = true; choix = v.piece === undefined ? null : v.piece;
@@ -768,7 +900,7 @@ function maj(st, v, couleur) {
   const n = ORDRE.map(() => 0), vus = new Map(), neufs = []; monde.marteaux = v.batir || []; for (let i = tweens.length; i--;) if (tweens[i].surgir) tweens[i].f(1), tweens.splice(i, 1); degager(st);
   st.map.terr.forEach(t => {
     const a = monde.ancres['t' + t.id]; if (!a) return; const nb = t.blds.length;
-    t.blds.forEach((b, i) => { for (const k of b.fort ? [ORDRE.indexOf(b.t), 6] : [ORDRE.indexOf(b.t)]) { const j = n[k]++; const dc = lieuBat(t.id, i, b), po = dc.port, ys = hauteur(dc.x, dc.z) - .02 - .035 * dc.ech; if (po) o3.position.set(po.x, 0, po.z); else o3.position.set(dc.x, ys, dc.z); o3.rotation.set(0, po ? po.rot : capBase + (hach(t.id, i, 5) - .5) * .5, 0); o3.scale.setScalar((k === 0 ? 1.55 : 1.4) * dc.ech * (monde.bat[k][0].userData.taille || 1)); o3.updateMatrix(); const cb = t.id + ':' + i + ':' + b.t + (k === 6 ? '+' : ''); vus.set(cb, [dc.x, ys, dc.z, b.o]); if (connus && connus.t0 === st.t0 && !connus.l.has(cb)) neufs.push([k, j, o3.matrix.clone(), dc.x, ys, dc.z, cb]); const cc = chantiers.get(cb); if (cc) { cc.k = k; cc.j = j; cc.m = o3.matrix.clone(); } monde.bat[k].forEach((im, q) => { im.setMatrixAt(j, o3.matrix); if (q) im.setColorAt(j, cLin.set(couleur(b.o))); }); } });
+    t.blds.forEach((b, i) => { for (const k of b.fort ? [ORDRE.indexOf(b.t), 6] : [ORDRE.indexOf(b.t)]) { const j = n[k]++; const dc = lieuBat(t.id, i, b), po = dc.port, ys = hauteur(dc.x, dc.z) - .02 - (b.t === 'T' || b.t === 'A' ? .015 : .035) * dc.ech; if (po) o3.position.set(po.x, 0, po.z); else o3.position.set(dc.x, ys, dc.z); o3.rotation.set(0, po ? po.rot : capBase + (hach(t.id, i, 5) - .5) * .5, 0); o3.scale.setScalar((k === 0 ? 1.55 : 1.4) * dc.ech * (monde.bat[k][0].userData.taille || 1)); o3.updateMatrix(); const cb = t.id + ':' + i + ':' + b.t + (k === 6 ? '+' : ''); vus.set(cb, [dc.x, ys, dc.z, b.o]); if (connus && connus.t0 === st.t0 && !connus.l.has(cb)) neufs.push([k, j, o3.matrix.clone(), dc.x, ys, dc.z, cb]); const cc = chantiers.get(cb); if (cc) { cc.k = k; cc.j = j; cc.m = o3.matrix.clone(); } monde.bat[k].forEach((im, q) => { im.setMatrixAt(j, o3.matrix); if (q) im.setColorAt(j, cLin.set(couleur(b.o))); }); } });
   });
   monde.bat.forEach((l, k) => l.forEach((im, q) => { im.count = n[k]; im.instanceMatrix.needsUpdate = true; if (q) im.instanceColor.needsUpdate = true; }));
   if (anime() && !document.hidden) { // apparitions et disparitions
@@ -776,7 +908,7 @@ function maj(st, v, couleur) {
     if (connus && connus.t0 === st.t0) for (const [c, q] of connus.l) if (!vus.has(c)) poussiere(q[0], q[1], q[2], .8);
   }
   for (const c of chantiers.keys()) if (!vus.has(c)) chantiers.delete(c);
-  connus = { t0: st.t0, l: vus }; ecrireChantiers(); etendards();
+  connus = { t0: st.t0, l: vus }; ecrireChantiers(); etendards(); if (petits) petits.maj(st);
   jetons(); marteaux(); ombres();
 }
 // un étendard au blason de son maître devant chaque bâtiment, plus grand à la capitale. Une seule forme et une image par joueur.
@@ -784,9 +916,9 @@ const GE = {}; let texE = [];
 function geoEtendard() {
   if (GE.g) return GE.g; const t = new THREE.PlaneGeometry(.46, .62, 6, 5), p = t.attributes.position, u = t.attributes.uv; // la toile, à deux pointes
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) / .23, y = p.getY(i); if (y < -.3) p.setY(i, y + .11 * (1 - Math.abs(x))); p.setZ(i, .035 * Math.sin(x * 3.1 + 1)); u.setY(i, (p.getY(i) + .31) / .62); }
-  t.computeVertexNormals(); t.translate(0, .80, .03);
+  t.computeVertexNormals(); t.translate(0, .80, .085);
   const bois = g => { const q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, -1, -1); return g; }, n = g => { const k = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(k.attributes)) if (!['position', 'normal', 'uv'].includes(a)) k.deleteAttribute(a); return k; };
-  const l = [t, bois(new THREE.CylinderGeometry(.018, .024, 1.2, 7).translate(0, .6, 0)), bois(new THREE.CylinderGeometry(.015, .015, .56, 6).rotateZ(Math.PI / 2).translate(0, 1.11, .015)), bois(new THREE.SphereGeometry(.036, 8, 6).translate(0, 1.22, 0))].map(n), N = l.reduce((s, g) => s + g.attributes.position.count, 0), g = new THREE.BufferGeometry();
+  const l = [t, bois(new THREE.CylinderGeometry(.018, .024, 1.2, 7).translate(0, .6, 0)), bois(new THREE.CylinderGeometry(.015, .015, .56, 6).rotateZ(Math.PI / 2).translate(0, 1.11, .045)), bois(new THREE.SphereGeometry(.036, 8, 6).translate(0, 1.22, 0))].map(n), N = l.reduce((s, g) => s + g.attributes.position.count, 0), g = new THREE.BufferGeometry();
   for (const [a, k] of [['position', 3], ['normal', 3], ['uv', 2]]) { const T = new Float32Array(N * k); let o = 0; for (const q of l) { T.set(q.attributes[a].array, o); o += q.attributes[a].array.length; } g.setAttribute(a, new THREE.BufferAttribute(T, k)); }
   g.userData = { partage: true }; return GE.g = g;
 }
@@ -797,19 +929,62 @@ function matEtendard(tex) {
   m.customProgramCacheKey = () => 'etendard'; return m;
 }
 function peindreEtendard(i) { const t = texE[i]; FOF.Blasons.etendard(t.image, i, couleurDe(i)); t.needsUpdate = true; t.cle = FOF.Blasons.pour(i) + couleurDe(i) + FOF.Blasons.pret; }
+// la place du grand étendard : sur la terre de la case, à côté du pion et pas derrière lui. ecartRoyal : de combien les pions se rangent de l'autre côté
+function lieuRoyal(t) {
+  const pl = monde.places[t]; if (pl.royal && pl.royal.cap === capBase) return pl.royal; const pn = pl.pion, L = 't' + t; let m = null, bs = -1e9;
+  for (const sg of [1, -1]) for (const U of [1.1, 1.4, 1.7, 2, 2.3, 2.6]) for (const v of [-1.5, -1.1, -.7, -.3, .1]) { const q = deca(pn, sg * U, v); let n = 0; for (const [a, b] of [[0, 0], [.6, 0], [-.6, 0], [0, .55], [0, -.55]]) { const k = deca(q, a, b); if (lieuEn(k.x, k.z) === L) n += a || b ? .5 : 3; }
+    n -= 1.6 * Math.max(0, ...pl.bat.map(b => 1.25 - Math.hypot(b.x - q.x, b.z - q.z))); n -= .9 * Math.abs(U - 1.9) + .25 * Math.max(0, v + .7); if (n > bs) { bs = n; m = { x: q.x, z: q.z, u: sg * U, cap: capBase }; } }
+  return pl.royal = m;
+}
+function ecartRoyal(t, n, E) { // n pions espacés de E
+  const pl = monde.places[t], R = lieuRoyal(t), sg = -Math.sign(R.u), L = 't' + t; let s = 0, bs = -1e9;
+  for (const d of [0, .3, .6, .9, 1.2, 1.5]) { let q = -.25 * d; for (let i = 0; i < n; i++) { const u = sg * d + (i - (n - 1) / 2) * E, k = deca(pl.pion, u, 0), k2 = deca(pl.pion, u + sg * .6, 0); if (lieuEn(k.x, k.z) !== L) q -= 4; if (lieuEn(k2.x, k2.z) !== L) q -= .6; q -= 1.3 * Math.max(0, 2.2 - Math.abs(u - R.u)); q -= .9 * Math.max(0, ...pl.bat.map(b => 1.1 - Math.hypot(b.x - k.x, b.z - k.z))); } if (q > bs) { bs = q; s = sg * d; } }
+  return s;
+}
 function etendards() {
   if (!FOF.Blasons || !monde || !etat || !monde.bat) return; const st = etat, l = st.players.map(() => []);
   st.map.terr.forEach(t => { const pl = monde.places[t.id]; if (!pl) return; const cap = t.ctrl !== null && st.players[t.ctrl].capital === t.id; let grand = cap;
-    t.blds.forEach((b, i) => { if (chantiers.has(t.id + ':' + i + ':' + b.t)) return; const dc = lieuBat(t.id, i, b), g = grand && b.o === t.ctrl ? 1.55 : 1.05; if (g > 1.5) grand = false; const c = Math.cos(capBase), s = Math.sin(capBase), dx = -.66 * pl.ech, dz = .52 * pl.ech, x = dc.x + dx * c + dz * s, z = dc.z - dx * s + dz * c; o3.position.set(x, hauteur(x, z) - .03, z); o3.rotation.set(0, capBase + .12, 0); o3.scale.setScalar(g * pl.ech); o3.updateMatrix(); l[b.o].push(o3.matrix.clone()); }); });
+    t.blds.forEach((b, i) => { if (chantiers.has(t.id + ':' + i + ':' + b.t)) return; const dc = lieuBat(t.id, i, b), g = grand && b.o === t.ctrl ? 1.55 : 1.05; if (g > 1.5) grand = false; const c = Math.cos(capBase), s = Math.sin(capBase), [x, z] = lieuMat(t.id, dc); o3.position.set(x, piedSol(x, z, .05) - .05, z); o3.rotation.set(0, capBase + .12, 0); o3.scale.setScalar(g * pl.ech); o3.updateMatrix(); l[b.o].push(o3.matrix.clone()); }); });
+  const royaux = [];
   if (repere === 'A') st.players.forEach(q => { const pl = q.alive && q.capital !== null && monde.places[q.capital]; if (!pl) return; // capitale A : un grand etendard plante a cote du pion, du cote ou il y a de la terre
-    const c = Math.cos(capBase), s = Math.sin(capBase), pn = pl.pion, k = FOF.reglesTel ? 2.9 : 2.5; let m = null, bs = -1e9; for (const [u, v] of [[1.45, -.35], [-1.45, -.35], [1.25, -1], [-1.25, -1], [1.2, .5], [-1.2, .5], [0, -1.5]]) { const x = pn.x + u * c + v * s, z = pn.z - u * s + v * c, l2 = lieuEn(x, z) === 't' + q.capital ? 2 : 0, n = l2 - Math.min(...pl.bat.map(b => Math.max(0, .8 - Math.hypot(b.x - x, b.z - z)))) + (v > 0 ? -.3 : 0); if (n > bs) { bs = n; m = { x, z }; } }
-    o3.position.set(m.x, hauteur(m.x, m.z) - .05, m.z); o3.rotation.set(0, capBase + .08, 0); o3.scale.setScalar(k); o3.updateMatrix(); l[q.id].push(o3.matrix.clone()); });
+    const m = lieuRoyal(q.capital);
+    royaux.push({ i: q.id, t: q.capital, x: m.x, z: m.z }); });
   const e = monde.etend = monde.etend || [];
   l.forEach((ms, i) => { if (!texE[i]) { const c = document.createElement('canvas'); c.width = 192; c.height = 256; texE[i] = new THREE.CanvasTexture(c); texE[i].colorSpace = THREE.SRGBColorSpace; texE[i].anisotropy = 8; }
     if (texE[i].cle !== FOF.Blasons.pour(i) + couleurDe(i) + FOF.Blasons.pret) peindreEtendard(i);
     if (!e[i]) { e[i] = new THREE.InstancedMesh(geoEtendard(), matEtendard(texE[i]), MAXB); e[i].name = 'etendard' + i; e[i].castShadow = e[i].receiveShadow = true; e[i].frustumCulled = false; monde.racine.add(e[i]); }
-    ms.slice(0, MAXB).forEach((m, k) => e[i].setMatrixAt(k, m)); e[i].count = Math.min(MAXB, ms.length); e[i].instanceMatrix.needsUpdate = true; }); ombres();
+    ms.slice(0, MAXB).forEach((m, k) => e[i].setMatrixAt(k, m)); e[i].count = Math.min(MAXB, ms.length); e[i].instanceMatrix.needsUpdate = true; }); dresser(royaux); ombres();
 }
+/* ---------- le signe de la capitale : une place de pierre cerclée d'or, et l'étendard de son maître sous une couronne. Rien d'autre sur la carte n'est aussi haut. ---------- */
+function pierreRoyale() { // trois marches aux bords usés, chaque dalle d'un ton un peu différent
+  if (GE.p) return GE.p; const g = new THREE.LatheGeometry([[0, .46], [.30, .46], [.335, .445], [.35, .41], [.35, .31], [.52, .30], [.555, .285], [.57, .25], [.57, .14], [.76, .13], [.80, .11], [.815, .07], [.84, -.7]].map(q => new THREE.Vector2(...q)), 64).toNonIndexed(), p = g.attributes.position, C = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, r = Math.hypot(x, z), et = r < .36 ? 0 : r < .58 ? 1 : 2, a = (Math.atan2(z, x) / (Math.PI * 2) + .5) * [8, 12, 16][et], d = Math.floor(a), f = a - d, h = Math.abs(Math.sin(d * 12.9898 + et * 78.233) * 43758.5453) % 1, v = (.78 + .34 * h) * (f < .06 || f > .94 ? .62 : 1); for (let k = 0; k < 3; k++) { C[(i + k) * 3] = v; C[(i + k) * 3 + 1] = v * (.97 - .05 * h); C[(i + k) * 3 + 2] = v * (.92 - .1 * h); } }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.userData = { partage: true }; return GE.p = g;
+}
+const OR_L = 4.5, OR_H = .35; // taille de la toile, et de combien on la hisse
+function dorures(haut) { // le cerclage des marches, ou la hampe et sa traverse
+  const k = haut ? 'oh' : 'ob', a = Math.PI / 2, B = 1.11 * OR_L + OR_H; if (GE[k]) return GE[k];
+  return GE[k] = souder(!haut ? [[new THREE.TorusGeometry(.345, .026, 8, 48).rotateX(a), 0, .43], [new THREE.TorusGeometry(.565, .03, 8, 56).rotateX(a), 0, .27], [new THREE.TorusGeometry(.808, .04, 8, 64).rotateX(a), 0, .095], [new THREE.TorusGeometry(.10, .035, 8, 20).rotateX(a), 0, .5]]
+    : [[new THREE.CylinderGeometry(.062, .085, B - .1, 12), 0, B / 2 + .25], [new THREE.CylinderGeometry(.06, .06, 2.5, 10).rotateZ(a), 0, B, .13], [new THREE.SphereGeometry(.125, 12, 8), -1.27, B, .13], [new THREE.SphereGeometry(.125, 12, 8), 1.27, B, .13], [new THREE.SphereGeometry(.16, 14, 10), 0, B + 1.28]]);
+}
+function royal(i) {
+  const g = new THREE.Group(), K = couronneOr(), col = couleurDe(i), or = matCT('lisC', { color: '#ffd277', roughness: .3, metalness: .25, emissive: '#7a4a12', emissiveIntensity: .8, vertexColors: false }), pose = (geo, m, y = 0, k = 1) => { const q = new THREE.Mesh(nuUV(geo), m); q.position.y = y; q.scale.setScalar(k); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
+  pose(pierreRoyale(), matCT('pRoy', { color: '#c9b596', roughness: .88 })); pose(dorures(false), or); const bas = g, h = new THREE.Group(), B = 1.11 * OR_L + OR_H, porter = (...a) => { const q = pose(...a); h.add(q); return q; }; bas.add(h); g.userData.haut = h; porter(dorures(true), or);
+  const t = new THREE.InstancedMesh(geoToile(), matEtendard(texE[i]), 1); t.setMatrixAt(0, new THREE.Matrix4().makeScale(OR_L, OR_L, OR_L).setPosition(0, OR_H, 0)); t.castShadow = true; t.frustumCulled = false; h.add(t);
+  // couronne fermée, coiffée à la couleur du joueur : celle des dirigeants, ouverte, ne lui ressemble pas
+  porter(GE.b || (GE.b = Object.assign(new THREE.SphereGeometry(.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.25, 1), { userData: { partage: true } })), matCT('b' + col, { color: col, roughness: .7, emissive: col, emissiveIntensity: .35, vertexColors: false }), B + .2, 1.6);
+  for (const [geo, m] of [[K.g, matCT('orC', { color: '#e3ab45', roughness: .32, metalness: .3, emissive: '#6b3d0c', emissiveIntensity: .85, side: THREE.DoubleSide })], [K.lis, or], [K.gem, matCT('g' + col, { color: col, roughness: .12, emissive: col, emissiveIntensity: .7, vertexColors: false })]]) porter(geo, m, B + .12, 1.68);
+  g.name = 'royal' + i; return g;
+}
+function geoToile() { if (GE.t) return GE.t; const g = geoEtendard().clone(), u = g.attributes.uv, n = [...Array(u.count).keys()].filter(i => u.getX(i) > -.5), h = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) { const q = g.attributes[a], T = new Float32Array(n.length * q.itemSize); n.forEach((i, k) => { for (let c = 0; c < q.itemSize; c++) T[k * q.itemSize + c] = q.array[i * q.itemSize + c]; }); h.setAttribute(a, new THREE.BufferAttribute(T, q.itemSize)); } h.userData = { partage: true }; return GE.t = h; }
+function dresser(l) {
+  const R = monde.royaux = monde.royaux || {}; for (const i in R) if (!l.some(q => q.i === +i && R[i].userData.col === couleurDe(q.i))) { monde.racine.remove(R[i]); delete R[i]; }
+  l.forEach(q => { const g = R[q.i] || (R[q.i] = royal(q.i)); if (!g.parent) monde.racine.add(g); g.userData.col = couleurDe(q.i); g.userData.loc = 't' + q.t; g.position.set(q.x, hauteur(q.x, q.z), q.z); }); grandirRoyaux();
+}
+// de loin, l'étendard se penche vers le joueur pour rester lisible
+let grosRoyal = 1; function grandirRoyaux() { const R = monde && monde.royaux; if (R) for (const i in R) { const g = R[i], loin = borne((grosRoyal - 1) / .5, 0, 1); let k = .62 * (1 + (Math.min(grosRoyal, 1.6) - 1) * 1.35); g.rotation.y = vue.cap; g.userData.haut.rotation.x = -.34 * vue.inc * loin;
+  if (loin > 0 && larg) { const p = g.position, a = projeter(p.x, p.y, p.z), inc = .34 * vue.inc * loin, H = 6.9 * k, h = projeter(p.x - Math.sin(vue.cap) * Math.sin(inc) * H, p.y + Math.cos(inc) * H, p.z - Math.cos(vue.cap) * Math.sin(inc) * H), lim = (FOF.reglesTel ? 64 : Math.min(hautBut, 88)) + 4; if (h.y < lim && a.y > lim + 20) k *= Math.max(.66, 1 - loin * (1 - (a.y - lim) / (a.y - h.y))); } // tout en haut de l'écran : il se tasse un peu plutôt que de passer sous les panneaux
+  g.scale.setScalar(k); } }
 let mMarteau = null; const lMarteaux = [];
 function marteaux() {
   if (!mMarteau) { // le maillet de l'interface, en aplat au pinceau, sur un disque plat (choix du 01/01/2027)
@@ -864,6 +1039,7 @@ regler();
 let fine = true;
 function finesse(w, h) { const e = devicePixelRatio || 1; if (FOF.lent && qualite === 'basse') return .8; if (qualite === 'basse') return Math.min(e, fine ? 2 : 1.5); const n = Math.min(e, 2); return fine ? Math.max(n, Math.min(2, Math.sqrt(6e6 / (w * h)))) : n; }
 function surveiller(ms) { if (ms > 400 || (!fine && (!auto || qualite === 'basse'))) return; durees.push(ms); if (durees.length < 60) return; const m = durees.sort((a, b) => a - b)[30]; durees.length = 0; if (fine) { if (m > 21) { fine = false; larg = 0; sale = true; } return; } if (m > 30) { auto = false; setTimeout(() => FOF.Plateau.qualite('basse')); } }
+function coteDe(x, y, z) { return cam && larg ? borne(projeter(x, y, z).x / larg * 2 - 1, -1, 1) : 0; }
 function projeter(x, y, z) { const v = new V3(x, y, z).project(cam); return { x: (v.x + 1) / 2 * larg, y: (1 - v.y) / 2 * haut }; }
 function ecran(loc) { const a = monde && monde.ancres[loc]; return a ? projeter(a.x, hauteur(a.x, a.z) + .4, a.z) : null; }
 function rayon(cx, cy) { const r = toile.getBoundingClientRect(), n = new THREE.Vector2((cx - r.left) / r.width * 2 - 1, 1 - (cy - r.top) / r.height * 2), R = new THREE.Raycaster(); R.setFromCamera(n, cam); return R.ray; }
@@ -872,7 +1048,7 @@ function auSol(ray) { // marche le long du rayon jusqu'au relief
   for (let i = 0; i < 400; i++, t += pas) { ray.at(t, p); if (p.y <= hauteur(p.x, p.z)) { let a = t - pas, b = t; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; ray.at(m, p); if (p.y <= hauteur(p.x, p.z)) b = m; else a = m; } return ray.at(b, p); } if (p.y < 0) return p; } return null;
 }
 function surPlan(ray) { const t = -ray.origin.y / ray.direction.y; return t > 0 ? ray.at(t, new V3()) : null; }
-const rayonPx = q => { const a = projeter(q.g.position.x, q.g.position.y + q.tete.position.y, q.g.position.z), k = .84 * q.g.scale.x, b = projeter(q.g.position.x + Math.cos(vue.cap) * k, q.g.position.y + q.tete.position.y, q.g.position.z - Math.sin(vue.cap) * k); return Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)); };
+const rayonPx = q => { const a = projeter(q.g.position.x, q.g.position.y + q.hTete, q.g.position.z), k = .84 * q.g.scale.x, b = projeter(q.g.position.x + Math.cos(vue.cap) * k, q.g.position.y + q.hTete, q.g.position.z - Math.sin(vue.cap) * k); return Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)); };
 // doigt sur petit écran : si les cases sont serrées et que le doigt en couvre plusieurs, on s'approche d'abord au lieu de choisir au hasard
 function serre() { const l = monde.st.map.terr.map(t => ecran('t' + t.id)).filter(Boolean), d = l.map(a => Math.min(...l.map(b => a === b ? 1e9 : Math.hypot(a.x - b.x, a.y - b.y)))).sort((a, b) => a - b); return d[d.length >> 1]; }
 function approcher(cx, cy) {
@@ -882,9 +1058,11 @@ function approcher(cx, cy) {
 }
 function toucher(cx, cy) { // ce qui est sous le pointeur : un jeton d'abord, sinon la case
   if (!monde) return null; const r = rayon(cx, cy); let best = null, bd = 1e9; const c = new V3();
-  pions.forEach(p => { if (!p.g.visible) return; const e = p.g.scale.x; for (const [dy, R] of [[p.tete.position.y, .84], [.15, .6]]) { c.copy(p.g.position); c.y += dy * e; if (r.distanceSqToPoint(c) < (R * e) ** 2) { const d = c.distanceTo(r.origin); if (d < bd) { bd = d; best = p; } } } });
-  if (best) { const s = projeter(best.g.position.x, best.g.position.y + best.tete.position.y, best.g.position.z); return { loc: best.loc, tk: { piece: best.piece, own: best.owner, x: s.x, y: s.y, r: larg ? rayonPx(best) : 20 } }; }
+  pions.forEach(p => { if (!p.g.visible) return; const e = p.g.scale.x; for (const [dy, R] of [[p.hTete, .84], [.15, .6]]) { c.copy(p.g.position); c.y += dy * e; if (r.distanceSqToPoint(c) < (R * e) ** 2) { const d = c.distanceTo(r.origin) - (p.avance || 0) * 4; if (d < bd) { bd = d; best = p; } } } });
+  if (best !== devant) { devant = best; sale = true; }
+  if (best) { const s = projeter(best.g.position.x, best.g.position.y + best.hTete, best.g.position.z); return { loc: best.loc, tk: { piece: best.piece, own: best.owner, x: s.x, y: s.y, r: larg ? rayonPx(best) : 20 } }; }
   for (const s of lMarteaux) if (s.visible && r.distanceSqToPoint(s.position) < .4) return { loc: s.userData.loc, marteau: true };
+  if (monde.royaux) for (const i in monde.royaux) { const g = monde.royaux[i], e = g.scale.x; for (const [y, R] of [[.3, .7], [2.6, .95], [4, 1.05], [6, 1]]) { c.copy(g.position); c.y += y * e; if (r.distanceSqToPoint(c) < (R * e) ** 2) return { loc: g.userData.loc }; } } // le signe de la capitale désigne sa case
   const p = auSol(r); return { loc: p ? lieuEn(p.x, p.z) : null };
 }
 let survol = null;
@@ -914,13 +1092,24 @@ function garderSous(p, cx, cy) { limiter(); if (p) { placer(but, basBut); const 
 
 /* ---------- tour des autres : la caméra s'approche doucement de l'action, puis rend la vue du joueur ---------- */
 let retourVue = null, lente = 0, laisse = false; // laisse : le joueur a pris la carte en main, on n'y touche plus jusqu'à son tour
-function lacher() { if (lente) for (const c of ['x', 'z', 'd']) but[c] = vue[c]; retourVue = null; lente = 0; laisse = true; } // des que la carte est touchee, la camera s'arrete ou elle est
+function lacher() { if (lente) for (const c of ['x', 'z', 'd']) but[c] = vue[c]; retourVue = vueAvant = null; lente = 0; laisse = true; } // des que la carte est touchee, la camera s'arrete ou elle est
 function visiter(locs) {
   if (!monde || !larg || laisse || !anime()) return false; const l = locs.map(q => (q[0] === 't' && monde.places[+q.slice(1)] || {}).pion || monde.ancres[q]).filter(Boolean); if (!l.length) return false;
   if (!retourVue) retourVue = { ...but, plein: but.d >= (but.max || 0) * .97 }; const r = retourVue, x = l.reduce((s, p) => s + p.x, 0) / l.length, z = l.reduce((s, p) => s + p.z, 0) / l.length;
   Object.assign(but, { d: Math.min(r.d, but.max * .8), x: r.x + (x - r.x) * .6, z: r.z + (z - r.z) * .6 }); limiter(); lente = 1; sale = true; return true;
 }
 function rentrer(fini) { if (fini) laisse = false; const r = retourVue; if (!r || !monde) return; retourVue = null; lente = fini ? 2 : 1; if (r.plein) cadrer(true); else { for (const c of ['x', 'z', 'd']) but[c] = r[c]; limiter(); } sale = true; }
+
+// cadre des cases dans la partie libre de l'écran. garder : la vue d'avant revient avec rendreVue()
+let vueAvant = null;
+function montrer(locs, dmin = 26, garder = false) {
+  if (!monde || !larg) return false; const l = locs.map(q => (q[0] === 't' && monde.places[+q.slice(1)] || {}).pion || monde.ancres[q]).filter(Boolean); if (!l.length) return false;
+  if (garder && !vueAvant) vueAvant = { ...but, plein: but.d >= (but.max || 0) * .97 };
+  const xs = l.map(p => p.x), zs = l.map(p => p.z), g = { ...but, x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+  for (let d = Math.min(dmin, but.max); ; d *= 1.06) { g.d = Math.min(d, but.max); placer(g, basBut); let ok = true; for (const p of l) for (const [u, v] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) { const s = projeter(p.x + u, 0, p.z + v); if (s.x < larg * .04 || s.x > larg * .96 || s.y < hautBut + 46 || s.y > haut - basBut - 16) ok = false; } if (ok || g.d >= but.max) break; }
+  placer(); for (const c of ['x', 'z', 'd']) but[c] = g[c]; retourVue = null; lente = 2; limiter(); if (!anime()) { Object.assign(vue, but); lente = 0; } sale = true; return true;
+}
+function rendreVue() { const r = vueAvant; vueAvant = null; if (!r || !monde) return; lente = 2; if (r.plein) cadrer(true); else { for (const c of ['x', 'z', 'd']) but[c] = r[c]; limiter(); } if (!anime()) { Object.assign(vue, but); lente = 0; } sale = true; }
 
 /* ---------- boucle : on ne dessine que si quelque chose change ---------- */
 let suite = false;
@@ -944,11 +1133,17 @@ function avancer(dt) {
   if (tweens.length) { for (const t of tweens.slice()) { t.t += dt; const u = Math.min(1, t.t / t.d); t.f(u); if (u >= 1) { const i = tweens.indexOf(t); if (i >= 0) tweens.splice(i, 1); } } rendu.shadowMap.needsUpdate = true; bouge = true; }
   if (avancerChantiers(dt)) { rendu.shadowMap.needsUpdate = true; bouge = true; }
   const vent = effets.vie && effets.arbres && anime() && qualite !== 'basse' && !document.hidden; if (vent) { souffle += dt; if (souffle > .032) { U.uVent.value += souffle; const pasF = souffle; souffle = 0; sale = true; if (faune) faune.avancer(pasF, true); if (vaches) vaches.avancer(pasF, true); if (animaux) animaux.avancer(pasF, true); } } else if (faune && faune.avancer(dt, effets.vie && anime() && !document.hidden)) sale = true; if (!vent && vaches && vaches.avancer(dt, effets.vie, anime() && !document.hidden)) sale = true; if (!vent && animaux && animaux.avancer(dt, effets.vie && anime(), !document.hidden)) sale = true; // 30 images par seconde suffisent au vent
+  if (petits && petits.avancer(dt, effets.vie && anime() && !document.hidden && !FOF.lent) && !LU.REGLAGES.eau.value) sale = true;
   if (anime() && effets.vie && !document.hidden && !FOF.lent && LU.REGLAGES.eau.value) { eauT += dt; if (eauT > (qualite === 'basse' ? .066 : .032)) { LU.P.lTemps.value += eauT; eauT = 0; sale = true; } } // l'eau et les nuages glissent : 15 images par seconde suffisent au telephone
+  if (U.uGris.value !== monde.gris) { const e = (monde.gris || 0) - U.uGris.value; U.uGris.value = !anime() || Math.abs(e) < .01 ? monde.gris || 0 : U.uGris.value + e * (1 - Math.exp(-dt * 7)); sale = true; }
+  if (derniereVue.agit && anime() && !document.hidden) { respT += dt; if (respT > .05) { respT = 0; for (const p of pions.values()) if (p.agit) { sale = true; break; } } }
   const vit = monde.pulse || monde.marteaux.length || choix !== null; if (!bouge && !sale && !vit) return;
   if (monde.pulse || choix !== null) U.uT.value = anime() ? horloge : .4;
   lMarteaux.forEach((s, i) => { if (s.visible) s.position.y = s.userData.y + (anime() ? Math.sin(horloge * 3.6 + i) * .07 : 0); });
-  placer(); const inc = Math.max(.1, vue.inc * .62), grossir = FOF.reglesTel ? borne(vue.d / 30, 1.15, 1.75) : borne(vue.d / 42, 1, 1.6); pions.forEach(p => { p.tete.rotation.set(-inc, 0, 0); p.g.rotation.y = vue.cap; p.g.scale.setScalar(p.ech * p.pop * grossir); }); ombrerPions();
+  placer(); const inc = Math.max(.1, vue.inc * .62), grossir = FOF.reglesTel ? borne(vue.d / 30, 1.15, 1.75) : borne(vue.d / 42, 1, 1.6); const lum = souffleLueur(); grosRoyal = grossir; U.uLoin.value = borne((grossir - 1) / .5, 0, 1); grandirRoyaux(); pions.forEach(p => {
+    const gr = Math.min(grossir, Math.max(FOF.reglesTel ? 1 : .9, p.voisin / (2.12 * p.ech))), serre = p.voisin < 2.1 * p.ech * gr; p.tete.rotation.set(-inc, 0, 0); p.g.rotation.y = vue.cap; p.g.scale.setScalar(p.ech * p.pop * gr); if (p.lu) p.lu.material.opacity = lum;
+    // trop serrés : chaque médaillon avance d'un bloc vers la caméra, droit dans l'axe du regard. Ils ne se traversent plus : choisi ou survolé, puis le mien, puis les autres
+    p.rang = p.choisi ? 3 : p === devant ? 2.5 : p.moi ? 2 : 1 - (p.owner % 8) * .12; const k = serre ? p.rang * .62 : 0; p.avance = k; p.tete.position.z = k * Math.cos(vue.inc); p.tete.position.y = p.hTete + k * Math.sin(vue.inc); }); ombrerPions();
   sale = false; if (!effets.ombres) rendu.shadowMap.needsUpdate = false; eclairage(); rendu.render(scene, cam); FOF.Plateau.images++;
   if (bouge && FOF.Plateau.surCamera) FOF.Plateau.surCamera();
 }
@@ -963,12 +1158,16 @@ FOF.Plateau = {
   pret: true, images: 0,
   prepare(st, rs) { construire(st, rs); }, monter(wrap) { if (!rendu) creer(); if (toile.parentElement !== wrap) wrap.prepend(toile); taille(); },
   maj, blasons: etendards, toucher, approcher, serre, survoler, anneau, ecran, camera: versCam, get aGlisse() { return aGlisse; }, get vientDeBouger() { return vientDeBouger; },
-  visiter, rentrer, zoom(f) { lacher(); but.d *= f; limiter(); sale = true; }, marge(px, hautPx = 0) { px = Math.min(px, haut * .72); hautPx = Math.min(hautPx, haut * .3); if (Math.abs(px - basBut) > 2 || Math.abs(hautPx - hautBut) > 2) { const plein = but.d >= (but.max || 0) * .97; basBut = px; hautBut = hautPx; cadrer(plein); } },
+  visiter, rentrer, montrer, rendreVue, zoom(f) { lacher(); but.d *= f; limiter(); sale = true; }, marge(px, hautPx = 0) { px = Math.min(px, haut * .72); hautPx = Math.min(hautPx, haut * .3); if (Math.abs(px - basBut) > 2 || Math.abs(hautPx - hautBut) > 2) { const plein = but.d >= (but.max || 0) * .97; basBut = px; hautBut = hautPx; cadrer(plein); } },
   vue(v) { if (!v) return { ...but, plein: but.d >= (but.max || 0) * .97 }; if (v.plein) versCam('ensemble', true); else { but.max = distanceEnsemble(); for (const c of ['x', 'z', 'd', 'cap', 'inc']) but[c] = v[c]; limiter(); Object.assign(vue, but); } sale = true; },
   qualite(q) { if (q && q !== qualite) { qualite = q; regler(); larg = 0; soleil.shadow.mapSize.setScalar(q === 'basse' ? (FOF.lent ? 1024 : 2048) : 4096); if (soleil.shadow.map) { soleil.shadow.map.dispose(); soleil.shadow.map = null; } if (monde) { const { st, rs } = monde; monde.cle = null; construire(st, rs); premier = true; maj(etat, derniereVue, couleurDe); } ombres(); } return qualite; },
+  // le jeton lui-même, là où il est dessiné en ce moment : centre du portrait et rayon, en pixels (le didacticiel l'entoure)
+  jeton(loc, own, piece) { const l = [...pions.values()].filter(p => p.g.visible && p.loc === loc && p.owner === own), q = l.find(p => String(p.piece) === String(piece)) || l[0]; if (!q || !larg) return null; const s = projeter(q.g.position.x, q.g.position.y + q.hTete * q.g.scale.x, q.g.position.z); return { x: s.x, y: s.y, r: rayonPx(q) }; },
   ecranPion(loc, devant = 0) { const q = monde && loc[0] === 't' && monde.places[+loc.slice(1)]; if (!q) return ecran(loc); const x = q.pion.x + Math.sin(vue.cap) * devant, z = q.pion.z + Math.cos(vue.cap) * devant; return projeter(x, hauteur(x, z) + (devant ? .1 : .4), z); },
   capitales(m) { repere = m; if (etat) FOF.Plateau.refaire(); }, // '' actuel, A etendard, B case aux couleurs (le ruban C vit dans capitales.js)
   effet(nom, actif) { if (!(nom in effets)) throw new Error('Effet inconnu : ' + Object.keys(effets).join(', ')); effets[nom] = actif; if (nom === 'ombres') soleil.castShadow = actif; if (nom === 'ombreDouce' && etat) jetons(); if (nom === 'fondu') U.uFondu.value = actif ? 1 : 0; if (nom === 'arbres') monde.vege.visible = actif; if (nom === 'vie') monde.brume.visible = actif; if (nom === 'pions') pions.forEach(p => { p.g.visible = actif; }); ombres(); },
+  // sens du plateau, plus grand recul et plus grande hauteur permis à la caméra : la salle se construit autour
+  portee() { const i = but.inc, r = { cap: capBase, loin: 60, haut: 60 }; if (monde && larg) { for (const n of [.5, .8, 1.06, 1.45]) { but.inc = n; const d = distanceEnsemble(); r.loin = Math.max(r.loin, d * Math.cos(n) + Math.abs(decal)); r.haut = Math.max(r.haut, d * Math.sin(n)); } but.inc = i; distanceEnsemble(); } return r; },
   debug: () => ({ vue: { ...vue }, but: { ...but }, monde, info: rendu.info.render, memoire: rendu.info.memory, pions, larg, haut, rendu, scene, cam }),
   chantierSonore: () => !!(monde && geoChantier && anime()), faune: t => { const F = monde.st.map.terr.map((q, i) => q.biome === 'F' ? i : -1).filter(i => i >= 0); return faune.partir(t === undefined ? F[0] : t); }, etatFaune: () => faune.etat(), vaches: () => vaches, animaux: () => animaux, refaire() { maj(etat, derniereVue, couleurDe); }, figer(on) { figee = on; }, avancer(ms) { for (let r = ms; r > 0; r -= 16) avancer(Math.min(r, 16) / 1000); }
 };
@@ -987,4 +1186,5 @@ window.__jeu = {
   etat: () => FOF.currentState(), racine: () => monde.racine,
   mesurer: (s = 4) => new Promise(ok => { const t = []; let a = performance.now(); const fin = a + s * 1000; const f = n => { t.push(n - a); a = n; sale = true; but.cap = capBase + Math.sin(n / 700) * .3; if (n < fin) requestAnimationFrame(f); else { but.cap = capBase; t.sort((x, y) => x - y); ok({ ips: Math.round(1000 / (t.reduce((x, y) => x + y) / t.length)), p95ms: +t[t.length * .95 | 0].toFixed(1), appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, construction_ms: monde.duree, taille: [larg, haut, rendu.getPixelRatio()] }); } }; requestAnimationFrame(f); })
 };
+decorer({ THREE, LU, plateau: FOF.Plateau, redessiner: () => { sale = true; } });
 if (FOF.surPlateauPret) FOF.surPlateauPret();

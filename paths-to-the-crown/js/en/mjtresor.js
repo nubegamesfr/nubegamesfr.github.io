@@ -60,7 +60,7 @@
     nom: 'Treasure (2048-style)', titre: 'Treasure', but: 'Swipe to bring matching coins together.', fini: 'No moves left.', couronne: 'The Crown is yours!', suite: 'Keep going.',
     grille: 'Treasure grid. Arrow keys to push.', vide: 'empty', g: 'Push left', h: 'Push up', b: 'Push down', d: 'Push right',
     points: 'points', record: function (n) { return 'Your best: ' + n + '.'; }, prochaine: 'Next:', annuler: 'Undo', rejouer: 'Play again', recommencer: 'Start over',
-    regles: '<p>Swipe or drag across the chest, tap an edge of the frame, or use the arrow keys: every coin moves to that side.</p><p>Two matching coins that touch become one, worth double. A new coin appears after each push. You can undo the last one.</p><p>Goal: strike the Crown (2048). The game ends when nothing can move.</p>'
+    regles: '<div class="mj-regle mj-r0"><i style="background-image:url(assets/minijeux/aide-tresor.webp)"></i><p>Swipe to one side: every coin slides there. Arrow keys work too.</p></div><div class="mj-regle mj-r1"><i style="background-image:url(assets/minijeux/aide-tresor.webp)"></i><p>Two matching coins that touch become one, worth double.</p></div><div class="mj-regle mj-r2"><i style="background-image:url(assets/minijeux/aide-tresor.webp)"></i><p>Goal: strike the Crown, 2048. When the chest is stuck, it is over.</p></div>'
   };
   var DIRS = { ArrowLeft: 'g', ArrowRight: 'd', ArrowUp: 'h', ArrowDown: 'b' };
   var BORD = 92 / 1320 * 100, CASE = (100 - 2 * BORD) / 4, PIECE = CASE * 250 / 246;   // en pourcentage de l'image

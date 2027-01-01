@@ -60,6 +60,7 @@
     var av = [], r = resume(st, p.id);
     if (inc.boutefeu) av.push(L('Un Boutefeu bloque ' + inc.boutefeu + ' or de vos revenus.', 'A Firebrand blocks ' + inc.boutefeu + ' gold of your income.'));
     if (q && q.taken) av.push(L(q.taken + ' écus repris sur vos unités, qui ont déserté.', q.taken + ' gold taken back from your units, which deserted.'));
+    if (F.alerteCapitale && !st.lecon) { var ac = F.alerteCapitale(st, p); if (ac) av.push(e(ac)); }
     if (p.gold < 0) av.push(L('Trésor négatif : ni recrutement ni construction.', 'Negative treasury: no recruiting, no building.'));
     if (p.tyran) av.push(L('Vous êtes Tyran : un de vos territoires se révoltera à la fin du tour.', 'You are a Tyrant: one of your territories will revolt at the end of the turn.'));
     return '<div class="modal debut" style="--pc:' + c.color(p.id) + '"><header>' + F.Table.blason(c, p.id, 96) + '<div><h2>' + (plusieurs ? L('À ' + e(p.name) + ' de jouer', e(p.name) + ', your turn') : L('À vous de jouer', 'Your turn')) + '</h2><p>' + e(p.name) + L(', tour ', ', round ') + st.round + '</p></div></header>' +

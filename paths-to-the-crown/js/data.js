@@ -96,11 +96,9 @@
     { id: 'teal',    name: 'Sarcelle', hex: '#2aa3a9' }
   ];
 
-  /* Dirigeants à débloquer : jouables seulement après que le joueur a laissé son e-mail et accepté
-     d'être recontacté. Le déblocage vaut pour ce navigateur. Les bots, eux, peuvent les jouer. */
-  FOF.LOCKED_LEADERS = ['hugues', 'alienor', 'yusuf', 'zaynab'];   // v1.9.24 : Zaynab à débloquer (réponse du 08/10)
-  FOF.heroesUnlocked = function () { try { return localStorage.getItem('fof-heroes') === '1'; } catch (e) { return false; } };
-  FOF.leaderLocked = function (k) { return FOF.LOCKED_LEADERS.indexOf(k) >= 0 && !FOF.heroesUnlocked(); };
+  /* Dirigeants à débloquer en jouant, dans cet ordre : un de plus à chaque partie terminée (js/deblocage.js). Les bots, eux, peuvent les jouer. */
+  FOF.LOCKED_LEADERS = ['hugues', 'alienor', 'yusuf', 'zaynab'];
+  FOF.leaderLocked = function () { return false; };   // remplacé par js/deblocage.js
   // dirigeant au hasard pour un joueur humain : jamais un dirigeant verrouillé
   FOF.randomHumanLeader = function (used) {
     var pool = Object.keys(FOF.LEADERS).filter(function (k) { return !FOF.leaderLocked(k) && (used || []).indexOf(k) < 0; });

@@ -1,0 +1,13 @@
+/* Lancers de dés : assiette, boutons, valeurs */
+.des{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;user-select:none;-webkit-user-select:none}
+.des-scene{position:relative;width:100%;aspect-ratio:1.36;max-height:56vh;touch-action:manipulation}
+.des-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.des-val{position:absolute;transform:translate(-50%,-100%);min-width:1.5em;padding:.06em .35em;border-radius:6px;text-align:center;font-size:clamp(20px,2.2vw,28px);line-height:1.2;color:#ffe9d2;background:#17102b;border-bottom:4px solid var(--dc);pointer-events:none;animation:des-val .22s ease-out}
+.des-val[hidden]{display:none}
+@keyframes des-val{from{opacity:0;transform:translate(-50%,-70%)}}
+.des-bas{min-height:48px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px}
+.des-lancer{min-height:46px;display:inline-flex;align-items:center;gap:12px;touch-action:manipulation}
+.des-lancer i{font-style:normal;font-variant-numeric:tabular-nums;opacity:.8;min-width:1.3em;text-align:right}
+.des-mot b{font-size:1.35em}
+.des-mot{padding-left:10px;border-left:4px solid var(--dc);color:#ffe9d2}
+@media (prefers-reduced-motion:reduce){.des-val{animation:none}}

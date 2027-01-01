@@ -1,0 +1,63 @@
+/* Plus d'aplat uni : des coups de pinceau dans des tons tres proches, sur tout ce qui etait encore plat.
+   --p-table : le fond sous la carte ; --p-nuit et --p-clair : peinture.css ; --voile : memes touches, transparentes, par-dessus la couleur deja en place. */
+html[data-fenetres]{--p-table:url(../assets/fenetres/fond-table.webp);--voile:url(../assets/fenetres/fond-voile.webp)}
+/* la table sous la carte */
+html[data-fenetres].table #game#game:not(.grand){background:#2a2140 var(--p-table) 0 0/560px}html[data-fenetres].table:not(.p3d) #game#game#game:not(.grand) #board{background:none}
+html[data-fenetres].tel.table #game#game#game{background:#17102b var(--p-nuit) 0 0/460px}
+/* le bas : la peinture se fond dans la table */
+@media (min-width:621px){html[data-fenetres].table:not(.tel) #game#game:not(.grand) #mat{background:none}html[data-fenetres].table:not(.tel) #game#game:not(.grand) #mat::before{content:"";position:absolute;inset:0;z-index:-1;background:#17102b var(--p-nuit) 0 0/480px;-webkit-mask:linear-gradient(transparent,#000d 26%,#000 60%);mask:linear-gradient(transparent,#000d 26%,#000 60%);pointer-events:none}}
+html[data-fenetres].table #game#game#game.grand #mat,html[data-fenetres].tel.table #game#game#game #mat{background:#17102b var(--p-nuit) 0 0/480px}
+/* panneaux sombres */
+html[data-fenetres] :is(#mjFen,#minijeu .mlp,#minijeu:has(.mlp),#conte .et,.l-c,#lobby .lb-tchat,#lobby .lb-f,.fx-toast,#chatHead,.ttm,.ttm-pied,.ttm-regl,#bilan .gr-lu,#game .board-tools .btn,#telVue,.tl-tete,#telOnglets,#game .outils,#game .tour,#roundTel,.tl-rival,.onglets-jeu,.setup-music,.setup-lang,.ia-note,.catalog,.gq-l button,.lb-regles,.lb-graph>div,.bz-nom,.tl-dit p:not(.al),#onlineNote){background-image:var(--p-nuit)!important;background-size:420px!important}
+html[data-fenetres].tel #game#game .outils{background-image:none!important}
+html[data-fenetres] #minijeu .mlp{background:none!important}html[data-fenetres] .ttm-pied{background-color:#17102b}
+/* parchemins */
+html[data-fenetres][data-fenetres][data-fenetres] :is(#right,.tr:not(.chef,.libre,.reserve),.zcard,.alerte,.b2.tt,.lb-clair,.lb-dir,.lb-bulle,.lb-mien button,.choice-grid .btn,.pv:not(.non),.spy-btn:not(:disabled),.sans-de,.gr-carte,.hero[aria-pressed=true],.gq-l button[aria-pressed=true],.tl-onglets [aria-current],#telOnglets [aria-current],.lb-err){background-image:var(--p-clair)!important;background-size:340px!important}
+/* couleur gardee, touches par-dessus */
+html[data-fenetres] :is(.tr.chef,.tr.reserve,.set-opts .btn:not(.primary),[data-tsel]:not(.primary)){background-image:var(--voile)!important;background-size:380px!important}
+html[data-fenetres].table .fanion{background:linear-gradient(var(--c) 0 6px,transparent 6px),var(--voile) 0 0/360px,#17102b}html[data-fenetres].table .fanion.actif{background:linear-gradient(var(--c) 0 12px,transparent 12px),var(--voile) 0 0/360px,#3a2766}
+html[data-fenetres].table #players .fanion.tyran{background:linear-gradient(var(--c) 0 6px,transparent 6px),var(--voile) 0 0/360px,#4a0d1d}html[data-fenetres].table #players .fanion.tyran.actif{background:linear-gradient(var(--c) 0 12px,transparent 12px),var(--voile) 0 0/360px,#6a1226}
+/* fenetres de l'accueil : meme peinture que celles du jeu */
+html[data-fenetres].salon[data-theme] :is(#modal,#bugModal,#setup) .modal:not(.victory){background:#1a1231 var(--p-nuit) 0 0/420px}html[data-fenetres].salon[data-theme] :is(#modal,#bugModal,#setup) .modal:not(.victory) .actions{background:none}
+@media (min-width:621px){html[data-fenetres].salon[data-theme]:not(.table) :is(#modal,#bugModal) .modal:not(.victory){border:0 solid transparent;border-image:var(--c-nuit) 72/44px/15px stretch}}
+/* TicTocum : la barre vide des votes ne doit pas heriter du « .vide » du marche */
+.ttm .ttm-part.vide{display:block;min-height:0;opacity:1}
+html[data-fenetres].tel #game#game:not(.ouverte) #telPage{padding-bottom:76px}html[data-fenetres].tel #game#game#game #mat .b.go:disabled,html[data-fenetres].tel #game#game#game #mat .b.go[aria-disabled=true]{background-image:var(--voile);background-size:380px}
+/* carte a plat : pas d'image a montrer dans le cadre « Voir la carte », il reste un bouton */
+@media (min-width:621px){html.table:not(.p3d) #game#game #market .vers-carte{height:48px;bottom:104px}html.table:not(.p3d) #game#game #market .vers-carte span{inset:0;display:grid;align-content:center;padding:0 12px 3px}}
+/* boutons clairs et fiches de dirigeants */
+html[data-fenetres] :is(.hero.parch,#setup #lobby .lb [aria-pressed=true],#modal .settings .set-opts .btn.primary,.db-f .actions .btn:not(.primary),#modal .actions .btn.primary.clair){background-image:var(--p-clair)!important;background-size:340px!important}
+html[data-fenetres] :is(.lb-plein,.lb-choix button:not([aria-pressed=true])){background-image:var(--p-nuit)!important;background-size:420px!important}
+@media (min-width:621px){html[data-fenetres] .db-f .actions .btn:not(.primary){background-image:none!important}}
+html[data-fenetres] #game#game #market .vers-carte span,html[data-fenetres] #modal#modal .modal:not(.battle) .btn.primary[data-close],html[data-fenetres].tel #heroPick .btn{background-image:var(--p-clair)!important;background-size:340px!important}
+
+/* bandeau « touchez une case » : parchemin sur ordinateur (texte nuit), nuit au téléphone (texte clair) */
+html[data-fenetres].table:not(.tel) #game#game #banner{background:var(--parchemin) var(--p-clair) 0 0/340px;color:var(--nuit)}html[data-fenetres].tel:not(.p3d).table #game#game #banner{background:#17102b var(--p-nuit) 0 0/420px}
+html[data-fenetres] #modal#modal .modal:not(.battle) .btn.primary[data-close]{color:var(--nuit)!important}
+/* fiche de son dirigeant : un seul gros bouton, rouge ; la carte se voit en grand */
+.hero[data-grandhero]{cursor:zoom-in}.hero[data-grandhero]:focus-visible{outline:3px solid var(--rouge);outline-offset:3px}
+.pv-un{margin:18px 0 0;display:grid;gap:8px;justify-items:start}.pv-un p{margin:0;font-size:19px;line-height:1.2}html[data-fenetres] #modal#modal .pv-un .pv-go{width:100%;min-height:68px;margin:0;font-size:27px}html[data-fenetres] #modal#modal .pv-un .pv-go:disabled{opacity:.5;filter:saturate(.3);cursor:not-allowed}
+.grand-hero{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:14px;padding:16px;background:#0b0716e6;cursor:zoom-out}.grand-hero figure{margin:0;width:min(560px,92vw);background:var(--parchemin) var(--p-clair) 0 0/340px;color:var(--nuit)}.grand-hero img{display:block;width:100%;max-height:62dvh;object-fit:cover;object-position:50% 20%}.grand-hero figcaption{padding:12px 18px 16px;font:400 20px/1.25 Grenze,serif}.grand-hero b{display:block;font:600 34px/1 "Grenze Gotisch",serif;margin-bottom:6px}.grand-hero button{min-height:50px;padding:4px 30px 8px;border:0;background:var(--parchemin);color:var(--nuit);font:600 21px/1 Grenze,serif;cursor:pointer}
+html[data-fenetres] #modal#modal .modal .pv-un .pv-go{background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat!important;color:#fff!important;border:0;box-shadow:none;text-decoration:none;padding:6px 20px 12px}
+/* salon au téléphone : un nom de dirigeant long passe à la ligne au lieu de couvrir le choix de la carte */
+#lobby .lb[data-mode=tel] .lb-mien{max-width:calc(56% - 22px)}#lobby .lb[data-mode=tel] .lb-mien b{white-space:normal;line-height:.95;overflow-wrap:anywhere}#lobby .lb[data-mode=tel] .lb-mien em{white-space:normal}#lobby .lb[data-mode=tel] .lb-carte{max-width:calc(44% - 22px)}
+#lobby .lb[data-mode=tel]:has(.lb-mien em) :is(.lb-gestes,.lb-solo){bottom:calc(210px + env(safe-area-inset-bottom))}
+@media (max-height:620px){#lobby .lb[data-mode=tel] .lb-mien em{display:none}#setup #lobby .lb[data-mode=tel] .lb-mien b{font-size:18px}#lobby .lb[data-mode=tel]:has(.lb-mien em) :is(.lb-gestes,.lb-solo){bottom:calc(168px + env(safe-area-inset-bottom))}}
+
+/* connexion coupée pendant une partie en ligne */
+#reseau{position:fixed;z-index:400;left:50%;top:calc(env(safe-area-inset-top,0px) + 68px);transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:10px 18px;text-align:center;font:600 16px/1.3 Grenze,serif;color:#fff1dc;background:#a3152b;box-shadow:0 4px 18px rgba(8,4,24,.5);pointer-events:none}
+#reseau.ok{background:#1f5a3c}
+#reseau[hidden]{display:none}
+/* a droite de chaque message des autres : masquer ce joueur, signaler */
+#chatList :has(>.tb-act),#lobby .lb-msgs :has(>.tb-act){position:relative;padding-right:72px!important;min-height:32px}.tb-act{position:absolute;right:0;top:0;height:100%;max-height:44px;min-height:32px;display:flex;justify-content:flex-end}
+html button.tb-b.tb-b{all:unset;box-sizing:border-box;width:36px;height:100%;display:grid;place-items:center;cursor:pointer;color:inherit;opacity:.55}
+html button.tb-b.tb-b svg{width:18px;height:18px}html button.tb-b.tb-b:hover{opacity:1}html button.tb-b.tb-b:focus-visible{opacity:1;outline:2px solid #e02234;outline-offset:-2px}
+@media(pointer:coarse){#chatList :has(>.tb-act),#lobby .lb-msgs :has(>.tb-act){padding-right:92px!important;min-height:44px}.tb-act{min-height:44px}html button.tb-b.tb-b{width:44px;opacity:.65}}
+
+/* exclu par l'hôte : les derniers messages, avec « Signaler » */
+.tb-exclu{box-sizing:border-box;width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:22px;border:0;background:#1b1330;color:#fff6e6;font-size:17px;line-height:1.45;box-shadow:0 12px 50px #0009;overflow:auto}
+.tb-exclu::backdrop{background:#0b0716b0}
+.tb-exclu h2{margin:0 0 8px;font-size:28px;line-height:1.1;color:inherit}.tb-exclu h3{margin:16px 0 4px;font-size:20px;color:inherit}.tb-exclu p{margin:0 0 8px}
+.tb-ex-l{max-height:min(300px,40dvh);overflow:auto;margin:8px 0 18px;padding:6px 10px;background:#120b22}
+.tb-ex-l p{position:relative;margin:0;padding:6px 92px 6px 0;min-height:44px;box-sizing:border-box;overflow-wrap:anywhere}
+html .tb-exclu .tb-ex-f{all:unset;box-sizing:border-box;min-height:46px;padding:10px 24px;background:#e02234;color:#fff;font-weight:600;cursor:pointer}html .tb-exclu .tb-ex-f:focus-visible{outline:2px solid #fff6e6;outline-offset:3px}

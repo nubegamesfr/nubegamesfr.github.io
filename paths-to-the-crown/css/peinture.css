@@ -1,0 +1,44 @@
+/* Fonds peints et bords communs des fenetres et des cartes. html[data-fenetres] : "a" bord a la brosse, nuit ; "b" bord regle, prune ; absent : aplats d'avant. */
+html[data-fenetres=a]{--p-nuit:url(../assets/fenetres/fond-nuit2.webp);--c-nuit:url(../assets/fenetres/cadre-nuit.webp);--p-clair:url(../assets/fenetres/fond-clair.webp);--c-clair:url(../assets/fenetres/cadre-clair.webp);--f-nuit:#1a1231}
+html[data-fenetres=b]{--p-nuit:url(../assets/fenetres/fond-prune.webp);--c-nuit:url(../assets/fenetres/cadre-prune.webp);--p-clair:url(../assets/fenetres/fond-clairB.webp);--c-clair:url(../assets/fenetres/cadre-clairB.webp);--f-nuit:#24132e}
+html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory),html[data-fenetres].table[data-theme] #game#game .popover{background:var(--f-nuit) var(--p-nuit) 0 0/420px;border:0 solid transparent;border-image:var(--c-nuit) 72/44px/15px stretch;box-shadow:0 22px 54px 6px #0009}
+html[data-fenetres].table[data-theme] #game#game .popover{border-image-width:36px;border-image-outset:12px;background-size:340px}
+html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions{background:var(--f-nuit) var(--p-nuit) 0 0/420px;margin-left:0;margin-right:0;padding-left:0;padding-right:0;bottom:-8px;margin-bottom:-8px}
+html[data-fenetres].table .fc:not(.vide),html[data-fenetres].table .grande:not(.vide){background:var(--parchemin) var(--p-clair) 0 0/300px;border:0 solid transparent;border-image:var(--c-clair) 72/26px/7px stretch;padding:5px}
+html[data-fenetres].table .grande:not(.vide){border-image-width:38px;border-image-outset:9px;padding:9px;background-size:380px}
+html[data-fenetres].table .grande:not(.non){box-shadow:0 14px 32px 4px #0009}
+html[data-fenetres].tel.table #game#game :is(.popover.feuille,#radial){background:var(--f-nuit) var(--p-nuit) 0 0/420px;border-image-outset:0}
+html[data-fenetres].tel #telPage :is(.tl-rang,.tl-grande:not(.vide)){background:var(--parchemin) var(--p-clair) 0 0/340px;border:0 solid transparent;border-image:var(--c-clair) 72/26px/7px stretch}
+html[data-fenetres].tel #telPage .tl-rang{padding:5px 12px 5px 5px;margin-bottom:12px}html[data-fenetres].tel #telPage .tl-rang.non{filter:brightness(.84) saturate(.72)}html[data-fenetres].tel .tl-rang.non>img{filter:none}
+html[data-fenetres].tel #telPage .tl-grande:not(.vide){border-image-width:36px;border-image-outset:9px;padding:9px}
+html[data-fenetres].table[data-theme] :is(#chatPanel,#tutoBox){background:var(--parchemin) var(--p-clair) 0 0/380px;border:0 solid transparent;border-image:var(--c-clair) 72/38px/12px stretch}
+@media (max-width:620px){html[data-fenetres].table :is(#modal,#bugModal) .modal-bg:not(:has(.victory)){padding:0 5px calc(6px + env(safe-area-inset-bottom))}
+html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory){padding:26px 26px 18px;border-image-width:40px;border-image-outset:5px 8px 8px}
+html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions{bottom:-2px;margin-bottom:0;padding-bottom:2px}}
+html[data-fenetres].table[data-theme] #pileTip{background:var(--f-nuit) var(--p-nuit) 0 0/340px;border:0 solid transparent;border-radius:0;border-image:var(--c-nuit) 72/34px/10px stretch;box-shadow:0 14px 34px 4px #0009;padding:14px 16px 16px;color:var(--parchemin);font:400 18px/1.2 Grenze,serif}
+html[data-fenetres].table #pileTip .pt-h{font-size:18px;color:#ecd6cb}html[data-fenetres].table #pileTip .pt-h b{font:600 26px/1 var(--titre);color:var(--parchemin);font-variant:normal;letter-spacing:0;text-transform:none}
+html[data-fenetres].table #pileTip .pt-h em{border:0;border-radius:0;background:var(--rouge);color:#fff;font-size:18px;padding:1px 9px 3px}
+html[data-fenetres].table #pileTip .pc{zoom:.82}html[data-fenetres].table #pileTip :is(.hero,.ucard){background:var(--parchemin) var(--p-clair) 0 0/340px;border:0;border-radius:0;box-shadow:none;color:var(--nuit)}
+html[data-fenetres].table #pileTip :is(.hero,.ucard) *{font-family:Grenze,serif;font-style:normal}
+html[data-fenetres].table #pileTip .pc-etat{border:0;border-radius:0;background:var(--nuit);color:var(--parchemin)}
+html[data-fenetres] #hoverTip#hoverTip{background:#1a1231 var(--p-nuit) 0 0/340px}
+html[data-fenetres] #game#game .t-menu{background:var(--f-nuit) var(--p-nuit) 0 0/380px}
+html[data-fenetres].tel.table #game#game :is(.popover.feuille,#radial){border:0 solid transparent;border-image:var(--c-nuit) 72/38px 38px 0/0 8px stretch}
+html[data-fenetres].tel.table #game#game .popover.feuille{padding:28px 24px calc(16px + var(--sous))}
+html[data-fenetres].table .grande:not(.vide) .corps{padding-inline:9px}html[data-fenetres].table .grande .force{gap:4px 9px}
+html[data-fenetres].table .grande:not(.non):not(.vide){outline:3px solid var(--rouge);outline-offset:7px}
+@media (max-width:620px){html[data-fenetres].table .grande:not(.non):not(.vide){outline-offset:5px}}
+/* or et diplomatie gagnes ou perdus : une etiquette a cote du total */
+.fx-float.acote{padding:1px 10px 4px;background:#ffe9d2;color:#17102b!important;font:700 20px/1.1 Grenze,serif;text-shadow:none;box-shadow:0 4px 12px #0007;--d:-50%;--v:-8px;animation:acote 1.5s ease-out forwards}.fx-float.acote.loss{background:#c81e30;color:#fff!important}.fx-float.acote.big{font-size:26px}.fx-float.acote.dessous{--d:0%;--v:8px}
+@keyframes acote{0%{opacity:0;transform:translate(0,var(--d)) scale(.7)}12%,75%{opacity:1;transform:translate(0,var(--d))}100%{opacity:0;transform:translate(0,calc(var(--d) + var(--v)))}}
+html:has(#game #popover:not([hidden])) #pileTip{display:none}
+/* le texte qui defile ne reapparait pas sous la barre de boutons ; seul le filet reste visible */
+html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions::before,html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions::after{content:"";position:absolute;left:-24px;right:-24px;height:7px;background:var(--f-nuit)}
+html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions::before{left:0;right:0;height:8px;bottom:-7px}html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions::after{height:8px;bottom:-16px}
+@media (max-width:620px){html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions::before{height:2px;bottom:-2px}html[data-fenetres].table[data-theme] :is(#modal,#bugModal) .modal:not(.victory) .actions::after{height:11px;bottom:-16px}}
+/* accueil et salon : memes fonds peints */
+html[data-fenetres]:not(.tel) #setup .mode-card,html[data-fenetres]:not(.tel) .bz .bz-cote{background:var(--f-nuit) var(--p-nuit) 0 0/420px!important;border:0 solid transparent;border-image:var(--c-nuit) 72/36px/12px stretch}
+html[data-fenetres].tel #setup .mode-card,html[data-fenetres].tel .bz .bz-cote,html[data-fenetres] #catalog{background:var(--f-nuit) var(--p-nuit) 0 0/420px!important}
+html[data-fenetres] #catalog .parch{background:var(--parchemin,#ffe9d2) var(--p-clair) 0 0/300px!important}
+html[data-fenetres]:not(.tel) .bz .bz-cote{border:12px solid transparent;background-clip:border-box!important;border-image:var(--c-nuit) 72/36px/6px stretch;padding:10px 14px}
+@media (max-width:760px){html[data-fenetres] .bz .bz-cote{border:0!important;border-image:none!important;padding:12px 18px!important}}

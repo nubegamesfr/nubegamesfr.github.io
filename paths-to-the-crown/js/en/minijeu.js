@@ -55,7 +55,7 @@
     var onglets = '<div class="mj-onglets" role="tablist" aria-label="Mini-games">' + defs.map(function (d) {
       var on = d.id === actif;
       return '<button type="button" role="tab" class="mj-onglet' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-mjtab="' + d.id + '" title="' + d.nom + '">' + FOF.ic(d.ic, 16) + '</button>';
-    }).join('') + '<button type="button" class="mj-onglet mj-aide-b' + (aide ? ' on' : '') + '" data-mjaide="1" aria-pressed="' + aide + '" title="How to play">?</button></div>';
+    }).join('') + '<button type="button" class="mj-onglet mj-aide-b' + (aide ? ' on' : '') + '" data-mjaide="1" aria-pressed="' + aide + '" title="How to play" aria-label="How to play">?</button></div>';
     var d = defs.filter(function (x) { return x.id === actif; })[0];
     // v1.9.25 : règles du jeu actif, à la place du plateau tant qu'elles sont ouvertes
     root.innerHTML = onglets + (aide ? '<div class="mj-aide"><div class="mj-titre">' + d.nom + '</div>' + (d.regles || '') + '<button type="button" class="btn small primary" data-mjaide="1">Play</button></div>'
@@ -98,7 +98,7 @@
     fen.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); ouvrir(false); } });
     root.addEventListener('click', function (e) {
       var t = e.target.closest('[data-mjtab]'); if (t) { changer(t.dataset.mjtab); return; }
-      if (e.target.closest('[data-mjaide]')) { aide = !aide; var ja = inst[actif]; if (ja) { if (aide && ja.pause) ja.pause(); if (!aide && ja.reprise) ja.reprise(); } rendre(); return; }
+      if (e.target.closest('[data-mjaide]')) { aide = !aide; var ja = inst[actif]; if (ja) { if (aide && ja.pause) ja.pause(); if (!aide && ja.reprise) ja.reprise(); } rendre(); var foyer = !aide && root.querySelector('.mlp-plateau[tabindex]') || root.querySelector('.mj-aide-b'); if (foyer) foyer.focus({ preventScroll: true }); return; }
       if (aide) return;
       passer('clic', e);
     });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paths to the Crown · Notes de mise à jour</title>
-<meta name="description" content="Toutes les mises à jour de Paths to the Crown, version beta, de la première version à aujourd'hui.">
+<meta name="description" content="Toutes les mises à jour de Paths to the Crown, de la première version à aujourd'hui.">
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <style>
 @font-face { font-family:'Alegreya Sans'; font-weight:400; font-display:swap; src:url(assets/fonts/alegreya-sans-400.woff2) format('woff2'); }
@@ -33,17 +33,52 @@ li b { color:#f1e2b8; }
 .old { color:var(--muted); font-style:italic; }
 footer { margin-top:30px; color:var(--muted); font-size:13.5px; }
 @media (max-width:520px) { h1 { font-size:23px; } section { padding:12px 14px 4px; } }
+.art { background:#2a2417; border:1px solid #806934; border-left:5px solid var(--gold); border-radius:10px; padding:14px 16px; margin:0 0 28px; }
+.art b:first-child { display:block; font-family:Cinzel,serif; color:var(--gold); font-size:16px; margin-bottom:4px; }
+.art p { margin:0; }
 </style>
 </head>
 <body>
 <main>
   <h1>Notes de mise à jour</h1>
-  <p class="lead">Paths to the Crown est en beta. Voici tout ce qui a changé depuis la première version web, en commençant par la plus récente.</p>
+  <p class="lead">Paths to the Crown passe en version 1.0. Voici tout ce qui a changé depuis la première version web, en commençant par la plus récente. <a href="notes-en.html" lang="en">In English</a></p>
   <div class="top"><a class="btn" href="./">← Retour au jeu</a></div>
 
+  <div class="art" id="illustrations"><b>À propos des illustrations</b><p>Cartes : scènes 3D réalisées dans Blender, direction artistique ABES Media. Les modèles d’autres auteurs sont cités dans les <a href="credits.html">crédits</a>.</p></div>
+
   <nav class="toc" aria-label="Versions">
-    <a href="#v1-9-38">1.9.38</a><a href="#v1-9-37">1.9.37</a><a href="#v1-9-36">1.9.36</a><a href="#v1-9-35">1.9.35</a><a href="#v1-9-34">1.9.34</a><a href="#v1-9-33">1.9.33</a><a href="#v1-9-32">1.9.32</a><a href="#v1-9-30">1.9.30</a><a href="#v1-9-28">1.9.28</a><a href="#v1-9-27">1.9.27</a><a href="#v1-9-26">1.9.26</a><a href="#v1-9-25">1.9.25</a><a href="#v1-9-24">1.9.24</a><a href="#v1-9-21">1.9.21 à 1.9.23</a><a href="#v1-9-20">1.9.20</a><a href="#v1-9-19">1.9.19</a><a href="#v1-9-18">1.9.18</a><a href="#v1-9-17">1.9.17</a><a href="#v1-9-16">1.9.16</a><a href="#v1-9-15">1.9.15</a><a href="#v1-9-14">1.9.14</a><a href="#v1-9-13">1.9.13</a><a href="#v1-9-12">1.9.12</a><a href="#v1-9-11">1.9.11</a><a href="#v1-9-10">1.9.10</a><a href="#v1-9-9">1.9.9</a><a href="#v1-9-6">1.9.6 à 1.9.8</a><a href="#v1-9-5">1.9.5</a><a href="#v1-9-0">1.9.0 à 1.9.4</a><a href="#v1-8">1.8</a><a href="#v1-7">1.7</a><a href="#v1-6">1.6</a><a href="#v1-5">1.5</a><a href="#v1-4">1.4</a><a href="#v1-0">1.0 à 1.3</a>
+    <a href="#v1-0">1.0</a><a href="#v1-9-38">1.9.38</a><a href="#v1-9-37">1.9.37</a><a href="#v1-9-36">1.9.36</a><a href="#v1-9-35">1.9.35</a><a href="#v1-9-34">1.9.34</a><a href="#v1-9-33">1.9.33</a><a href="#v1-9-32">1.9.32</a><a href="#v1-9-30">1.9.30</a><a href="#v1-9-28">1.9.28</a><a href="#v1-9-27">1.9.27</a><a href="#v1-9-26">1.9.26</a><a href="#v1-9-25">1.9.25</a><a href="#v1-9-24">1.9.24</a><a href="#v1-9-21">1.9.21 à 1.9.23</a><a href="#v1-9-20">1.9.20</a><a href="#v1-9-19">1.9.19</a><a href="#v1-9-18">1.9.18</a><a href="#v1-9-17">1.9.17</a><a href="#v1-9-16">1.9.16</a><a href="#v1-9-15">1.9.15</a><a href="#v1-9-14">1.9.14</a><a href="#v1-9-13">1.9.13</a><a href="#v1-9-12">1.9.12</a><a href="#v1-9-11">1.9.11</a><a href="#v1-9-10">1.9.10</a><a href="#v1-9-9">1.9.9</a><a href="#v1-9-6">1.9.6 à 1.9.8</a><a href="#v1-9-5">1.9.5</a><a href="#v1-9-0">1.9.0 à 1.9.4</a><a href="#v1-8">1.8</a><a href="#v1-7">1.7</a><a href="#v1-6">1.6</a><a href="#v1-5">1.5</a><a href="#v1-4">1.4</a><a href="#v1-0">1.0 à 1.3</a>
   </nav>
+
+  <section id="v1-0">
+    <h2>Version 1.0</h2>
+    <p class="date">1er janvier 2027</p>
+    <p>La première version de Paths to the Crown. Les versions beta ci-dessous racontent l’époque de Fields of Fire, son premier nom. Une seule règle change : l’ordre de jeu se tire aux dés.</p>
+    <ul>
+      <li><b>Ordre de jeu</b> : il se tire aux dés au début de la partie. En cas d’égalité, les joueurs concernés relancent.</li>
+      <li><b>Dés</b> : ils roulent pour de vrai, en 3D, dans une coupe en bois, pour l’ordre de jeu comme pour les combats.</li>
+      <li><b>Groupes</b> : quand vous déplacez une armée, vous pouvez emmener celles qui sont sur la même case et attaquer ensemble.</li>
+      <li><b>Cartes</b> : 29 nouvelles illustrations, une nouvelle garnison et un nouveau dos de carte.</li>
+      <li><b>Fenêtres</b> : cartes, règles, marché, réglages et accueil partagent un même style peint, sur ordinateur et sur téléphone.</li>
+      <li><b>Carte 3D</b> : de la fumée monte des cités et des capitales habitées, des papillons passent sur les plaines, des lucioles s’allument dans les marais. En Ultra, le sol, les montagnes, les plantes, les bâtiments et les animaux sont repeints à la touche. Tout s’arrête si vous coupez les animations.</li>
+      <li><b>Salle</b> : la carte est posée sur une table, dans une grande salle ouverte sur la mer, celle du salon d’attente. Vous la voyez en tournant la caméra. En Potato, elle est peinte derrière la carte.</li>
+      <li><b>TicTocum</b> : 272 memes, et un bouton pour en envoyer un à un joueur de la partie. Il ne s’affiche jamais pendant son tour. TicTocum, ou seulement les envois, se coupe dans les réglages. Il s’ouvre à partir de 15 ans.</li>
+      <li><b>Dirigeants</b> : Hugues, Alinor, Yusuf et Zaynab se débloquent en jouant : un de plus à chaque partie terminée, gagnée ou perdue. Plus besoin de laisser une adresse e-mail. Si vous les aviez déjà, vous les gardez.</li>
+      <li><b>Didacticiel</b> : entièrement refait : une vraie petite partie de cinq tours, guidée par Maître Corbeau. Il commence par vous montrer l’écran, icône par icône.</li>
+      <li><b>Ordinateurs</b> : deux niveaux au choix avant la partie, Facile et Normal. Vous pouvez en changer dans les réglages.</li>
+      <li><b>Réservation</b> : vous pouvez annuler une réservation tant que vous n’avez rien fait d’autre.</li>
+      <li><b>Mini-jeux</b> : sept jeux maintenant : Le Maître maçon remplace la Mémoire et Le Bouffon volant arrive. La Tour se joue avec deux tas, et un « ? » montre les règles en images. Ils ont leur propre icône, à côté de TicTocum. À la fin, vous voyez votre record et les cinq meilleurs scores de tous les joueurs. Votre nom n’y figure que si vous le demandez.</li>
+      <li><b>Votes TicTocum</b> : les « J’aime » de tous les joueurs sont comptés.</li>
+      <li><b>Statistiques de partie</b> : vous pouvez les refuser dans les réglages.</li>
+      <li><b>Tchat</b> : pendant la partie, les messages s’affichent en bulle près du portrait de leur auteur. Vous pouvez couper le tchat, masquer un joueur ou signaler un message, même après une exclusion. Les numéros, les adresses e-mail et les liens sont masqués, et des phrases toutes prêtes sont à portée de clic.</li>
+      <li><b>Âge</b> : le jeu demande votre année de naissance avant le jeu en ligne. L’année n’est pas gardée : seule la tranche d’âge reste sur votre appareil.</li>
+      <li><b>Or</b> : ce que vous gagnez ou perdez s’affiche à côté de votre total, et plus au milieu de la carte.</li>
+      <li><b>Sons</b> : le pion et le bâtiment se font entendre au moment où ils se posent, et non plus au clic.</li>
+      <li><b>Téléphone</b> : une partie contre l’ordinateur est enregistrée dès que vous quittez la page. Sur les petits écrans, un pion placé tout en bas de la carte répond de nouveau au doigt.</li>
+    </ul>
+  </section>
+
+  <h2 id="fields-of-fire">L’époque de Fields of Fire</h2>
 
   <section id="v1-9-38">
     <h2>Beta 1.9.38</h2>

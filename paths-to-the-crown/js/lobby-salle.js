@@ -102,7 +102,7 @@
     // le mur peint : une travée = une arche et un pilier de 2,2 m . g = largeur vue, bas, haut de l'image, bas et haut des arches, en mètres
     var g;
     if (m === 'tel') {
-      g = [9.4, -.7, 9.6, 6.2, 8.15]; pas = W * .3; var haut = 112, A = H - 158 - haut - 116, st = A * .2, b = A * .315, w = Math.min(W * .2, b / 1.8), y1 = haut + st + 20, l1 = y1 + b + 1, y2 = l1 + 48, l2 = y2 + b + 1; yr = l2 + 56; tw = W * 1.3;
+      g = [9.4, -.7, 9.6, 6.2, 8.15]; pas = W * .3; var haut = 112, A = H - 158 - haut - 116, st = A * .2, y1 = Math.max(haut + st + 20, (S.grTel || 0) + 12), libre = H - S.basTel - 8 - y1 /* entre les graphismes et les gestes */, b = Math.max(30, !S.basTel ? A * .315 : Math.min(A * .315, (libre - 100) / 2)), w = Math.min(W * .2, b / 1.8), l1 = y1 + b + 1, y2 = l1 + 48, l2 = y2 + b + 1; yr = l2 + 56; tw = W * 1.3;
       for (i = 0; i < 6; i++) { var cx = W / 2 + (i % 3 - 1) * pas; p.push({ x: cx, yt: i < 3 ? y1 : y2, h: b, w: w, y: i < 3 ? l1 : l2, bx: cx + w * .76, by: (i < 3 ? y1 : y2) + b * .98, bh: Math.min(b * .46, 52) }); }
       p = [p[1], p[0], p[2], p[4], p[3], p[5]]; ya = haut; yf = haut + st; S.nv = { y: yf - 3, w: W * .24 };
     } else {

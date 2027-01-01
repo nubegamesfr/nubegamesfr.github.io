@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-s5iZmNM+VQmLpsxtvhVKV+/89D98eKN2uQCu8CIVSI8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self' https://wucrnsmogswphekitodw.supabase.co; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>TicTocum - trier les memes des joueurs</title>
+<link rel="stylesheet" href="tictocum.css">
+<style>
+body{margin:0;background:#17102b;color:#fff;font:17px/1.4 system-ui,sans-serif}main{max-width:860px;margin:0 auto;padding:24px 16px 80px}h1{font-size:28px;line-height:1.15;margin:0 0 8px;text-wrap:balance}p{margin:0 0 16px;max-width:62ch}[hidden]{display:none!important}
+main button,main input{font:inherit;color:inherit;border:0;border-radius:0;min-height:46px;padding:0 16px}main button{background:#33284f;cursor:pointer}main button:hover{background-color:#45376a}main button:disabled{opacity:.5}#cle{width:min(100%,460px);background:#fff;color:#17102b;box-sizing:border-box}form label{display:grid;gap:6px;margin-bottom:12px}
+.onglets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}.onglets [aria-pressed=true]{background:#ffe9d2;color:#17102b}.onglets .loin{margin-left:auto;background:none;text-decoration:underline;text-underline-offset:4px;padding:0 6px}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid #fff3}.apercu{display:block;width:200px;height:200px;padding:0!important;background:#33284f center/cover}
+main .pourquoi{flex-basis:100%;margin:8px 0 0}main a{color:#fff}dl{margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;overflow-wrap:anywhere}dt{color:#cbbfe6}dd{margin:0}.alerte{color:#ffcf5c;font-weight:600;margin:0 0 8px}.gestes{display:flex;flex-wrap:wrap;gap:8px}main .oui{background:#1f7a48}main .oui:hover{background:#27955a}main .non{background:#a81728}main .non:hover{background:#c91f33}
+:focus-visible{outline:3px solid #ffcf5c;outline-offset:2px}@media(max-width:600px){li{grid-template-columns:1fr}.apercu{width:100%;height:190px}}
+.tchat{grid-template-columns:minmax(0,1fr)}.tchat .dit{font-size:20px;overflow-wrap:anywhere}.tchat a{color:inherit}.tchat summary{cursor:pointer;min-height:44px;line-height:44px}.tchat details p{margin:4px 0;overflow-wrap:anywhere}.tchat textarea{width:100%;margin-top:10px}</style></head><body>
+<main><h1>Les memes envoyés par les joueurs</h1>
+<form id="entree"><p>Cette page ne s'ouvre qu'avec la clé de tri. C'est le serveur qui la vérifie.</p><label>Clé de tri <input id="cle" type="password" autocomplete="current-password" spellcheck="false"></label><button>Ouvrir</button></form>
+<div id="tri" hidden><p>Rien n'est montré aux joueurs tant que tu n'as pas accepté. Touche l'image pour voir le meme bouger. Il sera vu dès 15 ans : trop cru, refuse-le.</p>
+<div class="onglets"><button type="button" data-e="attente">À lire</button><button type="button" data-e="accepte">Acceptés</button><button type="button" data-e="refuse">Refusés</button><button type="button" data-e="tchat">Tchat</button><button type="button" class="loin" id="sortir">Fermer et oublier la clé</button></div><ol id="liste"></ol></div>
+<p id="etat" role="status"></p></main>
+<script src="../js/config.js"></script><script src="../js/net.js"></script><script src="../js/filtre-mots.js"></script><script src="../js/filtre.js"></script><script src="../js/signaler-tchat.js"></script>
+<script src="memes.js"></script><script src="tictocum.js"></script><script src="envois.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, S = FOF.TTM_ENVOIS.serveur, C = 'fof-ttm-tri', cle = '', etat = 'attente', NOM = { titre: 'Titre', haut: 'En haut', bas: 'En bas', t: 'Phrases', ct: 'Commentaire', qui: 'Compte', leg: 'Description' }, R = FOF.TTM_ENVOIS.raisons;
+  FOF.TicTocum.monter({ base: './', langue: 'fr', votes: null, age: function () { return 18; }, occupe: function () { return ''; } });
+  try { cle = sessionStorage.getItem(C) || ''; } catch (e) {}   // gardée seulement tant que l'onglet est ouvert
+  function dire(x) { $('etat').textContent = x; }
+  function el(n, x, p, c) { var e = document.createElement(n); if (x) e.textContent = x; if (c) e.className = c; p.appendChild(e); return e; }
+  function fermer(x) { cle = ''; try { sessionStorage.removeItem(C); } catch (e) {} $('tri').hidden = true; $('entree').hidden = false; $('liste').textContent = ''; $('cle').value = ''; dire(x || ''); }
+  /* ---- les messages du tchat signalés ---- */
+  var RT = FOF.signalerTchat.raisons;
+  function rpc(f, x) { return FOF.sbReq('POST', 'rpc/' + f, x); }
+  function marque(b) { document.querySelectorAll('.onglets [data-e]').forEach(function (k) { k.setAttribute('aria-pressed', k.dataset.e === b); }); }
+  function jour(x) { return x ? new Date(x).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }) : 'inconnue'; }
+  function compter() { return rpc('fof_tchat_tri', { p_cle: cle }).then(function (r) { if (r && r.nombres) onglet(r.nombres); return r; }); }
+  function onglet(n) { document.querySelector('[data-e=tchat]').textContent = 'Tchat (' + (n.nouveau + n.grave) + ')'; }
+  function lireTchat() {
+    dire('Lecture...');
+    return compter().then(function (r) {
+      if (etat !== 'tchat') return; if (!r || r.refus) return fermer('Cette clé n\'ouvre pas la page.');
+      dire(''); marque('tchat'); var z = $('liste'); z.textContent = ''; r.liste.forEach(function (x) { dossier(z, x); }); if (!r.liste.length) dire('Aucun message signalé.');
+    }, function () { dire('Le serveur ne répond pas, ou « Signaler » n\'est pas encore installé.'); });
+  }
+  /* un message ne peut pas imiter une ligne du dossier : ses retours à la ligne deviennent des espaces */
+  function plat(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' '); }
+  function texteDossier(x) { return ['Dossier du tchat de Paths to the Crown', 'Message : ' + plat(x.texte), 'Pseudonyme : ' + plat(x.pseudo), 'Siège : ' + x.siege, 'Salon : ' + x.salon, 'Numéro du message : ' + x.message, 'Écrit le : ' + (x.ecrit_le || 'inconnu'), 'Signalé le : ' + x.cree, 'Raisons : ' + x.raisons.map(function (k) { return RT[k]; }).join(', ')].concat(x.contexte ? ['', 'Messages autour :'].concat(x.contexte.map(function (m) { return (m.ecrit_le || '') + ' | ' + plat(m.pseudo) + ' (' + m.siege + ') : ' + plat(m.texte); })) : []).join('\n'); }
+  function dossier(z, x) {
+    var li = el('li', '', z, 'tchat'), d = el('div', '', li), l, g, urgent = x.raisons.some(function (k) { return /enfant|menace|suicide/.test(k); });
+    el('p', (x.grave_le ? 'Grave. ' : '') + x.raisons.map(function (k) { return RT[k]; }).join(', ') + (x.n > 1 ? ' (' + x.n + ' joueurs)' : ''), d, urgent || x.grave_le ? 'alerte' : ''); el('p', '« ' + x.texte + ' »', d, 'dit');
+    l = el('dl', '', d); [['Auteur', x.pseudo], ['Salon', x.salon], ['Écrit le', jour(x.ecrit_le)], ['Signalé le', jour(x.cree)], ['Effacé le', jour(x.efface_le)]].forEach(function (y) { el('dt', y[0], l); el('dd', y[1], l); });
+    if (x.contexte) { var c = el('details', '', d); el('summary', 'Voir les ' + x.contexte.length + ' messages autour', c); x.contexte.forEach(function (m) { el('p', m.pseudo + ' : ' + m.texte, c, m.id === x.message ? 'alerte' : ''); }); }
+    if (x.grave_le || urgent) { var a = el('p', 'Danger immédiat : 17 ou 112. Contenu illégal, surtout sur un enfant : ', d), k = el('a', 'signaler à PHAROS', a); k.href = 'https://www.internet-signalement.gouv.fr'; k.target = '_blank'; k.rel = 'noopener'; }
+    g = el('div', '', d, 'gestes');
+    function geste(nom, choix, cl, sur) { var b = el('button', nom, g, cl), ok = !sur; b.type = 'button'; b.onclick = function () { if (!ok) { ok = true; b.textContent = sur; return; } g.querySelectorAll('button').forEach(function (q) { q.disabled = true; }); rpc('fof_tchat_trier', { p_cle: cle, p_id: x.message, p_choix: choix }).then(function (r) { if (r && r.refus === 'cle') return fermer('Cette clé n\'ouvre plus la page.'); return lireTchat().then(function () { if (!r || r.refus) dire('Pas fait. Réessaie.'); }); }, function () { dire('Pas parti, le serveur ne répond pas. Réessaie.'); g.querySelectorAll('button').forEach(function (q) { q.disabled = false; }); }); }; }
+    if (!x.grave_le) { geste('Marquer grave', 'grave', 'non'); geste('Rien de grave, effacer', 'classe', 'oui', 'Sûr ? Effacé pour toujours'); }
+    else { geste('Garder 1 an de plus', 'prolonger', 'oui'); geste('Enlever « grave »', 'normal', '', 'Sûr ? Les messages autour seront effacés'); }
+    var cp = el('button', 'Copier le dossier', g); cp.type = 'button'; cp.onclick = function () { var t = texteDossier(x); function aLaMain() { var v = el('textarea', '', d); v.rows = 10; v.readOnly = true; v.value = t; v.focus(); v.select(); } try { navigator.clipboard.writeText(t).then(function () { cp.textContent = 'Copié'; }, aLaMain); } catch (e) { aLaMain(); } };
+  }
+  function lire() {
+    if (etat === 'tchat') return lireTchat();
+    dire('Lecture...'); var e0 = etat; compter().catch(function () {});
+    return S.tri(cle, etat).then(function (r) {
+      if (e0 !== etat) return; if (!r || r.refus) return fermer('Cette clé n\'ouvre pas la page.');
+      try { sessionStorage.setItem(C, cle); } catch (e) {} $('entree').hidden = true; $('tri').hidden = false; dire('');
+      document.querySelectorAll('.onglets [data-e]').forEach(function (b) { if (b.dataset.e === 'tchat') return b.setAttribute('aria-pressed', false); var n = (r.nombres || {})[b.dataset.e] || 0; b.textContent = { attente: 'À lire', accepte: 'Acceptés', refuse: 'Refusés' }[b.dataset.e] + ' (' + n + ')'; b.setAttribute('aria-pressed', b.dataset.e === etat); });
+      var z = $('liste'); z.textContent = ''; r.liste.forEach(function (x) { ligne(z, x); }); if (!r.liste.length) dire(etat === 'attente' ? 'Rien à lire. Tout est trié.' : 'Rien ici.');
+    }, function () { dire('Le serveur ne répond pas, ou les envois ne sont pas encore installés.'); });
+  }
+  function ligne(z, x) {
+    var c = x.contenu, li = el('li', '', z), v = el('button', '', li, 'apercu'), d = el('div', '', li), l, g; v.type = 'button'; v.setAttribute('aria-label', 'Voir le meme');
+    var m = FOF.TTM_ENVOIS.meme(x.id, c, true); if (m) { v.style.backgroundImage = 'url(img/' + m.img + '.webp)'; v.onclick = function () { var D = FOF.TTM_MEMES; D.memes = D.memes.filter(function (y) { return y.id !== m.id; }).concat(m); FOF.TicTocum.montrer(m.id); }; }
+    if (x.signale) el('p', x.signale > 1 ? 'Signalé par ' + x.signale + ' joueurs' : 'Signalé par un joueur', d, 'alerte');
+    (x.mots || []).forEach(function (y) { el('p', '« ' + y + ' »', d); });
+    /* ici le texte d'origine ; les joueurs, eux, voient les étoiles */
+    var vu = FOF.filtrer ? ['titre', 'haut', 'bas', 't', 'cn', 'ct', 'qui', 'leg'].reduce(function (r, k) { return r.concat(c[k] || []); }, []).filter(FOF.filtre.trouve).map(FOF.filtrer) : [];
+    if (FOF.TTM_ENVOIS.danger(c)) el('p', 'Message dangereux. Même accepté, il ne sera jamais montré.', d, 'alerte');
+    else if (vu.length) el('p', 'Mot filtré. Les joueurs verront : « ' + vu.join(' », « ') + ' »', d, 'alerte');
+    l = el('dl', '', d); el('dt', 'Langue', l); el('dd', x.lg === 'fr' ? 'français' : 'anglais', l);
+    ['titre', 'haut', 'bas', 't', 'ct', 'qui', 'leg'].forEach(function (k) { var y = c[k]; if (!y || !y.length) return; el('dt', NOM[k], l); el('dd', k === 't' ? y.join(' / ') : k === 'qui' ? '@' + y : k === 'ct' ? '@' + c.cn + ' : ' + y : y, l); });
+    el('dt', 'Reçu le', l); el('dd', new Date(x.cree).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }), l);
+    if (x.raison) { el('dt', x.retire ? 'Retiré du jeu' : 'Refusé', l); el('dd', R[x.raison] || x.raison, l); }
+    g = el('div', '', d, 'gestes'); var L = [];
+    if (etat !== 'accepte') L.push(['Accepter', 'accepte', 'oui']); else if (x.signale) L.push(['Garder quand même', 'accepte', 'oui']);
+    if (etat !== 'refuse') L.push([etat === 'accepte' ? 'Retirer du jeu' : 'Refuser', 'refuse', 'non']); else L.push(['Effacer pour toujours', 'efface', '']);
+    function partir(choix, raison) { g.querySelectorAll('button').forEach(function (k) { k.disabled = true; }); S.trier(cle, x.id, choix, raison).then(function (r) { if (r && r.refus === 'cle') return fermer('Cette clé n\'ouvre plus la page.'); return lire().then(function () { if (!r || r.refus) dire('Pas fait. Réessaie.'); }); }, function () { dire('Pas parti, le serveur ne répond pas. Réessaie.'); g.querySelectorAll('button').forEach(function (k) { k.disabled = false; }); }); }
+    L.forEach(function (q) {
+      var b = el('button', q[0], g, q[2]), sur = q[1] !== 'efface'; b.type = 'button';
+      b.onclick = function () {
+        if (!sur) { sur = true; b.textContent = 'Sûr ? L\'auteur ne verra plus la raison'; return; } if (q[1] !== 'refuse') return partir(q[1]);
+        g.textContent = ''; el('p', 'Pourquoi ? L\'auteur verra cette raison.', g, 'pourquoi'); Object.keys(R).forEach(function (k) { var o = el('button', R[k], g); o.type = 'button'; o.dataset.r = k; o.onclick = function () { partir('refuse', k); }; });
+        var n = el('button', 'Annuler', g, 'loin'); n.type = 'button'; n.onclick = lire; g.querySelector('button').focus();
+      };
+    });
+  }
+  $('entree').onsubmit = function (e) { e.preventDefault(); cle = $('cle').value.trim(); if (cle) lire(); };
+  document.querySelectorAll('.onglets [data-e]').forEach(function (b) { b.onclick = function () { etat = b.dataset.e; lire(); }; });
+  $('sortir').onclick = function () { fermer(); }; if (cle) lire();
+})();
+</script></body></html>

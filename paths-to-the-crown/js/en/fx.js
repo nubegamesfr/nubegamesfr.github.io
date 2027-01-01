@@ -61,7 +61,12 @@
     f.className = 'fx-float ' + (cls || '');
     if (icon && FOF.hasIcon(icon)) f.innerHTML = FOF.esc(text) + ' ' + FOF.ic(icon, 13);
     else f.textContent = text;
-    f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + 4) + 'px';
+    if (/gain|loss/.test(cls || '') && !FOF.gainSurLeTotal) { // v1.0 : a cote du total, jamais dessus
+      var po = document.querySelector('.popover.feuille:not([hidden]) .section-title');
+      if (/big/.test(cls) && po && innerWidth < 621) { var g = document.createRange(); g.selectNodeContents(po); r = g.getBoundingClientRect(); } // telephone : la fiche cache la bourse, son or est dans son titre
+      if (!r.width) return; var fa = target.closest('.fanion,.opp'), bas = fa ? fa.getBoundingClientRect().bottom : 0; f.className += ' acote' + (bas ? ' dessous' : '');
+      f.style.left = Math.max(6, Math.min(innerWidth - 70, bas ? r.left : r.right + 10)) + 'px'; f.style.top = (bas || r.top + r.height / 2) + 'px';
+    } else { f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + 4) + 'px'; }
     document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1500);
   }
   var KIND = {
@@ -152,7 +157,7 @@
         inner.style.transition = 'none'; inner.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
         inner.getBoundingClientRect();
         requestAnimationFrame(function () { inner.style.transition = 'transform .55s cubic-bezier(.2,.8,.2,1)'; inner.style.transform = 'translate(0px,0px)'; });
-        g.classList.add('fx-moved');
+        g.classList.add('fx-moved'); if (FOF.sonPion) FOF.sonPion(.39);
       });
       // 2) nouveau tour / nouvelle phase
       // v1.9 : ces bandeaux sont larges et sombres. Joués pour chaque phase de chaque adversaire
@@ -183,13 +188,13 @@
       // 5) or et diplomatie qui bougent
       cur.gold.forEach(function (g, i) {
         var d = g - prev.gold[i]; if (!d) return;
-        var opp = document.querySelectorAll('#players .opp, #players .fanion')[i];
+        var opp = (document.querySelector('#players [data-heroinfo="' + i + '"]') || document.body).closest('.opp,.fanion');
         floatAt(opp && opp.querySelector('.st, .t-or'), (d > 0 ? '+' : '') + d + ' gold', d > 0 ? 'gain' : 'loss');
         if (i === st.cur) { var pu = document.querySelector('#mat .purse, #mat .bourse'); floatAt(pu, (d > 0 ? '+' : '') + d, d > 0 ? 'gain big' : 'loss big'); if (pu) { pu.classList.remove('bump'); void pu.offsetWidth; pu.classList.add('bump'); } }
       });
       cur.dip.forEach(function (v, i) {
         var d = v - prev.dip[i]; if (!d || st.players[i].tyran) return;
-        var opp = document.querySelectorAll('#players .opp, #players .fanion')[i];
+        var opp = (document.querySelector('#players [data-heroinfo="' + i + '"]') || document.body).closest('.opp,.fanion');
         floatAt(opp && opp.querySelector('.nm, .but:last-child'), (d > 0 ? '+' : '') + d, d > 0 ? 'gain dip' : 'loss dip', 'branch');
       });
       // 6) messages visuels (pop pour les grands événements, bulles pour le reste) + sons
@@ -212,7 +217,7 @@
       if (cur.turnNo !== prev.turnNo && humain && !cur.winner) { FOF.sfx('turn'); if (gain > 0) setTimeout(function () { FOF.sfx(gain > 1 ? 'coins' : 'coin'); }, 700); }
       if (cur.combat && cur.combat !== prev.combat) {
         var c = st.lastCombat, mine = o.online ? (o.seat === c.att ? c.win : o.seat === c.def ? !c.win : null) : c.win;
-        if (!FOF.combatOuvert || FOF.combatOuvert()) FOF.sfx('dice3d'); if (FOF.combatOuvert && !FOF.combatOuvert()) {} else if (mine !== null && !FOF.combatEnPlusieursFois(c)) setTimeout(function () { FOF.sfx(mine ? 'win' : 'loss'); }, 1350);   // v1.9.15 : plus de fracas d'épées, seulement les dés puis cor ou luth
+        if (FOF.DesJeu.pret()) { /* les dés en 3D font leurs bruits, le cor ou le luth vient quand ils sont posés */ } else if (FOF.combatOuvert && !FOF.combatOuvert()) {} else if (FOF.sfx('dice3d'), mine !== null && !FOF.combatEnPlusieursFois(c)) setTimeout(function () { FOF.sfx(mine ? 'win' : 'loss'); }, 1350);   // v1.9.15 : plus de fracas d'épées, seulement les dés puis cor ou luth
       } else if (cur.winner && !prev.winner) {
         // v1.9.24 : un son propre à chaque victoire (militaire, religieuse, diplomatique), pour tous
         if (FOF.sonVictoire) FOF.sonVictoire(st.winner.type);
@@ -220,7 +225,7 @@
       else if (snd.length) FOF.sfx(snd[0]);
       else if (cur.turnNo !== prev.turnNo) {}   // nouveau tour : la cloche suffit
       else if (cur.phase !== prev.phase) { if (humain) FOF.sfx('phase'); }   // les étapes des autres ne sonnent pas
-      else if (document.querySelector('#tokens .tk.fx-moved') || (FOF.p3d && FOF.Plateau && FOF.Plateau.vientDeBouger)) FOF.sfx('move');
+      else if (document.querySelector('#tokens .tk.fx-moved') || (FOF.p3d && FOF.Plateau && FOF.Plateau.vientDeBouger)) { if (FOF.sonPionAuClic) FOF.sfx('move'); }
       else if (humain && gain) FOF.sfx(gain > 1 ? 'coins' : gain > 0 ? 'coin' : 'spend');   // l'or des autres ne sonne pas
       prev = cur;
     },

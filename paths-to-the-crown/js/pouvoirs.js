@@ -10,7 +10,7 @@
     corbeau: signe('+1'), emissaire: signe('+2'), emnef: signe('+2'), pelerin: signe('+2'), ambassadeur: L('Pacte tant qu’il reste ici', 'Pact as long as he stays here'),
     colonie: L('La terre est à vous, avec un campement', 'The land is yours, with a camp'), exploratrice: L('La terre est à vous, et +3 or', 'The land is yours, and +3 gold'),
     partisan: L('Les bâtiments passent à vous, sauf les temples', 'The buildings become yours, except temples'), predicateur: L('Le temple passe à vous', 'The temple becomes yours'),
-    gouverneur: L('Les bâtiments adverses sur vos terres passent à vous', 'Rival buildings on your lands become yours'), maitre: L('+2 défense pour ce temple', '+2 defense for this temple'), calomniateur: L('Votre rival perd 2 de diplomatie', 'Your rival loses 2 Diplomacy')
+    gouverneur: L('Les bâtiments adverses sur vos terres passent à vous', 'Rival buildings on your lands become yours'), maitre: L('+2 défense pour ce temple', '+2 defence for this temple'), calomniateur: L('Votre rival perd 2 de diplomatie', 'Your rival loses 2 Diplomacy')
   };
   // où la carte doit se trouver pour servir
   var OU = {
@@ -31,7 +31,7 @@
   function chef(c) {
     var st = c.st, p = c.moi, tour = c.aMoi && p.id === st.cur && !st.pending.length, r; if (!p || !p.alive || p.bot || st.winner) return null;
     if (p.leader === 'edouard') {
-      r = { a: 'data-act="edouard"', img: F.heroArt('edouard'), t: L('Gagner 1 de diplomatie', 'Gain 1 Diplomacy'), s: L('Pouvoir d’Édouard : ', 'Édouard’s power: ') + F.EDOUARD_COUT + L(' or, une fois par partie', ' gold, once per game') };
+      r = { a: 'data-act="edouard"', img: F.heroArt('edouard'), t: L('Gagner 1 de diplomatie', 'Gain 1 Diplomacy'), s: L('Pouvoir d’Édouard : ', 'Edward’s power: ') + F.EDOUARD_COUT + L(' or, une fois par partie', ' gold, once per game') };
       if (p.edouardUsed) { r.fini = 1; r.non = L('Pouvoir déjà utilisé dans cette partie.', 'Power already used this game.'); }
       else if (!tour) r.non = L('Se joue pendant votre tour.', 'Use it during your turn.');
       else r.non = p.tyran ? L('Impossible pour un Tyran.', 'Not for a Tyrant.') : p.dip > F.EDOUARD_MAX ? L('Il faut ' + F.EDOUARD_MAX + ' de diplomatie ou moins.', 'You need ' + F.EDOUARD_MAX + ' Diplomacy or less.') : p.attackedNow ? L('Vous avez attaqué ce tour-ci : il faut être en paix.', 'You attacked this round: you must be at peace.') : p.attackedLast || p.raidedLast ? L('Il faut un tour de paix : ni attaquer, ni être attaqué.', 'You need a round of peace: no attack made or suffered.') : p.gold < F.EDOUARD_COUT ? L('Il vous faut ' + F.EDOUARD_COUT + ' or.', 'You need ' + F.EDOUARD_COUT + ' gold.') : '';
@@ -46,7 +46,8 @@
     return null;
   }
   function debut(c) { return liste({ st: c.st, moi: F.cur(c.st), aMoi: true }).map(bouton).join(''); }   // dans « À vous de jouer »
-  function fiche(c) { var r = chef(c); return r ? bouton(r) : '<p class="pv-rien">' + L('Ce pouvoir agit tout seul, rien à activer.', 'This power always works, nothing to activate.') + '</p>'; }
+  // sa propre fiche : le texte explique, un seul gros bouton agit
+  function fiche(c) { var r = chef(c); return r ? '<div class="pv-un"><button type="button" class="btn primary pv-go" ' + (r.non ? 'disabled' : r.a) + '>' + esc(r.t) + '</button><p>' + esc(r.non || r.s) + '</p></div>' : '<p class="pv-rien">' + L('Ce pouvoir agit tout seul, rien à activer.', 'This power always works, nothing to activate.') + '</p>'; }
   function liste(c) {
     var st = c.st, p = c.moi, l = []; if (!p || !p.alive || p.bot || st.winner) return l;
     if (st.spies && st.spies[p.id]) l.push({ a: 'data-spyview="' + p.id + '"', img: F.unitArt('espion'), t: L('Voir la carte espionnée', 'See the spied card'), s: L('À vous de la garder ou de la jeter', 'Keep it or throw it away') });

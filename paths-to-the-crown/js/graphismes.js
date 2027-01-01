@@ -5,7 +5,7 @@
   'use strict';
   var EN = document.documentElement.lang === 'en'; function L(f, e) { return EN ? e : f; }
   var force = /[?&]plat=(2d|3d)/.test(location.search), voile = null;
-  var NIV = [['ultra', 'Ultra', L('Tous les détails, toutes les lumières.', 'Every detail, every light.'), L('Pour une bonne carte graphique.', 'For a good graphics card.')],
+  var NIV = [['ultra', 'Ultra', L('La carte en 3D, avec tous ses détails et ses éclairages.', 'The 3D map with all its detail and lighting.'), L('Pour une bonne carte graphique.', 'For a good graphics card.')],
     ['normal', 'Normal', L('La même carte en 3D, plus légère.', 'The same 3D map, lighter.'), L('Pour la plupart des appareils.', 'For most devices.')],
     ['potato', 'Potato', L('La carte à plat, sans 3D.', 'The flat map, no 3D.'), L('Deux fois moins à charger. Si ça rame, c’est celui-là.', 'Half as much to load. If things lag, pick this one.')]];
   // le conseil du jeu, et Potato si la connexion est très lente ou économisée

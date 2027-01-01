@@ -45,7 +45,7 @@
       if ((okT && !bestOk) || (okT === bestOk && md > bestD)) { bestD = md; best = pick; bestOk = okT; }
       if (bestOk && tr >= 60) break;
     }
-    if (!best) throw new Error('Couldn’t place the leaders');
+    if (!best) throw new Error('Couldn’t place the lords');
     st.players.forEach(function (p, i) { var t = TT[best[i]]; t.ctrl = p.id; p.capital = t.id; p.lpos = 't' + t.id; });
     st.units = []; st.uid = 1;
     st.deck = []; Object.keys(FOF.ELITES).concat(Object.keys(FOF.SPECIALS)).forEach(function (k) { for (var c = 0; c < FOF.copies(k); c++) st.deck.push(k); });
@@ -55,6 +55,7 @@
     // v1.9.19 (créateur, 07/10/2026) : un temple de moins pour la victoire religieuse, diplomatie fixée à 12
     st.victory = { mil: 8 + st.n, rel: 5 + st.n, dip: 12 };
     log(st, 'And so the chronicle begins: ' + st.players.length + ' lords vie for ' + st.map.terr.length + ' lands.', undefined, 'start');
+    if (cfg.tirage) tirerOrdre(st);
     startTurn(st);
     return st;
   };
@@ -92,7 +93,7 @@
   /* Version des règles : 2 = avec réservation. Elle est écrite dans la partie à sa création (st.regles) et chaque
      navigateur s'y tient. En ligne, la partie n'est créée en 2 que si tous les humains assis ont ce jeu-ci ; sinon,
      ou si elle a commencé avant, elle se joue sans réservation pour tout le monde. */
-  FOF.REGLES = 2;
+  FOF.REGLES = 3;   // 3 : l'ordre de jeu tiré aux dés
   FOF.avecReserve = function (st) { return st.regles >= 2; };
   FOF.reservesDe = function (st, pid) { return (st.reserves && st.reserves[pid]) || []; };
   function reserveDe(st, pid, uid) { return FOF.reservesDe(st, pid).filter(function (r) { return r.uid === uid; })[0] || null; }
@@ -280,7 +281,7 @@
       }
       log(st, p.name + ' has become a Tyrant!', p.id, 'tyran');
     } else { p.dip -= n; }
-    if (why) log(st, p.name + ' loses ' + n + ' Diplomacy (' + why + '); the neighboring courts murmur.', p.id, 'dip-');
+    if (why) log(st, p.name + ' loses ' + n + ' Diplomacy (' + why + '); the neighbouring courts murmur.', p.id, 'dip-');
   }
   // sansRelais : gain que l'Ambassade ne relaie pas (le Héraut, depuis la v1.9.11)
   function gainDip(st, p, n, why, sansRelais) {
@@ -466,16 +467,31 @@
     p.procheVu = cur.map(function (x) { return x.t; });
     st.procheAnnonce = neufs.length ? { pid: p.id, types: neufs, turnNo: st.turnNo + 1 } : null;
   }
+  /* 1.0 : l'ordre de jeu se tire aux dés. Chacun lance un dé ; ceux qui ont fait le même jet relancent entre eux, et seulement pour les places
+     qu'ils se disputent : le perdant d'une finale est donc deuxième. st.tirage garde chaque lancer (0 : ne relance pas), st.ordre la suite des sièges.
+     Les sièges ne bougent pas. Une partie sans st.ordre (ancienne, ou la leçon) suit l'ordre des sièges. */
+  function tirerOrdre(st) {
+    var n = st.players.length, T = [];
+    function suite(i) { return T.map(function (l) { return l[i]; }).join(''); }
+    for (;;) {
+      var L = range(n).map(function (i) { return !T.length || range(n).some(function (j) { return j !== i && suite(j) === suite(i); }) ? FOF.ri(st, 6) + 1 : 0; });
+      if (!L.some(Boolean)) break; T.push(L);
+    }
+    st.tirage = T; st.ordre = range(n).sort(function (a, b) { return suite(a) < suite(b) ? 1 : -1; }); st.cur = st.ordre[0];
+    log(st, 'The dice set the turn order: ' + st.ordre.map(function (i) { return st.players[i].name; }).join(', ') + '.', undefined, 'start');
+  }
+  FOF.ordre = function (st) { return st.ordre || range(st.players.length); };
+  FOF.apres = function (st, pid) { var o = FOF.ordre(st), k = o.indexOf(pid); return o.slice(k + 1).concat(o.slice(0, k)); };   // les autres, dans l'ordre où ils joueront après lui
   function nextPlayer(st) {
     annoncerProche(st, st.players[st.cur]);
-    var n = st.players.length, i = st.cur, wrapped = false;
+    var O = FOF.ordre(st), n = O.length, i = O.indexOf(st.cur), wrapped = false;
     for (var k = 0; k < n; k++) {
       i = (i + 1) % n;
       if (i === 0) wrapped = true;
-      if (st.players[i].alive) break;
+      if (st.players[O[i]].alive) break;
     }
     if (wrapped) st.round++;
-    st.cur = i; st.turnNo++; st.lastCombat = null;
+    st.cur = O[i]; st.turnNo++; st.lastCombat = null;
     startTurn(st);
   }
   // décisions qui se règlent seules (cession forcée de la capitale)
@@ -550,16 +566,16 @@
     var A, D, detA = [], detD = [];
     if (t) {
       A = elitePower(st, att, t.biome); detA.push(['Elite units (' + FOF.BIOME_NAMES[t.biome] + ')', A]);
-      if (lead) { A += p.mod; detA.push(['Leader', p.mod]); }
+      if (lead) { A += p.mod; detA.push(['Lord', p.mod]); }
       if (p.leader === 'odon') { A += att.length; detA.push(['Odon: +1 per elite unit', att.length]); }
       var ep = elitePower(st, du, t.biome); D = ep; detD.push(['Elite units (' + FOF.BIOME_NAMES[t.biome] + ')', ep]);
-      if (dl) { D += d.mod; detD.push(['Leader', d.mod]); }
+      if (dl) { D += d.mod; detD.push(['Lord', d.mod]); }
       var db = FOF.defBonus(st, d, t); D += db; if (db) detD.push(['Buildings' + (t.id === d.capital ? ' + capital' : ''), db]);
     } else {
       A = att.length; detA.push(['Elite units at sea (1 each)', A]);
-      if (lead) { A += p.mod; detA.push(['Leader', p.mod]); }
+      if (lead) { A += p.mod; detA.push(['Lord', p.mod]); }
       D = du.filter(function (u) { return FOF.isElite(u.key); }).length; detD.push(['Elite units at sea', D]);
-      if (dl) { D += d.mod; detD.push(['Leader', d.mod]); }
+      if (dl) { D += d.mod; detD.push(['Lord', d.mod]); }
     }
     var cost = d.tyran ? 0 : 1; if (p.pact === d.id) cost += 2;
     // v1.9.19 : défaite d'office des unités spéciales seules ; chaque spéciale détruite coûte 1 (sauf Tyran)
@@ -628,7 +644,7 @@
       if (pv.dl) leaderDefeated(st, d, p, res);
     } else {
       pv.att.forEach(function (u) { discardUnit(st, u); });
-      res.events.push(d.name + ' wins on defense.');
+      res.events.push(d.name + ' wins on defence.');
       if (pv.lead) leaderDefeated(st, p, d, res);
     }
     // v1.9.19 - Chroniqueur : +1 de diplomatie par bataille gagnée, en attaque comme en défense, sans
@@ -649,7 +665,7 @@
   }
   function leaderDefeated(st, loser, winner, res) {
     loser.lpos = 't' + loser.capital; loser.lMovesLeft = 0;
-    res.events.push(loser.name + '’s leader is defeated: they return to their capital and must give up a territory.');
+    res.events.push(loser.name + '’s lord is defeated: they return to their capital and must give up a territory.');
     st.pending.push({ type: 'cedeTerritory', pid: loser.id, to: winner.id });
   }
 
@@ -713,7 +729,7 @@
       }
       case 'maitre': {
         var tf = t.blds.filter(function (b) { return b.t === 'T' && b.o === p.id && !b.fort; })[0];
-        tf.fort = true; log(st, p.name + '’s Master Builder fortifies the temple at ' + t.name + ' (+2 defense).', p.id, 'build');
+        tf.fort = true; log(st, p.name + '’s Master Builder fortifies the temple at ' + t.name + ' (+2 defence).', p.id, 'build');
         discardUnit(st, u); break;
       }
       case 'ambassadeur':
@@ -800,6 +816,7 @@
     if (!FOF.deploySpots(st, key).length) return 'No territory to deploy it on.';
     return null;
   };
+  FOF.achatBloque = function (st, p, key, sauf) { return achatPris(p) || placePour(st, p, key, sauf); };   // rien à voir avec la carte elle-même : achat du tour fait, ou plus de place
   FOF.deploySpots = function (st, key) {
     var p = FOF.cur(st), def = FOF.unitDef(key);
     if (def.req[0] === 'D') return [p.capital];
@@ -833,6 +850,13 @@
     return null;
   };
 
+  // où se tient un pion en mer : [case de départ, rang]. Rangé dans la partie, donc pareil pour tous les joueurs et après une reprise.
+  // Aucun effet sur les règles : seul le dessin s'en sert (places-mer.js).
+  function placeMer(st, p, de, a) {
+    if (a[0] !== 's') return null; var sien = null, pris = {};
+    st.players.forEach(function (q) { var l = q.alive && q.lpos === a ? [q.lMer] : []; st.units.forEach(function (u) { if (u.owner === q.id && u.pos === a) l.push(u.mer); }); l.forEach(function (m) { if (!m) return; if (q.id === p.id) sien = sien || m; else pris[m[1]] = 1; }); });
+    if (sien) return sien.slice(); var r = 0; while (pris[r]) r++; return [de, r];
+  }
   // achat au marché ou recrutement d'une carte réservée : même prix, même déploiement
   function enroler(st, p, key, tid) {
     var def = FOF.unitDef(key);
@@ -890,7 +914,7 @@
         // v1.9.24 : tant qu'il a 5 de diplomatie ou moins (avant : 3), créateur 08/10/2026
         if (p.leader !== 'edouard' || p.edouardUsed || p.dip > FOF.EDOUARD_MAX || p.gold < FOF.EDOUARD_COUT || p.tyran) throw new Error('Power unavailable.');
         if (p.attackedLast || p.raidedLast || p.attackedNow || p.raidedNow) throw new Error('The foreign courts close their doors.');
-        p.gold -= FOF.EDOUARD_COUT; p.flags.edouard = true; p.edouardUsed = true; gainDip(st, p, 1, 'Édouard the Wise'); checkWin(st); break;
+        p.gold -= FOF.EDOUARD_COUT; p.flags.edouard = true; p.edouardUsed = true; gainDip(st, p, 1, 'Edward the Wise'); checkWin(st); break;
       /* v1.9.24 - Yusuf le Marchand (créateur, 08/10/2026) : une fois par partie, pendant son recrutement,
          il peut acheter jusqu'à 3 cartes au lieu d'1, au prix normal, plafonds d'armée maintenus
          (réponse du 08/10). Les achats déjà faits ce tour comptent dans les 3. */
@@ -976,27 +1000,27 @@
       case 'move': {
         if (st.phase !== 'military') throw new Error('Movement happens in the Military phase.');
         if (a.piece === 'L') {
-          if (p.lConq || p.lFought || p.lMovesLeft <= 0) throw new Error('Your leader can’t move anymore.');
+          if (p.lConq || p.lFought || p.lMovesLeft <= 0) throw new Error('Your lord can’t move anymore.');
           var rl = FOF.reach(st, p.lpos, 'L', p, p.lMovesLeft), hopL = rl[a.to] === undefined && FOF.portHops(st, p, p.lpos, p.lMovesLeft).indexOf(a.to) >= 0;
-          if (rl[a.to] === undefined && !hopL) throw new Error('Space out of range.');
-          if (hopL) log(st, 'Guided by the Cartographer, ' + p.name + '’s leader sails to the port of ' + T(st, +a.to.slice(1)).name + '.', p.id, 'move');
+          if (rl[a.to] === undefined && !hopL) throw new Error('Tile out of range.');
+          if (hopL) log(st, 'Guided by the Cartographer, ' + p.name + '’s lord sails to the port of ' + T(st, +a.to.slice(1)).name + '.', p.id, 'move');
           // v1.9.24 - bilan : cases parcourues (un passage de port à port compte pour 1)
           p.tally.cases = (p.tally.cases || 0) + (hopL ? 1 : rl[a.to]);
-          p.lMovesLeft = hopL ? 0 : p.lMovesLeft - rl[a.to]; p.lFromSea = p.lpos[0] === 's'; p.lpos = a.to; p.lArr = st.turnNo; p.lMoved = true;
+          p.lMovesLeft = hopL ? 0 : p.lMovesLeft - rl[a.to]; p.lFromSea = p.lpos[0] === 's'; p.lMer = placeMer(st, p, p.lpos, a.to); p.lpos = a.to; p.lArr = st.turnNo; p.lMoved = true;
         } else {
           var mu = st.units.filter(function (x) { return x.uid === a.piece && x.owner === p.id; })[0];
           if (!mu || mu.fought || mu.pacif || mu.movesLeft <= 0) throw new Error('This unit can’t move anymore.');
           var ru = FOF.reach(st, mu.pos, mu, p, mu.movesLeft), hopU = ru[a.to] === undefined && FOF.portHops(st, p, mu.pos, mu.movesLeft).indexOf(a.to) >= 0;
-          if (ru[a.to] === undefined && !hopU) throw new Error('Space out of range.');
+          if (ru[a.to] === undefined && !hopU) throw new Error('Tile out of range.');
           if (hopU) log(st, 'Guided by the Cartographer, ' + p.name + '’s ' + FOF.unitDef(mu.key).name + ' reach the port of ' + T(st, +a.to.slice(1)).name + '.', p.id, 'move');
           p.tally.cases = (p.tally.cases || 0) + (hopU ? 1 : ru[a.to]);
-          mu.movesLeft = hopU ? 0 : mu.movesLeft - ru[a.to]; mu.fromSea = mu.pos[0] === 's'; mu.pos = a.to; mu.arr = st.turnNo; mu.moved++;
+          mu.movesLeft = hopU ? 0 : mu.movesLeft - ru[a.to]; mu.fromSea = mu.pos[0] === 's'; mu.mer = placeMer(st, p, mu.pos, a.to); mu.pos = a.to; mu.arr = st.turnNo; mu.moved++;
         }
         break;
       }
       case 'conquer': {
         var lt = p.lpos && p.lpos[0] === 't' ? T(st, +p.lpos.slice(1)) : null;
-        if (st.phase !== 'military' || !lt || lt.ctrl !== null || p.lArr >= st.turnNo || p.lMoved || p.lFought) throw new Error('Can’t conquer: your leader must have been on this neutral territory since your previous turn.');
+        if (st.phase !== 'military' || !lt || lt.ctrl !== null || p.lArr >= st.turnNo || p.lMoved || p.lFought) throw new Error('Can’t conquer: your lord must have been on this neutral territory since your previous turn.');
         if (lt.revoltFrom === p.id) throw new Error('This territory rose up against you: its people will never recognize you. Another player must take it back before you can.');
         lt.ctrl = p.id; lt.conqStamp = st.turnNo; lt.revoltFrom = null; lt.takenFrom = null; p.lConq = true; p.lMovesLeft = 0; p.tally.conquest++;
         log(st, p.name + ' plants their banner on ' + lt.name + '.', p.id, 'conquer'); checkWin(st); break;
@@ -1069,7 +1093,7 @@
         if (!sp || !sp.alive || st.winner) throw new Error('Can’t forfeit.');
         log(st, sp.name + ' withdraws from the war.', sp.id, 'elim');
         eliminate(st, sp);
-        if (!st.winner && sp.id === st.cur) nextPlayer(st);   // on passe au joueur suivant
+        sp.abandon = true; if (!st.winner && sp.id === st.cur) nextPlayer(st);   // on passe au joueur suivant
         break;
       }
       // v1.9.26 - en ligne, l'hôte exclut un joueur : l'ordinateur prend sa place (créateur, 25/10/2026)

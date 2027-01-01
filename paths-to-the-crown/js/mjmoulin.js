@@ -102,7 +102,7 @@
     gagne: '<b>Victoire !</b>', perdu: '<b>Défaite.</b>', nulle: '<b>Partie nulle.</b>', prendre: '<b>Moulin !</b> Prenez un pion rouge.', attente: 'Les rouges réfléchissent…',
     poser: function (n) { return n > 1 ? 'Posez un pion. Il vous en reste ' + n + '.' : 'Posez votre dernier pion.'; }, sauter: 'Sautez où vous voulez.', ou: 'Glissez-le sur un point clair.', choisir: 'Choisissez un pion blanc.',
     bilan: function (v, d) { return v + (v > 1 ? ' victoires, ' : ' victoire, ') + d + (d > 1 ? ' défaites' : ' défaite'); }, rejouer: 'Rejouer', recommencer: 'Recommencer',
-    regles: '<p>Vous avez les pions blancs et vous commencez. Chacun a 9 pions.</p><p>1. Pose : chacun pose un pion à tour de rôle sur une intersection libre.<br>2. Déplacement : quand tout est posé, on fait glisser un pion vers une intersection voisine libre, le long des lignes.<br>3. Saut : un joueur qui n’a plus que 3 pions peut sauter sur n’importe quelle intersection libre.</p><p>Trois pions alignés sur une même ligne forment un moulin : vous retirez alors un pion adverse qui n’est pas dans un moulin (sauf si tous le sont).</p><p>On perd quand il reste moins de 3 pions ou qu’on ne peut plus bouger. Partie nulle après 40 déplacements sans prise.</p>'
+    regles: '<div class="mj-regle mj-r0"><i style="background-image:url(assets/minijeux/aide-moulin.webp)"></i><p>Chacun pose 9 pions, un par tour. Vous avez les blancs.</p></div><div class="mj-regle mj-r1"><i style="background-image:url(assets/minijeux/aide-moulin.webp)"></i><p>Trois pions alignés sur un trait font un moulin : retirez un pion adverse.</p></div><div class="mj-regle mj-r2"><i style="background-image:url(assets/minijeux/aide-moulin.webp)"></i><p>Tout est posé ? Glissez un pion vers un point voisin. À&nbsp;3 pions, on saute où on veut. À&nbsp;2, on a perdu.</p></div>'
   };
   // le niveau facile joue au hasard deux fois sur cinq, et réfléchit un peu le reste du temps
   var NIVEAUX = { ecuyer: { nom: T.n1, prof: 1, erreur: 0.4 }, chevalier: { nom: T.n2, prof: 2 }, seigneur: { nom: T.n3, prof: 3 } };
@@ -110,7 +110,7 @@
   function px(i) { return O + P[i][0] * S; } function py(i) { return O + P[i][1] * S; }
   R.coupDuNiveau = function (s, n) { return R.choisir(s, n.erreur && Math.random() < n.erreur ? 0 : n.prof); };
   FOF.Minijeux.enregistrer({ id: 'moulin', nom: T.nom, regles: T.regles, ic: 'moulin', creer: function (api) {
-    var niveau = api.lire('moulin-niveau', 'chevalier'); if (!NIVEAUX[niveau]) niveau = 'chevalier';
+    var niveau = api.lire('moulin-niveau', 'ecuyer'); if (!NIVEAUX[niveau]) niveau = 'ecuyer';
     var s, sel = -1, enAttente = null, retrait = null, dernier = null, pris = null, anime = false, pensee = null, curseur = 4, clavier = false;
     var img = 'assets/minijeux/';
 
@@ -130,16 +130,16 @@
       enAttente = m; retrait = rs; return true;
     }
     function vider() { clearTimeout(pensee); pensee = null; sel = -1; enAttente = null; retrait = null; dernier = null; pris = null; anime = false; }
-    function nouveau() { vider(); s = R.neuf(); garder(); }
+    function nouveau() { vider(); s = R.neuf(); garder(); api.debut('moulin'); }
     function finPartie() {
       if (!s.fini) return;
       var v = api.lire('moulin-bilan', {}), k = niveau; v[k] = v[k] || [0, 0, 0];
       v[k][s.fini === 1 ? 0 : s.fini === 2 ? 1 : 2]++; api.ecrire('moulin-bilan', v);
-      api.son(s.fini === 1 ? 'flag' : s.fini === 2 ? 'bad' : 'page');
+      api.son(s.fini === 1 ? 'flag' : s.fini === 2 ? 'bad' : 'page'); api.finie('moulin', { score: s.fini === 1 ? 1 : 0, gagne: s.fini === 1, nulle: s.fini === 'nulle', niveau: niveau });
     }
     function appliquer(c, p, dejaPose) {
       s = R.jouer(s, c); dernier = { de: c.de, vers: c.vers, p: p, pose: dejaPose }; pris = c.ret >= 0 ? { i: c.ret, p: 3 - p } : null; anime = true;
-      if (!dejaPose || c.ret >= 0) api.son('mallet'); finPartie(); garder();
+      if (!dejaPose || c.ret >= 0) api.son(c.ret >= 0 ? 'prendre' : 'poser'); finPartie(); garder();
     }
     function tourOrdi() {
       if (s.fini || s.trait !== 2 || pensee) return;

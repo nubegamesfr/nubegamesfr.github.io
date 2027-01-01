@@ -35,7 +35,10 @@
   // v1.9.6 - variante dorée, pour les boutons à fond sombre (construction, remplacement).
   function bIconOr(t, h) { return FOF.ic('bld-' + t, h || 26, '', FOF.BUILDINGS[t].name); }
 
-  function save() { if (net) return; try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) {} }
+  function save() { if (net) return; try { localStorage.setItem(SAVE, attente ? attente.avant : JSON.stringify(st)); } catch (e) {} }
+  /* v1.0 - telephone : la partie est aussi gardee a l'instant ou l'appli passe en arriere-plan, et on demande au navigateur de ne pas l'effacer pour faire de la place */
+  document.addEventListener('visibilitychange', function () { var g = document.getElementById('game'); if (document.hidden && st && !st.winner && g && !g.hidden) save(); });
+  function garderParties() { try { if (matchMedia('(pointer:coarse)').matches && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(function () {}); } catch (e) {} }
   FOF.loadSaved = function () {
     try {
       var raw = localStorage.getItem(SAVE), o = raw ? JSON.parse(raw) : null;
@@ -49,8 +52,8 @@
   FOF.clearSaved = function () { try { localStorage.removeItem(SAVE); } catch (e) {} };
 
   // net : salon en ligne (null = jeu local sur un seul écran)
-  FOF.startUI = function (state, room) {
-    st = state; sel = null; mode = null; pop = null; err = ''; modal = null; lastTurnShown = 0; zoom = 1; marketOpen = grandParDefaut(); humainVu = null; fitBox = null; zoomAuto = false; centrer = false; undoStack.length = 0; paused = false; document.body.classList.remove("paused");
+  FOF.startUI = function (state, room) { garderParties();
+    st = state; sel = null; mode = null; pop = null; err = ''; modal = null; lastTurnShown = 0; zoom = 1; marketOpen = grandParDefaut(); humainVu = null; fitBox = null; zoomAuto = false; centrer = false; undoStack.length = 0; attente = null; paused = false; document.body.classList.remove("paused");
     if (net) net.stop();
     net = room || null; combatSig = sig(st.lastCombat); exclu = false; combatVu = st.nCombats || 0; aVoir = [];
     if (!net) FOF.statsInit(st, 'local');
@@ -63,10 +66,10 @@
         if (row.status === 'closed') { FOF.clearOnline(); return versAccueil('The game is over: only computers were left.'); }
         var mine = myTurn();
         // une écriture venue d'ailleurs (autre joueur, Espion) rend la pile d'annulation caduque
-        try { if (JSON.stringify(row.state) !== JSON.stringify(st)) undoStack.length = 0; } catch (eU) { undoStack.length = 0; }
-        st = row.state;
+        try { if (JSON.stringify(row.state) !== (attente ? attente.avant : JSON.stringify(st))) undoStack.length = 0; } catch (eU) { undoStack.length = 0; }
+        st = row.state; if (attente) reprendre();
         var moi = st.players[net.seatIndex()];
-        if (moi && moi.bot && !exclu) { exclu = true; modal = { kind: 'exclu' }; }
+        if (moi && moi.bot && !exclu) { exclu = true; FOF.ecranExclu(FOF.tchatMessages(), net, true); }
         if (!myTurn()) { mode = null; if (modal && modal.kind === 'attack') modal = null; }
         var s2 = sig(st.lastCombat);
         if (s2 !== combatSig) { combatSig = s2; if (!st.combats && st.lastCombat && !modal) modal = { kind: 'combat', c: st.lastCombat }; }
@@ -101,29 +104,53 @@
   FOF.currentNet = function () { return net; };
   FOF.rerender = function () { if (st) render(); };
 
-  function canUndo() { return !!(undoStack.length && st && !st.winner && myTurn() && !(mode && mode.kind === 'deploy')); }
+  /* Réserver peut s'annuler (demande du 01/01/2027). La règle ne change pas : tant que rien d'autre n'est joué, la réservation
+     n'existe que sur cet écran et sa place au marché reste vide. L'action suivante, ou la fin du tour, la joue pour de bon :
+     la carte suivante ne se montre et les autres joueurs ne l'apprennent qu'à ce moment-là. Annuler n'apprend donc rien. */
+  var attente = null;
+  function reserver(slot) {
+    var non = FOF.canReserve(st, slot), avant = JSON.stringify(st), key = st.zone[slot];
+    if (non) { err = non; if (FOF.sfx) FOF.sfx('error'); return; }
+    var vu = JSON.parse(avant), deck = vu.deck.slice(), discard = vu.discard.slice();
+    FOF.act(vu, { type: 'reserveZone', slot: slot }); vu.zone[slot] = null; vu.deck = deck; vu.discard = discard;
+    attente = { avant: avant, slot: slot, key: key, tour: st.turnNo }; st = vu; err = '';
+  }
+  function confirmer() {   // vrai si une réservation attendait : elle vient d'être jouée par le moteur
+    if (!attente) return false; var a = attente; attente = null; st = JSON.parse(a.avant); undoStack.length = 0;
+    FOF.act(st, { type: 'reserveZone', slot: a.slot }); return true;
+  }
+  function reprendre() {   // en ligne, l'état vient de changer ailleurs (une Espionne) : on repose la réservation par-dessus
+    var a = attente; attente = null;
+    if (st.turnNo === a.tour && myTurn() && st.zone[a.slot] === a.key && !FOF.canReserve(st, a.slot)) reserver(a.slot); else err = 'The Market changed: your reservation was not made.';
+  }
+  function canUndo() { if (attente) return !!st && !st.winner && myTurn() && !(mode && mode.kind === 'deploy'); return !!(undoStack.length && st && !st.winner && myTurn() && !(mode && mode.kind === 'deploy')); }
   function undoMove() {
     if (!canUndo()) return;
-    var snap = undoStack.pop();
+    var local = attente, snap = local ? local.avant : undoStack.pop(); attente = null;
     try { st = JSON.parse(snap); } catch (e) { undoStack.length = 0; return; }
     mode = null; pop = null; err = ''; sel = null; radial = null; modal = null;
     if (FOF.FX) FOF.FX.reset();
-    if (net) net.pushState(st).then(function (ok) { if (!ok) { err = 'Sync: the game state was reloaded.'; render(); } }, function (e) { err = 'Connection lost: ' + e.message; render(); });
+    if (net && !local) net.pushState(st).then(function (ok) { if (!ok) { err = 'Sync: the game state was reloaded.'; render(); } }, function (e) { err = 'Connection lost: ' + e.message; render(); });
     if (FOF.sfx) FOF.sfx('page');
     FOF.statsTick(st);
     render(); save();
   }
   // une défausse est toujours confirmée (demande du 01/01/2027)
   function demander(cle, action, avant) { if (!FOF.Debut || !cle || !myTurn()) { modal = null; return dispatch(action); } modal = { kind: 'discardc', key: cle, action: action, avant: avant || null, tour: st.turnNo }; render(); }
-  function dispatch(a, keepPop, force) {
+  function envoyer() { if (net) net.pushState(st).then(function (ok) { if (!ok) { err = 'Sync: the game state was reloaded.'; render(); } }, function (e) { err = 'Connection lost: ' + e.message; render(); }); }
+  function dispatch(a, keepPop, force, avant) {   // avant : déplacements joués dans le même geste que l'action (attaque à plusieurs) ; tout passe, ou rien
     if (!force && !myTurn()) { err = isBotActor() ? 'The computer is playing…' : 'It’s not your turn.'; return render(); }
+    var confirme = confirmer();
+    if (a.type === 'reserveZone' && !force) { if (confirme) envoyer(); reserver(a.slot); if (!err) { pop = null; if (FOF.FX && FOF.sfx) FOF.sfx('page'); } render(); return save(); }
     var pushed = false, curAvant = st.cur;
     if (!force && !NON_ANNULABLE[a.type]) {
       try { undoStack.push(JSON.stringify(st)); pushed = true; } catch (e) {}
       while (undoStack.length > 40) undoStack.shift();
     } else undoStack.length = 0;
-    try { FOF.act(st, a); err = ''; }
-    catch (e) { err = e.message; if (pushed) undoStack.pop(); if (FOF.sfx && !force) FOF.sfx('error'); }
+    var garde = avant && avant.length ? JSON.stringify(st) : '';
+    try { (avant || []).forEach(function (x) { FOF.act(st, x); }); FOF.act(st, a); err = ''; }
+    catch (e) { if (garde) st = JSON.parse(garde); err = e.message; if (pushed) undoStack.pop(); if (FOF.sfx && !force) FOF.sfx('error'); }
+    if (err && confirme) envoyer();
     if (st.cur !== curAvant || st.winner) undoStack.length = 0;   // tour fini : on ne revient plus en arrière
     if (!err) {
       FOF.statsTick(st);
@@ -151,7 +178,7 @@
   function versAccueil(msg) {
     if (net) { net.stop(); net = null; }
     document.body.classList.remove('online'); if (paused) setPause(false);
-    st = null; mode = null; pop = null; modal = null; undoStack.length = 0; $('modal').hidden = true; $('game').hidden = true; FOF.showSetup();
+    st = null; attente = null; mode = null; pop = null; modal = null; undoStack.length = 0; $('modal').hidden = true; $('game').hidden = true; FOF.showSetup();
     if (msg && $('netErr')) $('netErr').textContent = msg;
   }
   function arreterPartie() {
@@ -160,8 +187,10 @@
     versAccueil();
   }
   function espionEnLigne(a, ok) {
+    var res = attente ? attente.slot : -1; confirmer();
     net.mutate(function (row) {
       if (!row.state) return null;
+      if (res >= 0) FOF.act(row.state, { type: 'reserveZone', slot: res });
       FOF.act(row.state, a);
       return { state: row.state, status: row.state.winner ? 'ended' : 'playing' };
     }).then(function (fait) { if (fait) { err = ''; if (ok) ok(); } }, function (e) { err = e.message; if (FOF.sfx) FOF.sfx('error'); render(); });
@@ -183,24 +212,32 @@
   function plusieursHumains() { return !net && st.players.filter(function (q) { return !q.bot && q.alive; }).length > 1; }
   function tableCtx() {
     var aMoi = myTurn(), m = moiTable();
-    return { st: st, moi: m, aMoi: aMoi && !st.winner, acteur: actor(), net: net, mode: mode, grand: marketOpen && st.phase === 'recruit' && aMoi && !st.pending.length, tel: telephone(), color: color, err: pop ? '' : err, annulable: canUndo(), espion: espionBtn, effets: BLD_EFF, faire: PHASE_ING, minijeu: !!FOF.Minijeu && !FOF.Minijeu.ouvert, mjRepris: !!FOF.Minijeu && FOF.Minijeu.commence };
+    return { st: st, moi: m, aMoi: aMoi && !st.winner, acteur: actor(), net: net, mode: mode, grand: marketOpen && st.phase === 'recruit' && aMoi && !st.pending.length, tel: telephone(), color: color, err: pop ? '' : err, annulable: canUndo() && !attente, attente: attente ? { slot: attente.slot, nom: FOF.unitDef(attente.key).name } : null, espion: espionBtn, effets: BLD_EFF, faire: PHASE_ING, minijeu: !!FOF.Minijeu && !FOF.Minijeu.ouvert, mjRepris: !!FOF.Minijeu && FOF.Minijeu.commence };
   }
   function renderBoard3D() {
     renderMarket();
     var P = p3(), rs = FOF.Board.trame(), wrap = $('boardWrap'), mkt = $('market');
     if (!P || !rs) return;   // le module 3D ou la trame arrive : un nouveau rendu suivra
     P.monter(wrap); P.prepare(st, rs);
-    if (FOF.Table) { var serre = telephone() || tableCtx().grand; P.marge(serre ? 0 : 206, serre ? 0 : 92); } else P.marge(mkt && !mkt.hidden ? mkt.offsetHeight : 0);
+    if (FOF.Table) { var serre = telephone() || tableCtx().grand; P.marge(serre ? 0 : 166, serre ? 0 : 158); } else P.marge(mkt && !mkt.hidden ? mkt.offsetHeight : 0);
     var blink = null, batir = [];
     if (mode && mode.kind === 'move') blink = mode.reach;
     else if (mode && mode.kind === 'deploy') { blink = {}; mode.spots.forEach(function (tid) { blink['t' + tid] = 1; }); }
     if (st.phase === 'build' && myTurn() && !st.pending.length && !st.winner) batir = st.map.terr.filter(function (t) { return ['C', 'F', 'P', 'Ci', 'T'].some(function (ty) { return !FOF.canBuild(st, t.id, ty); }); }).map(function (t) { return t.id; });
-    P.maj(st, { reach: blink, picks: myTurn() ? pickTargets() : null, sel: sel, piece: mode && mode.kind === 'move' ? mode.piece : undefined, batir: batir }, color);
+    P.maj(st, { reach: blink, picks: myTurn() ? pickTargets() : null, sel: sel, piece: mode && mode.kind === 'move' ? mode.piece : undefined, batir: batir, moi: moiTable().id, agit: myTurn(), gris: !!(mode && mode.kind === 'deploy') }, color);
     P.surCamera = suivreCamera;
     if (!zoomAuto && telephone() && !FOF.Table) { zoomAuto = true; P.camera('capitale'); }
     renderPopover(1); renderRadial(1, { x: 0, y: 0 });
-    montrerBandeau();
+    montrerBandeau(); cadrerPose(P);
   }
+  // déploiement : la caméra cadre les cases possibles, puis rend la vue d'avant (le téléphone a son propre cadrage)
+  var pose = null, poseT = 0;
+  function cadrerPose(P) {
+    if (telephone() || !P.montrer) return; var m = mode && mode.kind === 'deploy' ? mode : null;
+    if (m && m !== pose) { pose = m; clearTimeout(poseT); P.montrer(m.spots.map(function (t) { return 't' + t; }), 30, true); } else if (!m && pose) { pose = null; clearTimeout(poseT); poseT = setTimeout(function () { if (!pose) P.rendreVue(); }, 900); }
+  }
+  // une seule case possible : l'unité y va seule, et la caméra montre où
+  function montrerPose(tid) { var P = p3(); if (!P || telephone() || !P.montrer) return; clearTimeout(poseT); P.montrer(['t' + tid], 30, true); P.anneau('t' + tid, '#ffffff'); poseT = setTimeout(function () { if (!pose) P.rendreVue(); }, 1900); }
   function suivreCamera() {
     if (pop) { var a = p3().ecran(pop.loc); if (a) { pop.x = a.x; pop.y = a.y; renderPopover(1); } }
     if (radial) { var r = p3().ecran(radial.loc); if (r) { radial.x = r.x; radial.y = r.y; renderRadial(1, { x: 0, y: 0 }); } }
@@ -215,12 +252,14 @@
 
   /* ================= rendu ================= */
   function render() {
-    if (!st) return;
-    if (aVoir.length && (!modal || modal.kind === 'turn')) { if (modal) lastTurnShown = 0; modal = { kind: 'combat', c: aVoir.shift() }; if (sig(modal.c) !== sig(st.lastCombat) && FOF.sfx) FOF.sfx('dice3d'); }
+    if (!st) return; FOF.Deblocage.voir(st, net ? net.seatIndex() : null);
+    if (aVoir.length && (!modal || modal.kind === 'turn')) { if (modal) lastTurnShown = 0; modal = { kind: 'combat', c: aVoir.shift() }; if (sig(modal.c) !== sig(st.lastCombat) && FOF.sfx && !FOF.DesJeu.pret()) FOF.sfx('dice3d'); }
     var viewModal = modal && (modal.kind === 'gloss' || modal.kind === 'deck' || modal.kind === 'help' || modal.kind === 'endstats' || modal.kind === 'hero' || modal.kind === 'edouardc' || modal.kind === 'yusufc' || modal.kind === 'settings' || modal.kind === 'capitalc' || modal.kind === 'replacec' || modal.kind === 'killc' || modal.kind === 'stack' || modal.kind === 'spy');
     // v1.9.24 - entre la fin du tour d'un joueur proche de la victoire et le début du tour suivant :
     // une annonce avec son portrait (créateur, 08/10/2026). Elle se ferme d'un clic ou seule après 4,5 s.
-    if (st.turnNo !== lastTurnShown && !st.winner && !viewModal && !modal) {
+    if (!modal && !viewModal && !st.winner && FOF.Tirage.aVoir(st)) { modal = { kind: 'tirage', k: 0 }; FOF.Tirage.ouvert(st, modal, function (m) { if (modal === m) { modal = null; render(); } }); }
+    // un mini-jeu ou TicTocum est ouvert : son tour attend qu'on touche « Jouer mon tour »
+    if (st.turnNo !== lastTurnShown && !st.winner && !viewModal && !modal && !(myTurn() && (FOF.Minijeu && FOF.Minijeu.ouvert || FOF.TicTocum && FOF.TicTocum.retient && FOF.TicTocum.retient()))) {
       // v1.9.25 : le moteur décide de l'annonce (une fois par type de victoire atteint, voir annoncerProche)
       var pa = st.procheAnnonce && st.procheAnnonce.turnNo === st.turnNo ? st.procheAnnonce : null, pp = pa ? st.players[pa.pid] : null, pres = pa ? pa.types : [];
       if (pres.length && annonceTour !== st.turnNo) {
@@ -238,7 +277,7 @@
     try { renderBoard(); } catch (eB) { if (window.console) console.error('plateau', eB); }   // un souci de dessin ne doit jamais cacher une fenêtre (les dés, une décision)
     renderMat(); renderRight(); renderModal(); renderEspionFlottant();
     var waiting = !st.winner && !myTurn();
-    document.body.classList.toggle('waiting', waiting); $('game').classList.toggle('joue', !waiting && !st.winner && !paused);
+    document.body.classList.toggle('waiting', waiting); $('game').classList.toggle('deploie', !!(mode && mode.kind === 'deploy')); $('game').classList.toggle('joue', !waiting && !st.winner && !paused);
     if (FOF.Debut) FOF.Debut.onglet(!waiting && !st.winner && !paused);
     document.body.style.setProperty('--wc', color(actor()));
     if (waiting) startWaitClock();
@@ -305,7 +344,7 @@
       // v1.9.24 : le bot attend que tous les jets (égalités, Prêtresses) soient montrés
       if (modal && modal.kind === 'combat' && !FOF.combatRevele()) return;
       if (modal && modal.kind === 'combat' && modal.fini && concerne(combatActuel()) && Date.now() - modal.fini < 3000) return scheduleBot();
-      if (modal && modal.kind === 'proche') return;
+      if (modal && (modal.kind === 'proche' || modal.kind === 'tirage')) return;
       if (modal && modal.kind === 'combat') { modal = null; if (FOF.FX_flushGold) FOF.FX_flushGold(); }
       var a = FOF.botAct(st); if (!a) return;
       dispatch(a, false, true);
@@ -347,7 +386,7 @@
     if (vu) return '<button class="btn small gold spy-btn" data-spyview="' + p.id + '">' + FOF.ic('cards', 13) + ' Spied card</button>';
     if (!FOF.army(st, p.id).some(function (u) { return u.key === 'espion'; })) return '';
     var nonE = FOF.refus(st, { type: 'spy', pid: p.id });
-    return '<button class="btn small gold spy-btn" data-spy="' + p.id + '" ' + (nonE ? 'disabled title="' + esc(nonE) + '"' : 'title="Usage unique : 1 or, vous regardez la carte du dessus du deck"') + '>' + FOF.ic('cards', 13) + ' Envoyer l’Espionne · 1 or</button>';
+    return '<button class="btn small gold spy-btn" data-spy="' + p.id + '" ' + (nonE ? 'disabled title="' + esc(nonE) + '"' : 'title="Single use: 1 gold to look at the top card of the deck"') + '>' + FOF.ic('cards', 13) + ' Send the Spy · 1 gold</button>';
   }
   /* v1.9.17 - « à tout moment » : quand une fenêtre est ouverte (début de tour, bataille, décision en
      attente...), son voile recouvrait le panneau des joueurs et le bouton de l'Espion ne répondait
@@ -384,7 +423,7 @@
     if (FOF.Table) return FOF.Table.joueurs(tableCtx());
     // v1.9.28 - sur grand écran, la flèche réduit la colonne des dirigeants à leurs portraits
     var plie = $('game').classList.contains('mini-left');
-    setHTML($('players'), '<div class="section-title"><span>Leaders</span><button type="button" class="plier" data-foldleft="1" aria-expanded="' + !plie + '" title="' + (plie ? 'Show the leaders' : 'Collapse the leaders') + '" aria-label="' + (plie ? 'Show the leaders' : 'Collapse the leaders') + '">' + (plie ? '›' : '‹') + '</button></div>' + st.players.map(function (p) {
+    setHTML($('players'), '<div class="section-title"><span>Lords</span><button type="button" class="plier" data-foldleft="1" aria-expanded="' + !plie + '" title="' + (plie ? 'Show the lords' : 'Collapse the lords') + '" aria-label="' + (plie ? 'Show the lords' : 'Collapse the lords') + '">' + (plie ? '›' : '‹') + '</button></div>' + st.players.map(function (p) {
       var pills = (p.tyran ? '<span class="pill tyran">Tyrant</span>' : '') + (p.pact !== null ? '<span class="pill pact">Pact</span>' : '') + (!p.alive ? '<span class="pill">Eliminated</span>' : '');
       var busy = p.id === actor() && p.alive && !st.winner && !myTurn();
       return '<div class="opp ' + (p.id === st.cur ? 'active ' : '') + (busy ? 'thinking ' : '') + (!p.alive ? 'dead' : '') + (FOF.procheVictoire(st, p).length ? ' proche' : '') + '" data-heroinfo="' + p.id + '" title="See ' + esc(FOF.LEADERS[p.leader].name) + '’s card" style="--pc:' + color(p.id) + '">' + FOF.heroImg(p.leader) +
@@ -439,7 +478,7 @@
     var blink = null;
     if (mode && mode.kind === 'move') blink = mode.reach;
     else if (mode && mode.kind === 'deploy') { blink = {}; mode.spots.forEach(function (tid) { blink['t' + tid] = 1; }); }
-    FOF.Board.reach(st, $('rcCv'), blink);
+    FOF.Board.reach(st, $('rcCv'), blink, !!(mode && mode.kind === 'deploy'));
     $('tokens').setAttribute('viewBox', b.x + ' ' + b.y + ' ' + b.w + ' ' + b.h);
     setHTML($('tokens'), tokensSVG());
     renderPopover(sc);
@@ -457,7 +496,7 @@
   function tokensSVG() {
     var out = ['<defs>'], m = st.map, p = FOF.cur(st);
     st.players.forEach(function (q) { out.push('<clipPath id="cl' + q.id + '"><circle r="10.5"/></clipPath>'); });
-    out.push('<clipPath id="clu"><circle r="8"/></clipPath></defs>');
+    out.push('<clipPath id="clu"><circle r="8"/></clipPath><radialGradient id="ajG"><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>');
     // drapeaux de capitale, aménagements, marteaux de construction
     var canBuildHere = st.phase === 'build' && myTurn() && !st.pending.length && !st.winner;
     $('tokens').classList.toggle('nohit', st.phase === 'build');
@@ -466,7 +505,7 @@
     var byLoc = {};
     st.players.forEach(function (q) { if (q.alive && q.lpos) (byLoc[q.lpos] = byLoc[q.lpos] || []).push({ leader: true, owner: q.id }); });
     st.units.forEach(function (u) { (byLoc[u.pos] = byLoc[u.pos] || []).push(u); });
-    var spot = {};
+    var spot = {}, moiA = moiTable().id;
     // v1.9.19 - carte historique : pions, pastilles et marteaux 20 % plus grands (créateur, 07/10/2026)
     var K = m.hist ? 1.2 : 1, bb0 = FOF.Board.bounds();
     // v1.9.24 - boîtes déjà posées : les groupes suivants les évitent (aucun chevauchement entre cases)
@@ -508,9 +547,10 @@
       });
       if (K !== 1) out.push('</g>');
       if (hasMallet) {
-        mallets.push('<g class="mallet" data-tloc="t' + t.id + '" transform="translate(' + (a.x + ((nb ? gx0 + groupW + 11 : a.x) - a.x) * K) + ' ' + (a.y - 8.5 * K) + ') scale(' + K + ')"><g class="bob"><circle r="9.6" fill="#17102b"/><circle r="8.7" fill="#ffe9d2"/><g transform="rotate(31) translate(-6.9 -6.2)">' + FOF.ic('hammer', 40).replace('width="40" height="40"', 'width="13.6" height="13.6" color="#17102b"') + '</g><title>Construire ici</title></g></g>');
+        mallets.push('<g class="mallet" data-tloc="t' + t.id + '" transform="translate(' + (a.x + ((nb ? gx0 + groupW + 11 : a.x) - a.x) * K) + ' ' + (a.y - 8.5 * K) + ') scale(' + K + ')"><g class="bob"><circle r="9.6" fill="#17102b"/><circle r="8.7" fill="#ffe9d2"/><g transform="rotate(31) translate(-6.9 -6.2)">' + FOF.ic('hammer', 40).replace('width="40" height="40"', 'width="13.6" height="13.6" color="#17102b"') + '</g><title>Build here</title></g></g>');
       }
     });
+    st.players.forEach(function (q) { var ac = q.alive && q.capital !== null && FOF.Board.anchor('t' + q.capital); if (ac) out.push(FOF.etendardPlat(ac.x + 15 * K, ac.y - 8 * K, K * .92, color(q.id), q.id)); });
     // pions
     function puissanceDe(it, biome) {
       if (it.leader) return st.players[it.owner].mod;
@@ -544,8 +584,11 @@
         var demi = ((n - 1) / 2) * gap + 16 * K;
         a = { x: Math.max(bb.x + demi, Math.min(bb.x + bb.w - demi, a.x)), y: Math.max(bb.y + 4, Math.min(bb.y + bb.h - 30 * K, a.y)) };
       }
-      gs.forEach(function (gr, i) {
-        var x = a.x + (i - (n - 1) / 2) * gap, y = a.y + 13 * K;
+      // le sien se dessine en dernier : s'il faut se chevaucher, il passe devant, en entier
+      var devant = function (g) { return g.owner === moiA ? 1 : 0; }, rangs = gs.map(function (g, i) { return [g, i]; }).sort(function (u, v) { return devant(u[0]) - devant(v[0]); });
+      rangs.forEach(function (gi) {
+        var gr = gi[0], i = gi[1], mer = loc[0] === 's' && FOF.placeMer ? FOF.placeMer(st, loc, gr, 35 * K) : null;
+        var x = mer ? mer.x : a.x + (i - (n - 1) / 2) * gap, y = mer ? mer.y : a.y + 13 * K;
         var it = gr.rep, col = color(gr.owner), mine = gr.owner === p.id, seul = gr.list.length === 1;
         function bouge(o) { return o.leader ? !(p.lConq || p.lFought || p.lMovesLeft <= 0) : !(o.fought || o.pacif || o.movesLeft <= 0); }
         var nMob = mine && st.phase === 'military' && !st.pending.length ? gr.list.filter(bouge).length : 0;
@@ -554,13 +597,13 @@
         var g = '<g class="tk' + (nMob ? ' can' : '') + (gr.owner === st.cur ? ' cur' : '') + (seul ? '' : ' grp') + '" data-tk="' + piece + '" data-fk="' + (it.leader ? 'L' : it.uid) + '" data-tloc="' + loc + '" data-own="' + gr.owner + '" data-x="' + x + '" data-y="' + y + '" transform="translate(' + x + ' ' + y + ')"><g class="tki"><g transform="scale(' + (1.1 * K) + ')">';
         var ringW = selected ? 3.4 : 2.4, ringC = selected ? '#fff' : col;
         if (it.leader) {
-          var art = FOF.heroArt(st.players[it.owner].leader);
+          var art = FOF.heroRond(st.players[it.owner].leader);
           g += '<circle r="11.5" fill="' + col + '"/>' + (art ? '<image href="' + art + '" x="-10.5" y="-10.5" width="21" height="22" preserveAspectRatio="xMidYMin slice" clip-path="url(#cl' + it.owner + ')"/>' : '<text y="4" text-anchor="middle" font-size="12" fill="#fff">♛</text>') +
             '<circle class="ring" r="11.5" fill="none" stroke="' + ringC + '" stroke-width="' + ringW + '"/>';
         } else {
-          var ua = FOF.unitArt(it.key), el = FOF.isElite(it.key) || !seul;
+          var ua = FOF.unitArt(it.key), cq = FOF.CADRE[it.key], el = FOF.isElite(it.key) || !seul;
           g += (el ? '<circle r="11.5" fill="' + col + '"/>' : '<rect x="-9.5" y="-9.5" width="19" height="19" rx="3.5" fill="' + col + '"/>') +
-            (ua ? '<image href="' + ua + '" x="-10.5" y="-10.5" width="21" height="21" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + (el ? 'cl' + it.owner : 'clu') + ')"/>' : '<text y="3" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">' + esc(FOF.unitDef(it.key).name.slice(0, 2)) + '</text>') +
+            (ua ? (cq ? '<g clip-path="url(#' + (el ? 'cl' + it.owner : 'clu') + ')"><svg x="-10.5" y="-10.5" width="21" height="21" viewBox="' + [cq[0] - cq[2] / 2, cq[1] - cq[2] / 2, cq[2], cq[2]].join(' ') + '"><image href="' + ua + '" width="800" height="488"/></svg></g>' : '<image href="' + ua + '" x="-10.5" y="-10.5" width="21" height="21" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + (el ? 'cl' + it.owner : 'clu') + ')"/>') : '<text y="3" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">' + esc(FOF.unitDef(it.key).name.slice(0, 2)) + '</text>') +
             (el ? '<circle class="ring" r="11.5" fill="none" stroke="' + ringC + '" stroke-width="' + ringW + '"/>' : '<rect class="ring" x="-9.5" y="-9.5" width="19" height="19" rx="3.5" fill="none" stroke="' + ringC + '" stroke-width="' + ringW + '"/>');
         }
         if (it.leader && st.players[gr.owner].tyran) g += '<path d="M-8 -10 L-9.5 -20 L-4.5 -15 L0 -22 L4.5 -15 L9.5 -20 L8 -10 Z" fill="#17102b" stroke="#e02234" stroke-width="2" stroke-linejoin="round"/>';   // couronne noire et rouge du tyran
@@ -568,6 +611,7 @@
         if (!seul) g += '<circle cx="9" cy="9" r="4.8" fill="#201b14" stroke="' + col + '" stroke-width="1.1"/><text x="9" y="9.3" class="mvbadge" style="fill:#f1d488;font-size:6px">' + gr.list.length + '</text>';
         if (nMob) { var ml = seul ? (it.leader ? p.lMovesLeft : it.movesLeft) : nMob; g += '<circle cx="-9" cy="9" r="4.6" fill="#4aa43d" stroke="#1d3a17" stroke-width=".8"/>' + (seul ? '<text x="-9" y="9.3" class="mvbadge" style="fill:#fff">' + ml + '</text>' : ''); }
         if (gr.pw > 0) g += '<circle cx="-9" cy="-9" r="5" fill="#c8413a" stroke="#2a1512" stroke-width=".9"/><text x="-9" y="-8.6" class="mvbadge" style="fill:#fff;font-size:6px">' + gr.pw + '</text>';
+        if (gr.owner === moiA && myTurn() && gr.list.some(function (o) { return FOF.peutAgir(st, st.players[moiA], o.leader ? 'L' : o); })) g += '<circle class="aj-l" r="17" fill="url(#ajG)"/>';
         out.push(g + '</g></g></g>');
       });
     });
@@ -584,8 +628,9 @@
     if (pd && pd.type === 'cedeTerritory') return '<b>' + esc(st.players[pd.pid].name) + '</b> must give up a territory to ' + esc(st.players[pd.to].name) + ': tap a green territory.';
     if (pd && pd.type === 'revolt') return 'Tyranny: <b>' + esc(st.players[pd.pid].name) + '</b> picks the territory that revolts (in green).';
     if (pd && pd.type === 'razeSlot') return '<b>' + esc(st.players[pd.pid].name) + '</b> must raze a building ' + (pd.cause === 'conquete' ? 'in the conquered capital' : 'in their former capital') + ', now an ordinary territory.';
-    if (mode && mode.kind === 'deploy') return 'Where should <b>' + esc(FOF.unitDef(mode.key).name) + '</b> deploy? Tap a territory outlined in white (you pay when you deploy).';
-    if (mode && mode.kind === 'move') return 'Move <b>' + esc(mode.label) + '</b>: tap a space outlined in white (' + mode.left + ' space' + (mode.left > 1 ? 's' : '') + ' max).';
+    if (mode && mode.kind === 'deploy') return 'Choose where to deploy <b>' + esc(FOF.unitDef(mode.key).name) + '</b>: any of the lit spaces.';
+    if (mode && mode.groupe) return FOF.ditGroupe(st, mode);
+    if (mode && mode.kind === 'move') return 'Move <b>' + esc(mode.label) + '</b>: tap a tile outlined in white (' + mode.left + ' tile' + (mode.left > 1 ? 's' : '') + ' max).';
     return '';
   }
 
@@ -666,7 +711,7 @@
     var cap = owner && owner.capital === t.id;
     var h = '<b>' + (cap ? '⚑ ' : '') + esc(t.name) + '</b><small>' + FOF.ic('biome-' + t.biome, 18) + ' ' + FOF.BIOME_NAMES[t.biome] + (t.seas.length ? ' · coastal' : '') + '</small>';
     h += '<small>' + (owner ? '<i class="dot" style="background:' + color(owner.id) + '"></i>' + esc(owner.name) + (cap ? ' · capital' : '') : 'Neutral') + '</small>';
-    if (owner) h += '<small>' + FOF.ic('shield', 14) + ' Defense: <b>+' + FOF.defBonus(st, owner, t) + '</b>' + (cap ? ' (including +3 for the capital)' : '') + ' + die</small>';
+    if (owner) h += '<small>' + FOF.ic('shield', 14) + ' Defence: <b>+' + FOF.defBonus(st, owner, t) + '</b>' + (cap ? ' (including +3 for the capital)' : '') + ' + die</small>';
     else h += '<small>' + FOF.ic('shield', 14) + ' Neutral: can be taken without a fight</small>';
     if (t.blds.length) h += '<small>' + t.blds.map(function (b) { return '' + FOF.ic('bld-' + b.t, 18) + ' ' + FOF.BUILDINGS[b.t].name + (b.fort ? ' fortified' : '') + (b.o !== t.ctrl ? ' (' + esc(st.players[b.o].name) + ')' : ''); }).join(' · ') + '</small>';
     return h;
@@ -716,7 +761,7 @@
   function montrerPile(loc, own, r) {
     var pt = $('pileTip'), k = loc + ':' + own;
     var gr = ((FOF.groupesPions || {})[loc] || []).filter(function (g) { return g.owner === own; })[0];
-    if (!gr || auDoigt) return;   // v1.9.36 : au doigt, l'appui ouvre la fiche de la case, avec chaque carte à lire
+    if (!gr || auDoigt || radial && !$('radial').hidden) return;   // v1.9.36 : au doigt, l'appui ouvre la fiche de la case, avec chaque carte à lire
     if (gr.list.length > 1 && FOF.eventail) { pt.hidden = true; pt.dataset.k = ''; return FOF.eventail.ouvrir(st, loc, own, gr, r, color(own), !!mode); } if (FOF.eventail) FOF.eventail.fermer();
     var ht = $('hoverTip'); if (ht) ht.hidden = true;
     if (pt.dataset.k !== k) {
@@ -781,6 +826,12 @@
     }
     onCase(loc, px, py);
   }
+  // les pions d'une même case partent ensemble : la destination doit être à portée de chacun, et chacun paie son propre déplacement
+  function partirEnsemble(loc, ids) {
+    var l = FOF.membres(st, loc), g = l.filter(function (x) { return !ids || ids.indexOf(x.id) >= 0; }); if (!g.length) return false;
+    var r = FOF.porteeCommune(st, g); if (!Object.keys(r).length) { err = 'They have no destination in common: move them one by one.'; return true; }
+    mode = { kind: 'move', piece: g[0].piece, reach: r, label: '', left: 0, groupe: g, tous: l, depuis: loc }; err = ''; return true;
+  }
   function startMove(piece) {
     var p = FOF.cur(st), from, budget, label, obj;
     if (piece === 'L') { if (p.lConq || p.lFought || p.lMovesLeft <= 0) return false; obj = 'L'; from = p.lpos; budget = p.lMovesLeft; label = FOF.LEADERS[p.leader].name; }
@@ -795,8 +846,8 @@
   // achat au marché ou carte réservée : on choisit où déployer, puis l'action part avec sa case
   function deployer(key, ach) {
     var spots = FOF.deploySpots(st, key);
-    if (spots.length === 1) { sel = 't' + spots[0]; ach.tid = spots[0]; return dispatch(ach); }
-    mode = { kind: 'deploy', key: key, ach: ach, spots: spots, grand: marketOpen }; marketOpen = false; return render();
+    if (spots.length === 1) { sel = 't' + spots[0]; ach.tid = spots[0]; if (FOF.Table) FOF.Table.fermer(); dispatch(ach); if (!err) montrerPose(spots[0]); return; }
+    mode = { kind: 'deploy', key: key, ach: ach, spots: spots, grand: marketOpen }; marketOpen = false; if (FOF.Table) FOF.Table.fermer(); return render();
   }
   function onCase(loc, px, py) {
     var pd = st.pending[0];
@@ -806,19 +857,34 @@
       err = 'Can’t deploy here: tap a territory outlined in white (or “Cancel”).'; pop = null; render(); return;
     }
     if (mode && mode.kind === 'move') {
-      if (mode.reach[loc] !== undefined) { var piece = mode.piece; mode = null; sel = loc; dispatch({ type: 'move', piece: piece, to: loc }); if (!err) openPopAfterMove(loc); return; }
+      if (mode.reach[loc] !== undefined && mode.groupe && mode.groupe.length > 1) { var l = mode.groupe.map(function (x) { return { type: 'move', piece: x.piece, to: loc }; }); mode = null; sel = loc; dispatch(l.pop(), false, false, l); if (!err) roueApres(loc, 'G'); return; }
+      if (mode.reach[loc] !== undefined) { var piece = mode.piece; mode = null; sel = loc; dispatch({ type: 'move', piece: piece, to: loc }); if (!err) roueApres(loc, piece); return; }
       mode = null;
     }
     sel = loc; err = '';
     pop = { loc: loc, x: px, y: py };
     render();
   }
-  function openPopAfterMove(loc) {
-    // après un déplacement, proposer attaque / conquête / effet s'il y en a
-    var a = FOF.Board.anchor(loc), b = FOF.Board.bounds(), sc = +$('boardWrap').dataset.scale;
-    var hasAction = FOF.attackTargets(st, loc).length || FOF.unitsAt(st, loc, st.cur).some(function (u) { return FOF.effectAvailable(st, u); });
-    if (hasAction && p3()) { var pe = p3().ecran(loc); pop = { loc: loc, x: pe.x, y: pe.y }; return render(); }
-    if (hasAction) { pop = { loc: loc, x: (a.x - b.x) * sc, y: (a.y - b.y) * sc }; render(); }
+  // la case dit ce qu'il y a dessus, le pion dit ce qu'il peut faire : toutes les actions d'un pion passent par sa roue
+  function ouvrirRoue(loc, piece) {
+    var a = p3() ? p3().ecran(loc) : FOF.Board.anchor(loc); if (!a) return;
+    radial = { loc: loc, x: a.x, y: a.y }; if (piece === 'G') radial.pile = true; else if (piece !== 'L') radial.uid = +piece;
+    sel = loc; pop = null; err = '';
+  }
+  // « Vous n'avez pas bougé toutes vos armées » : chaque appui montre la suivante, caméra dessus et roue ouverte
+  var rgReste = -1;
+  function montrerReste() {
+    var p = FOF.cur(st), l = FOF.armeesImmobiles(st, p); if (!l.length) return; rgReste = (rgReste + 1) % l.length;
+    var q = l[rgReste], loc = q === 'L' ? p.lpos : st.units.filter(function (u) { return u.uid === q; })[0].pos; mode = null;
+    if (FOF.Table && FOF.Table.versCarte) FOF.Table.versCarte(loc); if (p3()) p3().montrer([loc], 26); else { var t = document.querySelector('#tokens .tk[data-tloc="' + loc + '"][data-own="' + p.id + '"]'); if (t) t.scrollIntoView({ block: 'center', inline: 'center' }); }
+    ouvrirRoue(loc, q);
+  }
+  function roueApres(loc, piece) {
+    // après un déplacement, proposer attaque / effet s'il y en a : au pion qui vient d'arriver, sinon le choix parmi ceux de la case
+    if (st.lecon || st.phase !== 'military' || st.pending.length) return;
+    var l = FOF.unitsAt(st, loc, st.cur), att = FOF.attackTargets(st, loc).length, agit = function (u) { return FOF.effectAvailable(st, u) || att && FOF.isElite(u.key) && !u.fought && !u.pacif; }, moi = piece === 'L' ? null : l.filter(function (u) { return u.uid === +piece; })[0];
+    if (piece === 'L' ? att : moi && agit(moi)) ouvrirRoue(loc, piece); else if (att || l.some(agit)) ouvrirRoue(loc, 'G'); else return;
+    render();
   }
 
   /* ---------- menu circulaire autour du dirigeant (phase militaire) ---------- */
@@ -828,34 +894,38 @@
     var p = FOF.cur(st), t = radial.loc[0] === 't' ? st.map.terr[+radial.loc.slice(1)] : null, items = [], titre = FOF.LEADERS[p.leader].name;
     var u = radial.uid !== undefined ? st.units.filter(function (x) { return x.uid === radial.uid && x.owner === p.id; })[0] : null;
     if (radial.uid !== undefined && !u) { radial = null; el.hidden = true; return; }
+    if ($('radial').hidden) cacherPile();   // la roue passe devant l'éventail ouvert au survol
     if (radial.pile) {
       // bulles individuelles : le dirigeant et chaque unité du joueur sur la case
-      if (p.lpos === radial.loc) items.push('<button class="rbtn pick" data-rpick="L" title="' + esc(titre) + '"><b class="rimg">' + (FOF.heroArt(p.leader) ? '<img src="' + FOF.heroArt(p.leader) + '" alt="">' : FOF.ic('crown', 20)) + '</b><span>' + esc(titre.split(' ')[0]) + '</span></button>');
+      if (p.lpos === radial.loc) items.push('<button class="rbtn pick" data-rpick="L" title="' + esc(titre) + '"><b class="rimg">' + (FOF.heroRond(p.leader) ? '<img src="' + FOF.heroRond(p.leader) + '" alt="">' : FOF.ic('crown', 20)) + '</b><span>' + esc(titre.split(' ')[0]) + '</span></button>');
       FOF.unitsAt(st, radial.loc, p.id).forEach(function (x) {
         var ar = FOF.unitArt(x.key), nm = FOF.unitDef(x.key).name;
         items.push('<button class="rbtn pick' + (FOF.isElite(x.key) ? '' : ' spe') + '" data-rpick="' + x.uid + '" title="' + esc(nm) + '"><b class="rimg">' + (ar ? '<img src="' + ar + '" alt="">' : esc(nm.slice(0, 2))) + '</b><span>' + esc(nm) + '</span></button>');
       });
+      if (!st.lecon) items = FOF.bullesGroupe(st, radial.loc).concat(items);
       titre = 'Choose a piece';
     } else if (u) {
       titre = FOF.unitDef(u.key).name;
       var bouge = !(u.fought || u.pacif || u.movesLeft <= 0);
-      items.push('<button class="rbtn move" data-move="' + u.uid + '" ' + (bouge ? '' : 'disabled') + '><b>' + FOF.ic('move', 20) + '</b><span>Move</span></button>');
-      if (FOF.isElite(u.key) && !u.fought && !u.pacif && FOF.attackTargets(st, radial.loc).length) items.push('<button class="rbtn attack" data-attack="' + radial.loc + '"><b>' + FOF.ic('swords', 22) + '</b><span>Attack</span></button>');
+      items.push('<button class="rbtn move" data-move="' + u.uid + '"' + (bouge ? '' : FOF.bloque(u.fought ? 'This unit has already fought this turn.' : u.pacif ? 'This unit is pacifying this turn.' : 'This unit has no moves left this turn.')) + '><b>' + FOF.ic('move', 20) + '</b><span>Move</span></button>');
+      if (FOF.isElite(u.key) && !u.fought && !u.pacif && FOF.attackTargets(st, radial.loc).length) items = items.concat(FOF.boutonsAttaque(st, radial.loc));
       if (t && FOF.isElite(u.key) && t.ctrl === p.id && t.blds.some(function (b) { return b.o !== p.id; })) {
         var okP = t.conqStamp < st.turnNo && u.arr < st.turnNo && !u.moved && !u.fought && !p.flags.pacified;
-        items.push('<button class="rbtn pacify" data-pacify="' + u.uid + '" ' + (okP ? '' : 'disabled title="' + (p.flags.pacified ? 'Only one pacification per turn' : 'An elite unit must have been here since your previous turn.') + '"') + '><b>' + FOF.ic('branch', 20) + '</b><span>Pacify</span></button>');
+        var cib = okP && FOF.ciblePacification(t, p.id); if (cib) titre += ' · Converts: ' + FOF.BUILDINGS[cib.t].name;
+        items.push('<button class="rbtn pacify" data-pacify="' + u.uid + '" ' + (okP ? '' : FOF.bloque(p.flags.pacified ? 'Only one pacification per turn' : 'An elite unit must have been here since your previous turn.')) + '><b>' + FOF.ic('branch', 20) + '</b><span>Pacifier</span></button>');
       }
       var effU = FOF.effectAvailable(st, u);
-      if (effU) items.push('<button class="rbtn effect" ' + (u.key === 'trebuchets' ? 'data-rpop="1"' : 'data-effect="' + u.uid + '"') + ' title="' + esc(effU) + '"><b>' + FOF.ic('star', 20) + '</b><span>Effect</span></button>');
+      if (effU) items.push('<button class="rbtn effect" ' + (u.key === 'trebuchets' ? 'data-rpop="1"' : 'data-effect="' + u.uid + '"') + ' title="' + esc(effU) + '"><b>' + FOF.ic('star', 20) + '</b><span>Effet</span></button>');
+      if (effU) titre += ' · ' + effU;
     } else {
     var canMove = !(p.lConq || p.lFought || p.lMovesLeft <= 0);
-    items.push('<button class="rbtn move" data-move="L" ' + (canMove ? '' : 'disabled') + '><b>' + FOF.ic('move', 20) + '</b><span>Move</span></button>');
+    items.push('<button class="rbtn move" data-move="L"' + (canMove ? '' : FOF.bloque(p.lConq ? 'Your leader has already conquered this turn.' : p.lFought ? 'Your leader has already fought this turn.' : 'Your leader has no moves left this turn.')) + '><b>' + FOF.ic('move', 20) + '</b><span>Move</span></button>');
     if (t && t.ctrl === null) {
       var revolted = t.revoltFrom === p.id;   // un tyran ne reprend pas une terre qui s'est soulevée contre lui
       var ok = !revolted && p.lArr < st.turnNo && !p.lMoved && !p.lFought && !p.lConq;
-      items.push('<button class="rbtn conquer" data-conquer="1" ' + (ok ? '' : 'disabled title="' + (revolted ? 'This land rose up against you: it will never accept you again' : 'Your leader must have been here since your previous turn, without moving') + '"') + '><b>' + FOF.ic('banner', 22) + '</b><span>Conquer</span></button>');
+      items.push('<button class="rbtn conquer" data-conquer="1" ' + (ok ? '' : FOF.bloque(revolted ? 'This land rose up against you: it will never accept you again' : 'Your lord must have been here since your previous turn, without moving')) + '><b>' + FOF.ic('banner', 22) + '</b><span>Conquer</span></button>');
     }
-    if (FOF.attackTargets(st, radial.loc).length) items.push('<button class="rbtn attack" data-attack="' + radial.loc + '"><b>' + FOF.ic('swords', 22) + '</b><span>Attack</span></button>');
+    if (FOF.attackTargets(st, radial.loc).length) items = items.concat(FOF.boutonsAttaque(st, radial.loc));
     }
     if (FOF.eventail) items.push(FOF.eventail.bouton(radial.loc, p.id, radial.pile ? '' : u ? u.uid : 'L'));
     items.push('<button class="rbtn close" data-closeradial="1"><b>' + FOF.ic('close', 18) + '</b><span>Close</span></button>');
@@ -901,8 +971,9 @@
   function popContent(loc) {
     var p = FOF.cur(st), m = st.map, t = loc[0] === 't' ? m.terr[+loc.slice(1)] : null, h = [];
     h.push('<h4>' + esc(FOF.locName(st, loc)) + '</h4>');
-    if (t) h.push('<div class="sub">' + FOF.BIOME_NAMES[t.biome] + (t.seas.length ? ' · coastal' : '') + ' · ' + (t.ctrl === null ? 'neutral' : blas(t.ctrl, 17) + ' <b>' + esc(st.players[t.ctrl].name) + '</b>' + (st.players[t.ctrl].capital === t.id ? ' (capital)' : '')) + (t.ctrl !== null ? ' · defense +' + FOF.defBonus(st, st.players[t.ctrl], t) : '') + '</div>');
+    if (t) h.push('<div class="sub">' + FOF.BIOME_NAMES[t.biome] + (t.seas.length ? ' · coastal' : '') + ' · ' + (t.ctrl === null ? 'neutral' : blas(t.ctrl, 17) + ' <b>' + esc(st.players[t.ctrl].name) + '</b>' + (st.players[t.ctrl].capital === t.id ? ' (capital)' : '')) + (t.ctrl !== null ? ' · defence +' + FOF.defBonus(st, st.players[t.ctrl], t) : '') + '</div>');
     else h.push('<div class="sub">Sea zone - no fighting here.</div>');
+    h.push(FOF.ditCapitale(st, t));
     if (t && t.blds.length) h.push('<div class="blds-now">' + t.blds.map(function (b) { return '<span class="bchip" style="--bc:' + color(b.o) + '">' + bIcon(b.t) + FOF.BUILDINGS[b.t].name + (b.fort ? ' fortified (+2 def.)' : '') + (b.o !== t.ctrl ? ' · ' + esc(st.players[b.o].name) : '') + '</span>'; }).join('') + '</div>');
 
     if (st.phase === 'build' && t) {
@@ -914,45 +985,28 @@
     FOF.unitsAt(st, loc, p.id).forEach(function (u) { rows.push(unitRow(p, u, t)); });
     st.players.forEach(function (q) {
       if (q.id === p.id) return;
-      if (q.lpos === loc) rows.push('<div class="pc-row" style="--pc:' + color(q.id) + '"' + lireA(loc, q.id, 'L') + '>' + FOF.heroImg(q.leader, '') + '<div class="t">' + esc(FOF.LEADERS[q.leader].name) + '<small>' + esc(q.name) + '’s leader</small></div>' + lireB(loc, q.id, 'L') + '</div>');
+      if (q.lpos === loc) rows.push('<div class="pc-row" style="--pc:' + color(q.id) + '"' + lireA(loc, q.id, 'L') + '>' + FOF.heroImg(q.leader, '') + '<div class="t">' + esc(FOF.LEADERS[q.leader].name) + '<small>' + esc(q.name) + '’s lord</small></div>' + lireB(loc, q.id, 'L') + '</div>');
       FOF.unitsAt(st, loc, q.id).forEach(function (u) { var a = FOF.unitArt(u.key); rows.push('<div class="pc-row" style="--pc:' + color(q.id) + '"' + lireA(loc, q.id, u.uid) + '>' + (a ? '<img src="' + a + '" alt="">' : '') + '<div class="t">' + esc(FOF.unitDef(u.key).name) + '<small>' + esc(q.name) + '</small></div>' + lireB(loc, q.id, u.uid) + '</div>'); });
     });
     h.push(rows.join(''));
-    if (st.phase === 'military' && FOF.attackTargets(st, loc).length) h.push('<div style="margin-top:10px"><button class="btn attack-cta" data-attack="' + loc + '">' + FOF.ic('swords', 16) + ' Attack</button></div>');
     if (h.length <= 2 && !(t && t.blds.length)) return h.join('') + '<p class="muted" style="margin:0">Nothing to do here for now.</p>';
     return h.join('');
   }
   // lire la carte complète d'un pion (voir eventail.js)
   function lireA(loc, own, qui) { return FOF.eventail ? FOF.eventail.attr(loc, own, qui) : ''; }
   function lireB(loc, own, qui) { return FOF.eventail ? FOF.eventail.lien(loc, own, qui) : ''; }
+  // pion caché, trop petit ou clavier : toucher son nom dans la fiche ouvre sa roue
+  function nomPion(piece, nom) { return st.phase === 'military' && myTurn() ? '<button type="button" class="pc-nom" data-pion="' + piece + '">' + esc(nom) + '</button>' : '<b>' + esc(nom) + '</b>'; }
   function leaderRow(p, t) {
-    var acts = [];
-    if (st.phase === 'military') {
-      acts.push('<button class="btn small primary" data-move="L" ' + (p.lConq || p.lFought || p.lMovesLeft <= 0 ? 'disabled' : '') + '>Move</button>');
-      if (t && t.ctrl === null) {
-        var revolted2 = t.revoltFrom === p.id;
-        var ok = !revolted2 && p.lArr < st.turnNo && !p.lMoved && !p.lFought;
-        acts.push('<button class="btn small primary" data-conquer="1" ' + (ok ? '' : 'disabled title="' + (revolted2 ? 'This land rose up against you' : 'Your leader must have been here since your previous turn') + '"') + '>Conquer</button>');
-      }
-    }
-    var info = p.lConq ? 'conquered this turn' : p.lFought ? 'fought' : (p.lMovesLeft || 0) + ' move';
+    var info = p.lConq ? 'conquered this turn' : p.lFought ? 'has fought' : (p.lMovesLeft || 0) + ((p.lMovesLeft || 0) === 1 ? ' move' : ' moves');
     if (t && t.ctrl === null && st.phase === 'military' && !(p.lArr < st.turnNo && !p.lMoved)) info += ' · can conquer next turn if they stay here';
-    return '<div class="pc-row" style="--pc:' + color(p.id) + '"' + lireA(p.lpos, p.id, 'L') + '>' + FOF.heroImg(p.leader, '') + '<div class="t"><b>' + esc(FOF.LEADERS[p.leader].name) + '</b><small>' + info + '</small></div>' + lireB(p.lpos, p.id, 'L') + acts.join('') + '</div>';
+    return '<div class="pc-row" style="--pc:' + color(p.id) + '"' + lireA(p.lpos, p.id, 'L') + '>' + FOF.heroImg(p.leader, '') + '<div class="t">' + nomPion('L', FOF.LEADERS[p.leader].name) + '<small>' + info + '</small></div>' + lireB(p.lpos, p.id, 'L') + '</div>';
   }
   function unitRow(p, u, t) {
     var d = FOF.unitDef(u.key), acts = [], a = FOF.unitArt(u.key);
-    var info = u.fought ? 'fought' : u.pacif ? 'pacifying' : u.movesLeft + ' move' + (u.movesLeft > 1 ? 's' : '');
-    if (st.phase === 'military') {
-      acts.push('<button class="btn small primary" data-move="' + u.uid + '" ' + (u.fought || u.pacif || u.movesLeft <= 0 ? 'disabled' : '') + '>Move</button>');
-      if (t && FOF.isElite(u.key) && t.ctrl === p.id && t.blds.some(function (b) { return b.o !== p.id; })) {
-        var ok = t.conqStamp < st.turnNo && u.arr < st.turnNo && !u.moved && !u.fought;
-        var cib = FOF.ciblePacification(t, p.id);
-        var tip = p.flags.pacified ? 'Only one pacification per turn' : !ok ? 'An elite unit must have been here since your previous turn.' : cib ? 'Converts: ' + FOF.BUILDINGS[cib.t].name + ' (cheapest first)' : '';
-        acts.push('<button class="btn small" data-pacify="' + u.uid + '" ' + (ok && !p.flags.pacified ? 'title="' + tip + '"' : 'disabled title="' + tip + '"') + '>Pacify' + (cib ? ' · ' + FOF.BUILDINGS[cib.t].name : '') + '</button>');
-      }
-    }
+    var info = u.fought ? 'has fought' : u.pacif ? 'pacifying' : u.movesLeft + ' move' + (u.movesLeft > 1 ? 's' : '');
     var eff = FOF.effectAvailable(st, u);
-    if (eff && u.key === 'trebuchets' && st.phase === 'military' && t) {
+    if (eff && u.key === 'trebuchets' && st.phase === 'military' && t && pop && pop.cible === u.uid) {   // ouvert depuis sa roue, pour choisir ce qu'il vise
       // v1.9.11 - le joueur choisit l'aménagement visé ; le tir est une attaque, son coût est affiché.
       // (Le Partisan affichait ici un bouton par aménagement alors qu'il les convertit tous.)
       t.blds.forEach(function (b, i) {
@@ -960,29 +1014,29 @@
         var q = st.players[b.o], cout = q.tyran ? 0 : 1 + (b.t === 'T' ? 1 : 0) + (p.pact === q.id ? 2 : 0);
         acts.push('<button class="btn small primary" data-effect="' + u.uid + '" data-arg="' + i + '" title="' + (cout ? '-' + cout + ' Diplomacy' + (p.pact === q.id ? ', breaks the pact' : '') : 'free: target is a Tyrant') + '">Destroy: ' + esc(FOF.BUILDINGS[b.t].name) + (b.o !== t.ctrl ? ' (' + esc(q.name) + ')' : '') + (cout ? ' · -' + cout + ' dipl.' : '') + '</button>');
       });
-    } else if (eff && st.phase === 'military') acts.push('<button class="btn small primary" data-effect="' + u.uid + '">' + esc(eff) + '</button>');
+    } else if (eff && st.phase === 'military') info += ' · ' + esc(eff);
     var pq = FOF.Pouvoirs ? FOF.Pouvoirs.raison(st, u) : '';
-    return '<div class="pc-row" style="--pc:' + color(p.id) + '"' + lireA(u.pos, p.id, u.uid) + '>' + (a ? '<img src="' + a + '" alt="">' : '') + '<div class="t"><b>' + esc(d.name) + '</b><small>' + info + '</small>' + (pq ? '<small class="pq">' + esc(pq) + '</small>' : '') + '</div>' + lireB(u.pos, p.id, u.uid) + acts.join('') + '</div>';
+    return '<div class="pc-row" style="--pc:' + color(p.id) + '"' + lireA(u.pos, p.id, u.uid) + '>' + (a ? '<img src="' + a + '" alt="">' : '') + '<div class="t">' + nomPion(u.uid, d.name) + '<small>' + info + '</small>' + (pq ? '<small class="pq">' + esc(pq) + '</small>' : '') + '</div>' + lireB(u.pos, p.id, u.uid) + acts.join('') + '</div>';
   }
   // v1.8 : l'Ambassade n'avait pas d'entrée ici et s'affichait « undefined ».
   // [libellé court sous le bouton, infobulle au survol]
   var BLD_EFF = {
-    C:  ['+1 def.',             'Camp - +1 defense on this space.'],
-    F:  ['+3 def.',             'Fort - +3 defense on this space.'],
-    P:  ['+1 def.',             'Port - +1 defense, and your units can set sail from this space.'],
+    C:  ['+1 def.',             'Camp - +1 defence on this tile.'],
+    F:  ['+3 def.',             'Fort - +3 defence on this tile.'],
+    P:  ['+1 def.',             'Port - +1 defence, and your units can set sail from this tile.'],
     Ci: ['+1 gold/turn',          'City - +1 gold every Income phase.'],
     T:  ['Religious victory', 'Temple - counts toward a Religious victory. Destroying it costs the attacker 1 Diplomacy.'],
     A:  ['+1 per Diplomacy gain',  'Embassy - every Diplomacy gain you earn through an action gives 1 extra, unless stated otherwise. Only one, in your capital, where it takes up a slot.']
   };
+  // v1.9.25 - les ports d'Alinor donnent +2 en défense : la fiche le dit (créateur, 24/10/2026)
+  FOF.effetBat = function (b, p) { return b === 'P' && p.leader === 'alienor' ? ['+2 def.', 'Port - +2 defence (Alinor), and your units can set sail from this tile.'] : BLD_EFF[b] || ['', FOF.BUILDINGS[b].name]; };
   function buildPanel(p, t) {
     var slots = FOF.slotsOf(st, p, t.id);
     var h = ['<div class="section-title" style="margin-top:4px">Build here · ' + p.gold + ' gold <span class="muted" style="font-weight:400">· ' + t.blds.length + '/' + slots + ' slot' + (slots > 1 ? 's' : '') + (t.id === p.capital ? ' (capital)' : '') + '</span></div><div class="bgrid">'];
     FOF.BUILDING_ORDER.forEach(function (b) {
       var e = FOF.canBuild(st, t.id, b), B = FOF.BUILDINGS[b];
-      var ef = BLD_EFF[b] || ['', B.name];
-      // v1.9.25 - les ports d'Alinor donnent +2 en défense : la fiche le dit (créateur, 24/10/2026)
-      if (b === 'P' && p.leader === 'alienor') ef = ['+2 def.', 'Port - +2 defense (Alinor), and your units can set sail from this space.'];
-      h.push('<button class="bbtn" data-build="' + b + '" data-tid="' + t.id + '" ' + (e ? 'disabled title="' + esc(e) + '"' : 'title="' + esc(ef[1]) + '"') + '>' + bIconOr(b) + '<span>' + B.name + '</span><span class="price">' + FOF.bldCost(st, p, b) + '<span class="coin"></span></span><small>' + esc(e || ef[0]) + '</small></button>');
+      var ef = FOF.effetBat(b, p);
+      h.push('<button class="bbtn" data-build="' + b + '" data-tid="' + t.id + '" data-info="bat:' + b + '"' + (e ? ' aria-disabled="true" data-raison="' + esc(e) + '"' : '') + '>' + bIconOr(b) + '<span>' + B.name + '</span><span class="price">' + FOF.bldCost(st, p, b) + '<span class="coin"></span></span><small>' + esc(e || ef[0]) + '</small></button>');
     });
     h.push('</div>');
     var mine = t.blds.map(function (b, i) { return [b, i]; }).filter(function (x) { return x[0].o === p.id; });
@@ -991,10 +1045,10 @@
         var bad = p.gold < FOF.bldCost(st, p, b) || (b !== 'C' && t.blds.some(function (o, i) { return i !== x[1] && o.t === b; })) || (b === 'P' && !t.seas.length) || (b === 'A' && (t.id !== p.capital || p.tyran));
         var pq = p.gold < FOF.bldCost(st, p, b) ? (FOF.bldCost(st, p, b) - p.gold) + ' more gold needed' : b === 'P' && !t.seas.length ? 'On the coast only' : b === 'A' && p.tyran ? 'Not for a Tyrant' : b === 'A' && t.id !== p.capital ? 'In the capital only' : 'Already here';
         var efr = b === 'P' && p.leader === 'alienor' ? '+2 def.' : (BLD_EFF[b] || [''])[0];
-        return '<button class="bbtn" data-replace="' + b + '" data-idx="' + x[1] + '" data-tid="' + t.id + '" ' + (bad ? 'disabled' : '') + '>' + bIconOr(b) + '<span>' + FOF.BUILDINGS[b].name + '</span><span class="price">' + FOF.bldCost(st, p, b) + '<span class="coin"></span></span><small>' + esc(bad ? pq : efr) + '</small></button>';
+        return '<button class="bbtn" data-replace="' + b + '" data-idx="' + x[1] + '" data-tid="' + t.id + '" data-info="bat:' + b + '"' + (bad ? ' aria-disabled="true" data-raison="' + esc(pq) + '."' : '') + '>' + bIconOr(b) + '<span>' + FOF.BUILDINGS[b].name + '</span><span class="price">' + FOF.bldCost(st, p, b) + '<span class="coin"></span></span><small>' + esc(bad ? pq : efr) + '</small></button>';
       }).join('') + '</div></details>');
     });
-    if (t.id !== p.capital) h.push('<div style="margin-top:10px"><button class="btn small gold" data-capital="' + t.id + '" ' + (p.gold < 8 ? 'disabled title="' + (8 - p.gold) + ' more gold needed"' : '') + '>Move capital here · 8 gold</button></div>');
+    if (t.id !== p.capital) h.push('<div style="margin-top:10px"><button class="btn small gold" data-capital="' + t.id + '" ' + (p.gold < 8 ? FOF.bloque((8 - p.gold) + ' more gold needed') : '') + '>Move capital here · 8 gold</button></div>');
     return h.join('');
   }
 
@@ -1082,7 +1136,7 @@
   var HINTS = {
     collect: ['Income collected, upkeep paid from the treasury.', 'Go to Recruit →'],
     recruit: ['Buy 1 unit and discard 1 card.', 'Go to Military Phase →'],
-    military: ['Click one of your pieces to move it (the number at the bottom = spaces left). Click a space to attack, conquer or pacify.', 'Go to Build →'],
+    military: ['Click one of your pieces to move it (the number at the bottom = tiles left). Click a tile to attack, conquer or pacify.', 'Go to Build →'],
     build: ['Click one of your territories to build.', 'End my turn ✓']
   };
   function renderMat() {
@@ -1091,7 +1145,7 @@
     var h = ['<div class="me' + (p.tyran ? ' tyran' : '') + (FOF.procheVictoire(st, p).length ? ' proche' : '') + '" style="--pc:' + color(p.id) + '"><div class="pwrap">' + FOF.heroImg(p.leader) + (p.tyran ? '<div class="flames" aria-hidden="true">' + '<i></i>'.repeat(14) + '</div>' : '') + '</div>' + '<div class="who"><div class="ribbon" style="background:' + color(p.id) + ';color:#fff;border-color:#1b1a1d">' + esc(p.name) + '</div>' +
       '<div class="line"><span class="star gold" style="width:24px;height:24px;font-size:13px">' + p.mod + '</span><span>' + esc(FOF.LEADERS[p.leader].name) + '</span>' + (p.tyran ? '<span class="pill tyran">Tyrant</span>' : '') + (p.pact !== null ? '<span class="pill pact">Pact with ' + esc(st.players[p.pact].name) + '</span>' : '') + '</div>' +
       '<div class="purse" data-gold="' + p.id + ':' + p.gold + '" title="Income: ' + inc.total + ' - upkeep ' + inc.upkeep + '"><span class="coin"></span><b>' + p.gold + '</b><span class="muted" style="font-size:12.5px">gold · income ' + (inc.total - inc.upkeep >= 0 ? '+' : '') + (inc.total - inc.upkeep) + '/turn</span></div></div></div>'];
-    h[0] = h[0].replace('<div class="me', '<div data-heroinfo="' + moiPid() + '" title="See the leader’s card" class="me');
+    h[0] = h[0].replace('<div class="me', '<div data-heroinfo="' + moiPid() + '" title="See the lord’s card" class="me');
     h.push('<div style="display:flex;gap:18px;align-items:center;min-width:0;flex-wrap:wrap"><div class="tracks" style="--pc:' + color(p.id) + '">' +
       track('Territories', '' + FOF.ic('terr', 18, 'icn') + '', FOF.terrOf(st, p.id).length, v.mil) +
       track('Temples', '' + FOF.ic('bld-T', 18, 'icn') + '', FOF.countBld(st, p.id, 'T'), v.rel) +
@@ -1122,7 +1176,7 @@
       '<button class="btn primary go" data-next="1" ' + (st.pending.length || st.winner || !myTurn() ? 'disabled' : '') + '>' + hint[1] + '</button>' +
       // v1.9.24 - Yusuf : bouton du pouvoir en phase de recrutement (pas dans le texte de la carte, demande du créateur)
       (p.leader === 'yusuf' && st.phase === 'recruit' && myTurn() && !st.pending.length ? '<button class="btn small gold" data-yusuf="1" ' + (p.yusufUsed ? 'disabled title="Power already used"' : 'title="Once per game: 3 purchases this turn"') + '>' + (p.flags.yusuf ? 'Yusuf: 3 purchases this turn' : 'Yusuf: buy 3 cards') + '</button>' : '') +
-      (p.leader === 'edouard' && st.phase === 'collect' ? '<button class="btn small gold" data-act="edouard" ' + (p.edouardUsed || p.dip > FOF.EDOUARD_MAX || p.gold < FOF.EDOUARD_COUT || p.tyran || p.attackedLast || p.raidedLast ? 'disabled' : '') + '>Édouard: ' + FOF.EDOUARD_COUT + ' gold → +1 Diplomacy</button>' : '') + '</div>');
+      (p.leader === 'edouard' && st.phase === 'collect' ? '<button class="btn small gold" data-act="edouard" ' + (p.edouardUsed || p.dip > FOF.EDOUARD_MAX || p.gold < FOF.EDOUARD_COUT || p.tyran || p.attackedLast || p.raidedLast ? 'disabled' : '') + '>Edward: ' + FOF.EDOUARD_COUT + ' gold → +1 Diplomacy</button>' : '') + '</div>');
     setHTML($('mat'), h.join(''));
   }
 
@@ -1141,7 +1195,7 @@
   function majMinijeu() {
     if (!FOF.Minijeu) return;
     FOF.Minijeu.monter($('minijeu'));
-    FOF.Minijeu.afficher(!st.winner && !paused && !myTurn(), !st.winner && st.cur !== moiTable().id);
+    FOF.Minijeu.afficher(!paused, !st.winner && myTurn(), st.cur === moiTable().id && !st.pending.length);
   }
 
   /* ---------- modales ---------- */
@@ -1174,13 +1228,16 @@
       (FOF.webgl ? chx('setqual', 'haute', ql, 'Ultra') + chx('setqual', 'basse', ql, 'Normal') : '') + chx('setqual', '2d', ql, 'Potato') + '</div></div>';
     return '<div class="modal settings"><h2>' + FOF.ic('gear', 20) + ' Settings</h2>' + qual +
       (FOF.p3d ? '' : '<div class="set-row"><div class="set-lbl"><b>Map style</b><small>How the board looks.</small></div><div class="set-opts">' + styles + '</div></div>') +
-      (avecBots && (!net || net.isHost()) ? '<div class="set-row"><div class="set-lbl"><b>Bot level</b><small>How strong they are. You can change it during a game.</small></div><div class="set-opts">' + Object.keys(FOF.botNiveaux).map(function (k) { return chx('setbot', k, FOF.botNiveau(), ({ facile: 'Easy', normal: 'Normal', difficile: 'Hard' })[k]); }).join('') + '</div></div>' : '') +
+      (avecBots && (!net || net.isHost()) ? '<div class="set-row"><div class="set-lbl"><b>Bot level</b><small>How strong they are. You can change it during a game.</small></div><div class="set-opts">' + FOF.botNiveaux.map(function (k) { return chx('setbot', k, FOF.botNiveauDe(st), ({ facile: 'Easy', normal: 'Normal' })[k]); }).join('') + '</div></div>' : '') +
       (avecBots ? '<div class="set-row"><div class="set-lbl"><b>Bot speed</b><small>Delay between their moves.</small></div><div class="set-opts">' + vit + '</div></div>' : '') +
-      '<div class="set-row"><div class="set-lbl"><b>Sound</b><small>Tavern music and sound effects.</small></div><div class="set-opts"><div class="set-audio" data-music-slot></div></div></div>' +
+      '<div class="set-row"><div class="set-lbl"><b>Sound</b><small>Music and sound effects.</small></div><div class="set-opts"><div class="set-audio" data-music-slot></div></div></div>' +
       '<div class="set-row"><div class="set-lbl"><b>Animations</b><small>Movement, banners and effects.</small></div><div class="set-opts">' +
         '<button class="btn' + (anim ? ' primary' : '') + '" data-setanim="1">On</button>' +
         '<button class="btn' + (anim ? '' : ' primary') + '" data-setanim="0">Reduced</button></div></div>' +
+      (FOF.TicTocum ? '<div class="set-row ttm-slot" data-ttm-slot></div>' : '') +
       (FOF.Blasons ? '<div class="set-row"><div class="set-lbl"><b>Other players’ drawings</b><small>On their crests. Yours always stays visible.</small></div><div class="set-opts">' + chx('setdes', '1', FOF.Blasons.montre() ? '1' : '0', 'Shown') + chx('setdes', '0', FOF.Blasons.montre() ? '1' : '0', 'Hidden') + '</div></div>' : '') +
+      (FOF.tchatCoupe ? '<div class="set-row"><div class="set-lbl"><b>Online game chat</b><small>Muted: no bubbles, no sound, no badge.</small></div><div class="set-opts">' + chx('settchat', '1', FOF.tchatCoupe() ? '0' : '1', 'On') + chx('settchat', '0', FOF.tchatCoupe() ? '0' : '1', 'Muted') + '</div></div>' : '') +
+      (FOF.statsRefus ? '<div class="set-row"><div class="set-lbl"><b>Game statistics</b><small>No name, no address. They help balance the game. If declined, nothing more is sent from now on.</small></div><div class="set-opts">' + chx('setstats', '1', FOF.statsRefus() ? '0' : '1', 'Sent') + chx('setstats', '0', FOF.statsRefus() ? '0' : '1', 'Declined') + '</div></div>' : '') +
       '<p class="muted version">Paths to the Crown · version <b>' + FOF.CONFIG.version + '</b>' +
         ' - if this isn’t the latest version, reload the page and clear the cache (Ctrl+Shift+R, or Cmd+Shift+R).</p>' +
       '<div class="actions"><button class="btn primary" data-close="1">Close</button></div></div>';
@@ -1188,8 +1245,8 @@
   function renderModal() {
     var el = $('modal'), pd = st.pending[0], h = null;
     if (st.winner && !combatActuel()) {
-      var w = st.players[st.winner.pid], label = { mil: 'Military Victory', rel: 'Religious Victory', dip: 'Diplomatic Victory', survie: 'Last Leader Standing' }[st.winner.type];
-      h = '<div class="modal victory" style="--pc:' + color(w.id) + '"><div class="vcrown">' + FOF.heroImg(w.leader) + '</div><div class="v-txt"><p class="verdict">' + label + '</p><h2>' + blas(w.id, 52) + '<span>' + esc(w.name) + '</span></h2><p class="muted">' + esc(FOF.LEADERS[w.leader].name) + ' · round ' + st.round + '</p><div class="actions"><button class="btn primary" data-act="newgame">Back to menu</button><button class="btn" data-endstats="1">Game stats</button></div></div></div>';
+      var w = st.players[st.winner.pid], label = { mil: 'Military Victory', rel: 'Religious Victory', dip: 'Diplomatic Victory', survie: 'Last Lord Standing' }[st.winner.type];
+      h = '<div class="modal victory" style="--pc:' + color(w.id) + '"><div class="vcrown">' + FOF.heroImg(w.leader) + '</div><div class="v-txt"><p class="verdict">' + label + '</p><h2>' + blas(w.id, 52) + '<span>' + esc(w.name) + '</span></h2><p class="muted">' + esc(FOF.LEADERS[w.leader].name) + ' · round ' + st.round + '</p>' + FOF.Deblocage.annonce(st) + '<div class="actions"><button class="btn primary" data-act="newgame">Back to menu</button><button class="btn" data-endstats="1">Game stats</button></div></div></div>';
       if (modal && modal.kind === 'endstats') h = endStatsHTML();
     }
     // v1.9.17 - le rapport de l'Espion passe devant tout (décision en attente comprise) : on peut
@@ -1235,6 +1292,7 @@
             (b.o !== pd.pid ? '<br><small>belongs to ' + esc(st.players[b.o].name) + '</small>' : '') + '</button>';
         }).join('') + '</div></div>';
     } else if (modal && modal.kind === 'attack') h = attackHTML(modal);
+    else if (modal && modal.kind === 'tirage') h = FOF.Tirage.html(tableCtx(), modal);
     else if (modal && modal.kind === 'turn') h = FOF.Debut ? FOF.Debut.html(tableCtx(), plusieursHumains()) : collectHTML();
     else if (modal && modal.kind === 'discardc') h = FOF.Debut.defausse(FOF.unitDef(modal.key).name);
     else if (modal && modal.kind === 'killc') {
@@ -1249,7 +1307,7 @@
       var rp0 = st.players[moiPid()], rv = FOF.reservesDe(st, rp0.id).filter(function (r) { return r.uid === modal.uid; })[0];
       if (!rv) h = '<div class="modal"><p>This card is no longer reserved.</p><div class="actions"><button class="btn primary" data-close="1">Close</button></div></div>';
       else {
-        var aMoiR = myTurn() && rp0.id === st.cur && st.phase === 'recruit' && !st.pending.length, nonR = aMoiR ? FOF.canRecruitReserve(st, rv.uid) : 'You can recruit or discard it during your Recruit phase.', dv = FOF.unitDef(rv.key);
+        var aMoiR = myTurn() && rp0.id === st.cur && st.phase === 'recruit' && !st.pending.length, nonR = aMoiR ? (FOF.canRecruitReserve(st, rv.uid) && FOF.pourquoi(st, rv.key, rv.uid) || FOF.canRecruitReserve(st, rv.uid)) : 'You can recruit or discard it during your Recruit phase.', dv = FOF.unitDef(rv.key);
         h = '<div class="modal reservee"><h2>' + esc(dv.name) + '</h2><div class="res-corps">' + FOF.cardHTML(rv.key) + '<div><p>Reserved card: it fills one of your 4 slots and costs <b>1 gold per turn</b>. If you can’t pay, it goes to the discard pile.</p>' +
           '<p>Recruiting it counts as your purchase for the turn.</p>' + (nonR ? '<p class="warn-line">' + esc(nonR) + '</p>' : '') + (aMoiR && rp0.flags.released ? '<p class="warn-line">You’ve already dismissed or returned a card this turn.</p>' : '') + '</div></div>' +
           '<div class="actions"><button class="btn" data-close="1">Close</button>' + (aMoiR ? '<button class="btn" data-resdrop="' + rv.uid + '"' + (rp0.flags.released ? ' disabled' : '') + '>Discard</button><button class="btn primary" data-resrecrut="' + rv.uid + '"' + (nonR ? ' disabled' : '') + '>Recruit, ' + dv.upkeep + ' gold</button>' : '') + '</div></div>';
@@ -1260,7 +1318,7 @@
       h = '<div class="modal gloss"><h2>' + esc(FOF.locName(st, sl)) + ' · ' + (sun.length + slead.length) + ' pieces</h2><div class="glosswrap"><div class="stacklist">' +
         slead.map(function (q) {
           return '<div class="pc-row" style="--pc:' + color(q.id) + '">' + FOF.heroImg(q.leader, 'portrait') +
-            '<div class="t"><b>' + esc(FOF.LEADERS[q.leader].name) + '</b><small>' + esc(q.name) + '’s leader · combat +' + q.mod + '</small></div></div>';
+            '<div class="t"><b>' + esc(FOF.LEADERS[q.leader].name) + '</b><small>' + esc(q.name) + '’s lord · combat +' + q.mod + '</small></div></div>';
         }).join('') +
         sun.map(function (u) {
           var d = FOF.unitDef(u.key), ar = FOF.unitArt(u.key), ow = st.players[u.owner];
@@ -1281,7 +1339,7 @@
         (st.map.terr[cp.capital].blds.filter(function (b) { return b.t !== 'A'; }).length > 2
           ? '<p class="warn-line danger">' + FOF.ic('warn', 16) + ' <b>' + esc(st.map.terr[cp.capital].name) + '</b> will go back to being an ordinary territory: <b>2 slots instead of 3</b>. You’ll have to <b>raze a building</b> there right after the move.</p>'
           : '') +
-        '<p class="warn-line">The capital gives +3 defense and a third building slot. Losing your capital eliminates you.</p>' +
+        '<p class="warn-line">The capital gives +3 defence and a third building slot. Losing your capital eliminates you.</p>' +
         '<div class="actions"><button class="btn" data-close="1">Cancel</button><button class="btn gold" data-capitalgo="1">Yes, move it · 8 gold</button></div></div>';
     }
     else if (modal && modal.kind === 'replacec') {
@@ -1316,13 +1374,8 @@
       var hpPills = (hp.tyran ? '<span class="pill tyran">Tyrant</span>' : '') + (hp.pact !== null ? '<span class="pill pact">Pact with ' + esc(st.players[hp.pact].name) + '</span>' : '') + (!hp.alive ? '<span class="pill">Eliminated</span>' : '');
       var hpArmee = FOF.army(st, hp.id).length;
       h = '<div class="modal hero-fiche"><h2 style="color:' + color(hp.id) + '">' + esc(hp.name) + '</h2>' +
-        '<div class="fiche-st st">' + statsJoueur(hp) + '<span title="Units in play">' + FOF.ic('swords', 14) + ' <b>' + hpArmee + '</b></span>' + hpPills + '</div>' + (FOF.Batailles ? FOF.Batailles.fiche(hp, hp.id === moiTable().id) : '') + (FOF.reservesDe(st, hp.id).length ? '<p>Reserved: <b>' + FOF.reservesDe(st, hp.id).map(function (r) { return esc(FOF.unitDef(r.key).name); }).join(', ') + '</b></p>' : '') + FOF.heroHTML(hp.leader) + (FOF.Pouvoirs && hp.id === moiTable().id ? FOF.Pouvoirs.fiche(tableCtx()) : '') +
+        '<div class="fiche-st st">' + statsJoueur(hp) + '<span title="Units in play">' + FOF.ic('swords', 14) + ' <b>' + hpArmee + '</b></span>' + hpPills + '</div>' + (FOF.Batailles ? FOF.Batailles.fiche(hp, hp.id === moiTable().id) : '') + (FOF.reservesDe(st, hp.id).length ? '<p>Reserved: <b>' + FOF.reservesDe(st, hp.id).map(function (r) { return esc(FOF.unitDef(r.key).name); }).join(', ') + '</b></p>' : '') + FOF.heroHTML(hp.leader, { attrs: 'data-grandhero="' + hp.leader + '" role="button" tabindex="0" title="See the card full size"' }) + (FOF.Pouvoirs && hp.id === moiTable().id ? FOF.Pouvoirs.fiche(tableCtx()) : '') +
         '<div class="actions">' + (exclurePossible ? '<button class="btn danger" data-kick="' + hp.id + '">Remove this player</button>' : '') + '<button class="btn primary" data-close="1">Close</button></div></div>';
-    }
-    else if (modal && modal.kind === 'exclu') {
-      h = '<div class="modal"><h2>' + FOF.ic('flag', 22) + ' You have been removed</h2>' +
-        '<p>The host removed you from the game: the computer now plays in your place. You can keep watching.</p>' +
-        '<div class="actions"><button class="btn primary" data-close="1">Got it</button></div></div>';
     }
     else if (modal && modal.kind === 'kickc') {
       var kp = st.players[modal.pid];
@@ -1333,7 +1386,7 @@
     }
     else if (modal && modal.kind === 'pause') {
       h = '<div class="modal pause-m"><h2>' + FOF.ic('pause', 22) + ' Game paused</h2>' +
-        '<p>Everything is frozen: the bots are waiting and nothing moves on the map. Resume whenever you like.</p>' +
+        '<p>The bots are waiting and the map is frozen. Resume whenever you like.</p>' +
         '<div class="actions"><button class="btn primary" data-resume="1">' + FOF.ic('play', 15) + ' Resume</button></div></div>';
     }
     else if (modal && modal.kind === 'surrender') {
@@ -1361,7 +1414,7 @@
     else if (modal && modal.kind === 'edouardc') {
       var ep = FOF.cur(st), after = ep.gold - FOF.EDOUARD_COUT;
       h = '<div class="modal edouardc"><h2>' + dipIcon(18) + ' Buy 1 Diplomacy?</h2>' +
-        '<p>Édouard the Wise’s power will cost you <b class="num">' + FOF.EDOUARD_COUT + '</b> gold and take your Diplomacy from <b class="num">' + ep.dip + '</b> to <b class="num">' + (ep.dip + 1) + '</b>' + (FOF.countBld(st, ep.id, 'A') ? ', <b>+2 with your Embassy</b>' : '') + '.</p><p class="warn-line">This power can only be used <b>once per game</b>.</p>' +
+        '<p>Edward the Wise’s power will cost you <b class="num">' + FOF.EDOUARD_COUT + '</b> gold and take your Diplomacy from <b class="num">' + ep.dip + '</b> to <b class="num">' + (ep.dip + 1) + '</b>' + (FOF.countBld(st, ep.id, 'A') ? ', <b>+2 with your Embassy</b>' : '') + '.</p><p class="warn-line">This power can only be used <b>once per game</b>.</p>' +
         '<div class="ed-ledger"><span>Treasury</span><b class="num">' + ep.gold + ' <i class="coin"></i></b><span>After buying</span><b class="num' + (after < 2 ? ' low' : '') + '">' + after + ' <i class="coin"></i></b></div>' +
         (st.round <= 1 ? '<p class="warn-line">It’s <b>round 1</b>: with ' + after + ' gold you won’t have much left to recruit. Most units cost 1 to 3 gold.</p>'
           : after < 2 ? '<p class="warn-line">You’ll only have ' + after + ' gold left this turn.</p>' : '') +
@@ -1372,10 +1425,11 @@
     if (el.dataset.sig !== html) {
       el.innerHTML = html; el.dataset.sig = html;
       // musicUI() ne fait que rafraîchir des contrôles existants : il faut les poser d'abord
+      var slotT = el.querySelector('[data-ttm-slot]'); if (slotT && FOF.reglerTicTocum) FOF.reglerTicTocum(slotT);
       var slotA = el.querySelector('[data-music-slot]');
       if (slotA && FOF.musicHTML) { slotA.innerHTML = FOF.musicHTML(); if (FOF.musicUI) FOF.musicUI(); }
     }
-    el.hidden = !h;
+    el.hidden = !h; suivreDes();
     // REFONTE - au clavier, la fenêtre ouverte prend la main et la rend en se fermant
     var cle = h ? (st.winner ? 'v' : '') + (modal ? modal.kind : '') + (pd ? pd.type : '') : '';
     if (cle !== cleModale) { if (cle && !cleModale) avantModale = document.activeElement; cleModale = cle; if (cle) { var cad = el.querySelector('.modal'); cad.tabIndex = -1; cad.setAttribute('role', 'dialog'); cad.setAttribute('aria-modal', 'true'); (cad.querySelector('[data-defaut]') || cad).focus({ preventScroll: true }); } else if (avantModale && avantModale.isConnected) avantModale.focus({ preventScroll: true }); }
@@ -1419,7 +1473,7 @@
     var net = c ? c.net : FOF.netDe(inc);
     if (inc.reserve) row('Reserved cards', -inc.reserve, 'minus');
     var acts = [];
-    if (cp.leader === 'edouard') acts.push('<button class="btn gold" data-act="edouard" ' + (cp.edouardUsed || cp.dip > FOF.EDOUARD_MAX || cp.gold < FOF.EDOUARD_COUT || cp.tyran || cp.attackedLast || cp.raidedLast ? 'disabled' : '') + '>Édouard: ' + FOF.EDOUARD_COUT + ' gold → +1 Diplomacy</button>');
+    if (cp.leader === 'edouard') acts.push('<button class="btn gold" data-act="edouard" ' + (cp.edouardUsed || cp.dip > FOF.EDOUARD_MAX || cp.gold < FOF.EDOUARD_COUT || cp.tyran || cp.attackedLast || cp.raidedLast ? 'disabled' : '') + '>Edward: ' + FOF.EDOUARD_COUT + ' gold → +1 Diplomacy</button>');
     return '<div class="modal collect"><div class="pass" style="background:' + color(cp.id) + '33;border:1px solid ' + color(cp.id) + '">' + (net ? 'Your turn, <b>' + esc(cp.name) + '</b>!' : 'Pass the screen to <b>' + esc(cp.name) + '</b>') + '</div>' +
       '<div class="collect-top">' + FOF.heroImg(cp.leader) + '<div><div class="ribbon" style="background:' + color(cp.id) + ';color:#fff">' + esc(cp.name) + '</div><div class="muted">' + esc(FOF.LEADERS[cp.leader].name) + ' · round ' + st.round + '</div></div></div>' +
       '<div class="gold-big ' + (net < 0 ? 'neg' : '') + '"><i class="coin"></i><span>' + (net >= 0 ? '+' : '-') + Math.abs(net) + '</span><small>gold this turn</small></div>' +
@@ -1447,7 +1501,7 @@
     if (lead) troops.unshift('<div class="trp lead">' + FOF.heroImg(q.leader, '') + '<span>' + esc(FOF.LEADERS[q.leader].name) + '</span></div>');
     if (!troops.length) troops.push('<div class="trp none"><img src="assets/images/garnison.jpg" alt=""><span>Garrison (buildings)</span></div>');   // v1.9.15 : illustration de la garnison
     return '<div class="side" style="--sc:' + color(q.id) + '"><h4>' + blas(q.id, 26) + '<span>' + esc(q.name) + '</span></h4><div class="troops">' + troops.join('') + '</div>' + det.map(function (x) { return '<div class="kv"><span>' + esc(x[0]) + '</span><b class="num">+' + x[1] + '</b></div>'; }).join('') +
-      (die ? dieHTML(die, color(q.id), dieOpt.still, dieOpt.clic) + '<div class="total num' + (dieOpt.still ? '' : ' reveal') + '">' + tot + '</div>' + (dieOpt.msg ? '<div class="reroll-msg">' + dieOpt.msg + '</div>' : '') : '<div class="total num">' + tot + ' + ' + FOF.ic('dice', 16) + '</div>') + '</div>';
+      (die ? (dieOpt.sans ? '' : dieHTML(die, color(q.id), dieOpt.still, dieOpt.clic)) + '<div class="total num' + (dieOpt.still ? '' : ' reveal') + '">' + tot + '</div>' + (dieOpt.msg ? '<div class="reroll-msg">' + dieOpt.msg + '</div>' : '') : '<div class="total num">' + tot + ' + ' + FOF.ic('dice', 16) + '</div>') + '</div>';
   }
   function attackHTML(m) {
     var tg = FOF.attackTargets(st, m.loc), p = FOF.cur(st);
@@ -1456,11 +1510,12 @@
     // qui sert à identifier la fenêtre : au rendu suivant la fenêtre d'attaque disparaissait,
     // ce qui rendait les Trébuchets inutilisables (le choix fermait l'écran sans rien faire).
     if (m.target === undefined) { m.target = tg[0].target; m.tkind = tg[0].kind; }
-    var pv = FOF.previewAttack(st, { loc: m.loc, target: m.target, kind: m.tkind });
+    var renf = FOF.renfortsHTML(st, m), pv = FOF.previewAttack(FOF.etatAvec(st, m.loc, m.avec), { loc: m.loc, target: m.target, kind: m.tkind });
     var d = st.players[m.target], prob = pv.auto ? 100 : Math.round(winProb(pv.A - pv.D) * 100);
     var h = ['<div class="modal attack"><h2>' + FOF.ic('swords', 22) + ' Declare war - ' + esc(FOF.locName(st, m.loc)) + '</h2>'];
     h.push('<div class="section-title">Target</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + tg.map(function (x) { var q = st.players[x.target]; return '<button class="btn small ' + (x.target === m.target && x.kind === m.tkind ? 'primary' : '') + '" data-tsel="' + x.target + '|' + x.kind + '">' + esc(q.name) + (x.kind === 'terr' ? '’s territory' : '’s units') + '</button>'; }).join('') + '</div>');
-    if (pv.lead) h.push('<div class="lead-warn">' + FOF.ic('warn', 17) + ' <b>' + esc(FOF.LEADERS[p.leader].name) + '</b> leads the assault in person (+' + p.mod + (p.leader === 'odon' ? ', +1 per elite unit' : '') + '). If you lose, you’ll hand a territory to the winner and your leader will go back to your capital.</div>');
+    h.push(renf);
+    if (pv.lead) h.push('<div class="lead-warn">' + FOF.ic('warn', 17) + ' <b>' + esc(FOF.LEADERS[p.leader].name) + '</b> leads the assault in person (+' + p.mod + (p.leader === 'odon' ? ', +1 per elite unit' : '') + '). If you lose, you’ll hand a territory to the winner and your lord will go back to your capital.</div>');
     h.push('<div class="duel">' + sideHTML(p, pv.detA, pv.A, 0, pv.att.map(function (u) { return u.key; }), pv.lead) + '<div class="vs">' + FOF.ic('swords', 22) + '</div>' + sideHTML(d, pv.detD, pv.D, 0, pv.du.map(function (u) { return u.key; }), pv.dl) + '</div>');
     // v1.9.19 - le coût en diplomatie est détaillé : attaque, rupture de pacte, unités spéciales détruites
     var couts = [];
@@ -1484,9 +1539,9 @@
     c.rolls.forEach(function (r, i) {
       var a0 = r.a0 !== undefined ? r.a0 : r.a, d0 = r.d0 !== undefined ? r.d0 : r.d;
       fr.push({ a: a0, d: d0 });
-      if (r.pa) { fr[fr.length - 1].wait = { pid: a.id, side: 'a', msg: 'Priestess: ' + esc(a.name) + ' rerolls their die' }; fr.push({ a: r.a, d: d0, moved: 'a' }); }
-      if (r.pd) { fr[fr.length - 1].wait = { pid: d.id, side: 'd', msg: 'Priestess: ' + esc(d.name) + ' rerolls their die' }; fr.push({ a: r.a, d: r.d, moved: 'd' }); }
-      if (i < c.rolls.length - 1) fr[fr.length - 1].wait = { pid: a.id, side: 'both', msg: 'Tie! ' + esc(a.name) + ' rerolls the dice' };
+      if (r.pa) { fr[fr.length - 1].wait = { pid: a.id, nom: a.name, side: 'a', msg: 'Priestess: ' + esc(a.name) + ' rerolls their die' }; fr.push({ a: r.a, d: d0, moved: 'a' }); }
+      if (r.pd) { fr[fr.length - 1].wait = { pid: d.id, nom: d.name, side: 'd', msg: 'Priestess: ' + esc(d.name) + ' rerolls their die' }; fr.push({ a: r.a, d: r.d, moved: 'd' }); }
+      if (i < c.rolls.length - 1) fr[fr.length - 1].wait = { pid: a.id, side: 'both', msg: 'A tie! ' + esc(a.name) + ' rerolls the dice' };
     });
     return fr;
   }
@@ -1506,11 +1561,26 @@
   }
   FOF.combatOuvert = function () { return !!(st && combatActuel()); };
   FOF.combatRevele = function () { var c = st && combatActuel(); if (!c || c.auto || !c.rolls.length) return true; return !!modal.fini && (modal.f || 0) >= combatFrames(c).length - 1; };
+  // les dés en 3D suivent la fenêtre de combat ou celle de l'ordre de jeu. Un joueur à distance lance comme un ordinateur : les valeurs sont déjà les mêmes partout, et personne n'attend
+  function campDes(q) { var h = !q.bot && (!net || net.seatIndex() === q.id); return { id: q.id, nom: q.name, couleur: color(q.id), moi: h, ordi: !h }; }
+  function suivreDes() {
+    var m = modal, c = combatActuel();
+    if (m && m.kind === 'tirage') return FOF.DesJeu.suivre(m, function () { return FOF.Tirage.scene(st, m, st.players.map(campDes), render); });
+    if (!c || c.auto || !c.rolls.length || $('modal').hidden) return FOF.DesJeu.suivre(null);
+    FOF.DesJeu.suivre(m, function () {
+      return FOF.DesJeu.combat(m, combatFrames(c), [campDes(st.players[c.att]), campDes(st.players[c.def])], [st.t0, c.id || c.n || st.turnNo, c.loc].join('-'), !concerne(c), function (quoi) {
+        if (quoi === 'fin' && FOF.sfx) { var g = net ? (net.seatIndex() === c.att ? c.win : net.seatIndex() === c.def ? !c.win : null) : c.win; if (g !== null) FOF.sfx(g ? 'win' : 'loss'); }
+        if (modal === m) render();
+      });
+    });
+  }
   function combatHTML(c) {
     var a = st.players[c.att], d = st.players[c.def];
     if (c.auto || !c.rolls.length) return '<div class="modal battle awin"><h2>Battle of ' + esc(FOF.locName(st, c.loc)) + '</h2>' +
       (FOF.Batailles ? FOF.Batailles.sansDe(a, d) : '') + '<div class="verdict">' + esc(a.name) + ' wins</div><div>' + c.events.map(function (e) { return '<p>' + esc(e) + '</p>'; }).join('') + '</div>' + dipLignes(c) +
       '<div class="actions"><button class="btn primary" data-close="1">Continue</button></div></div>';
+    if (FOF.DesJeu.pret()) return FOF.DesJeu.html({ m: modal, c: c, fr: combatFrames(c), titre: 'Battle of ' + esc(FOF.locName(st, c.loc)), cote: function (k, v) { return k === 'a' ? sideHTML(a, c.detA, c.A + v, v, c.unitsA, c.leadA, 0, { sans: 1 }) : sideHTML(d, c.detD, c.D + v, v, c.unitsD, c.leadD, 0, { sans: 1 }); },
+      verdict: c.win ? esc(a.name) + ' wins' : esc(d.name) + ' holds firm', suite: '<div class="des-faits">' + c.events.slice(1).map(function (e) { return '<p>' + esc(e) + '</p>'; }).join('') + dipLignes(c) + '</div><div class="actions"><button class="btn primary" data-close="1">Continue</button></div>' });
     var fr = combatFrames(c), fi = Math.min(modal && modal.f || 0, fr.length - 1), f = fr[fi], fin = fi >= fr.length - 1 && !!modal.fini;   // v1.9.36 : rien ne dit qui gagne tant que les dés roulent
     if (fi >= fr.length - 1 && !modal.fini && !roulT) { var mR = modal; roulT = setTimeout(function () { roulT = null; if (modal === mR) { modal.fini = Date.now(); render(); } else if (modal && modal.kind === 'combat') render(); }, 1500); }
     var w = f.wait, clic = w && peutCliquer(w.pid);
@@ -1534,7 +1604,7 @@
     var mins = Math.max(1, Math.round((Date.now() - (st.t0 || Date.now())) / 60000));
     var rows = st.players.slice().sort(function (x, y) { return (y.alive ? 1 : 0) - (x.alive ? 1 : 0) || FOF.terrOf(st, y.id).length - FOF.terrOf(st, x.id).length; });
     // v1.9.24 : cases parcourues (unités et dirigeant) et pourcentage de batailles gagnées (créateur, 08/10/2026)
-    var head = ['Leader', 'Terr.', 'Record', 'Temples', 'Cities', 'Forts', 'Gold', 'Dipl.', 'Recruits', 'Built', 'Spaces traveled', 'Battles', '% won'];
+    var head = ['Lord', 'Terr.', 'Record', 'Temples', 'Cities', 'Forts', 'Gold', 'Dipl.', 'Recruits', 'Built', 'Tiles travelled', 'Battles', '% won'];
     var h = ['<div class="modal endstats"><h2>' + FOF.ic('scroll', 22) + ' Game summary</h2>',
       '<p class="muted">' + st.round + ' rounds · ' + mins + ' min · ' + st.players.length + ' players' + (w ? ' · winner: ' + esc(w.name) : '') + '</p>',
       '<div class="statwrap"><table class="stats"><thead><tr>' + head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>'];
@@ -1550,22 +1620,22 @@
   /* ---------- glossaire ---------- */
   // texte réécrit par le créateur du jeu (v1.9) - ne pas reformuler sans son accord
   var GLOSS = [
-    ['Space', 'A territory or a sea zone.'],
-    ['Territory', 'A land space. There are 4 kinds: plains, forest, mountains, swamp.'],
+    ['Tile', 'A territory or a sea zone.'],
+    ['Territory', 'A land tile. There are 4 kinds: plains, forest, mountains, marsh.'],
     ['Sea zone', 'A stretch of water. There’s never any fighting there, and you have to leave from a port to enter it (except the Messenger Raven).'],
-    ['Neutral', 'A territory with no ruler. Your leader can take it by conquering it. To do so, they have to stay on it for a turn, then conquer it on your next turn.'],
-    ['Capital', 'Your leader’s starting space: +3 defense. Lose it and you lose the game.'],
-    ['Leader', 'Your hero. No upkeep; adds their bonus to combat on their space, and is the only one who can conquer a neutral territory.'],
-    ['Elite unit', 'A fighting troop. Its strength depends on the space’s terrain. It can pacify a building.'],
-    ['Special unit', 'A unit that doesn’t fight and has its own effect (Diplomacy, gold, conversion…). If attacked alone, with no elite unit or leader, it’s automatically destroyed; destroying it costs the attacker 1 Diplomacy.'],
+    ['Neutral', 'A territory with no ruler. Your lord can conquer it if they have been there since your previous turn.'],
+    ['Capital', 'Your lord’s starting tile: +3 defence. Lose it and you lose the game.'],
+    ['Lord', 'Your hero. No upkeep; adds their bonus to combat on their tile, and is the only one who can conquer a neutral territory.'],
+    ['Elite unit', 'A fighting troop. Its strength depends on the tile’s terrain. It can pacify a building.'],
+    ['Special unit', 'A unit that doesn’t fight and has its own effect (Diplomacy, gold, conversion…). If attacked alone, with no elite unit or lord, it’s automatically destroyed; destroying it costs the attacker 1 Diplomacy.'],
     ['Building', 'Camp, fort, port, city, temple or embassy. It belongs to a player, who may not be the one who rules the territory.'],
     ['Upkeep', 'A unit’s cost per turn. During Income, your income minus your units’ upkeep is calculated and applied to your treasury (positive or negative). If your treasury drops below 0, you take back coins from your units until it’s back to 0; any unit you take a coin back from is dismissed. While your treasury is negative, no recruiting and no building.'],
-    ['Conquer', 'Take a neutral territory with your leader, or keep an enemy territory after a victory (buildings stay with their owner).'],
-    ['Pillage', 'Spend 1 extra Diplomacy to destroy every building on the space. Careful: each temple destroyed this way costs one more Diplomacy point.'],
+    ['Conquer', 'Take a neutral territory with your lord, or keep an enemy territory after a victory (buildings stay with their owner).'],
+    ['Pillage', 'Spend 1 extra Diplomacy to destroy every building on the tile. Careful: each temple destroyed this way costs one more Diplomacy point.'],
     ['Pacify', 'On one of your territories where another player still has buildings: an elite unit that has been there since your previous turn converts the cheapest building. One pacification per turn.'],
     ['Convert', 'Change who owns a building.'],
     ['Replace', 'Change the type of one of your buildings by paying for the new one. The old one is gone.'],
-    ['Diplomacy', 'A resource that depends on how you deal with the other players. You can gain it and lose it.'],
+    ['Diplomacy', 'Points you gain or lose depending on how you treat the other players.'],
     ['Tyrant', 'What a player becomes when they attack with no Diplomacy left: they can’t gain any more, anyone can attack them for free, and one of their territories revolts every turn.'],
     ['Pact', 'A non-aggression pact brought by the Ambassador. Breaking it by attacking costs 2 Diplomacy (on top of the attack), and the betrayed player gains 1. If the Ambassador leaves the capital, for any reason, its owner loses 1 Diplomacy.'],
     ['Market', 'The 5 face-up cards. One purchase or reservation, and one discard, per turn.'],
@@ -1612,6 +1682,9 @@
       '<li><b>Religious</b> - own <b>' + v.rel + ' temples</b>, including on foreign soil.</li>' +
       '<li><b>Diplomatic</b> - reach <b>' + v.dip + ' Diplomacy</b>.</li></ul>' +
 
+      '<div class="section-title">Who goes first</div>' +
+      '<p>Everyone rolls a die. The highest goes first, then play goes from highest to lowest. On a tie, only the tied players roll again, for the places they are fighting over. The order is shown at the top of the screen, from left to right.</p>' +
+
       '<div class="section-title">A Turn, in Four Phases</div>' +
       '<ol class="rules-l"><li><b>Income</b> - You collect your income: 1 gold per territory, 1 more per city, plus whatever your special units may bring in. Subtract your units’ total upkeep. If you can’t cover your units’ upkeep, take the missing coins back from them. A unit you take at least one coin back from deserts.</li>' +
       '<li><b>Recruit</b> - You can buy and discard units from the Market. A card’s price is its upkeep. All players share the same Market.</li>' +
@@ -1620,33 +1693,33 @@
       '<li><b>Build</b> - You build and replace your buildings.</li></ol>' +
 
       '<div class="section-title">Moving</div>' +
-      '<p>Click one of your pieces to move it to one of the highlighted spaces it can reach. The green badge on a piece shows how many spaces it has left. A piece that launches an assault can’t move anymore.</p>' +
-      '<p><b>Sea spaces</b> - To <b>put to sea</b> you have to leave from a territory with a port - yours or another player’s. Once at sea, you can land on any coast bordering the zone, port or not.</p>' +
+      '<p>Click one of your pieces to move it to one of the highlighted tiles it can reach. The green badge on a piece shows how many tiles it has left. A piece that launches an assault can’t move anymore.</p>' +
+      '<p><b>Sea tiles</b> - To <b>put to sea</b> you have to leave from a territory with a port - yours or another player’s. Once at sea, you can land on any coast bordering the zone, port or not.</p>' +
       '<p><b>Coastal units</b> - The Envoy by Sea, the Explorer and the Coastal Trader only go on sea zones and coastal territories.</p>' +
 
       '<div class="section-title">Conquering a Neutral Territory</div>' +
-      '<p>When you conquer a territory, it becomes yours and you can build on it from the next Build phase. Only your <b>leader</b> can do it, and they must have been on the neutral territory <b>since your previous turn</b>. The “Conquer” button then shows up in their menu.</p>' +
+      '<p>When you conquer a territory, it becomes yours and you can build on it from the next Build phase. Only your <b>lord</b> can do it, and they must have been on the neutral territory <b>since your previous turn</b>. The “Conquer” button then shows up in their menu.</p>' +
 
       '<div class="section-title">Fighting</div>' +
-      '<p>Move your units onto the target space, then click that space. All your units there fight together.</p>' +
-      '<ul class="rules-l"><li><b>Attacker</b>: 1 die + each elite unit’s strength <b>for the space’s terrain</b> + their leader if present.</li>' +
-      '<li><b>Defender</b>: 1 die + their units + their leader + the defense of <b>their</b> buildings on the space + <b>3</b> if it’s their capital.</li>' +
+      '<p>Move your units onto the target tile, then click that tile. All your units there fight together.</p>' +
+      '<ul class="rules-l"><li><b>Attacker</b>: 1 die + each elite unit’s strength <b>for the tile’s terrain</b> + their lord if present.</li>' +
+      '<li><b>Defender</b>: 1 die + their units + their lord + the defence of <b>their</b> buildings on the tile + <b>3</b> if it’s their capital.</li>' +
       '<li>Tie: reroll the dice (click the die).</li>' +
       '<li>Every attack costs <b>1 Diplomacy</b>, except against a Tyrant.</li>' +
-      '<li>If your leader led the assault and you lose, you hand a territory to the winner. Your leader goes back to your capital.</li></ul>' +
+      '<li>If your lord led the assault and you lose, you hand a territory to the winner. Your lord goes back to your capital.</li></ul>' +
 
       '<div class="section-title">Building</div>' +
       '<p>During the Build phase, click one of your territories. You can build <b>three buildings on your capital and two on other territories</b>, never two of the same kind - except camps. The Embassy takes up a slot like the others but can only be built in your capital.</p>' +
-      '<ul class="rules-l"><li>' + bl('C') + ' · +1 defense.</li>' +
-      '<li>' + bl('F') + ' · +3 defense.</li>' +
-      '<li>' + bl('P') + ' · +1 defense, and lets you set sail.</li>' +
+      '<ul class="rules-l"><li>' + bl('C') + ' · +1 defence.</li>' +
+      '<li>' + bl('F') + ' · +3 defence.</li>' +
+      '<li>' + bl('P') + ' · +1 defence, and lets you set sail.</li>' +
       '<li>' + bl('Ci') + ' · +1 gold every Income phase.</li>' +
-      '<li>' + bl('T') + ' · counts toward a Religious victory. Destroying it costs the attacker 1 extra Diplomacy. A Master Builder can fortify it (+2 defense, once).</li>' +
+      '<li>' + bl('T') + ' · counts toward a Religious victory. Destroying it costs the attacker 1 extra Diplomacy. A Master Builder can fortify it (+2 defence, once).</li>' +
       '<li>' + bl('A') + ' · in your capital only, just one. Every Diplomacy gain you earn through an action gives you <b>1 extra</b>, unless the special unit that grants the gain says otherwise.</li></ul>' +
       '<p>You can also <b>replace</b> one of your buildings by paying for the new one, or <b>move your capital</b> to one of your territories for 8 gold - your Embassy is then <b>destroyed</b>.</p>' +
 
       '<div class="section-title">Diplomacy and Tyranny</div>' +
-      '<p>Diplomacy is both a path to victory and the currency of war. Every player starts the game with <b>3 gold</b> and <b>2 Diplomacy</b>.</p>' +
+      '<p>Diplomacy can win you the game, and it also pays for your attacks. Every player starts the game with <b>3 gold</b> and <b>2 Diplomacy</b>.</p>' +
       '<ul class="rules-l"><li>You <b>lose</b> 1 point per attack, 1 per special unit destroyed, 2 more if you break a pact, 1 more to pillage and 1 more per temple razed. An enemy Slanderer can also take 2 away from you.</li>' +
       '<li>You <b>gain</b> it with the Messenger Raven, the Envoys (Mounted and by Sea), the Pilgrim, the Herald and the Chronicler (1 per battle won).</li>' +
       '<li>You also gain <b>1</b> when an opponent delivers a Messenger Raven or an Envoy to you, when a Pilgrim visits your temple, and when an opponent breaks the pact you shared. If that gain gives you a Diplomatic victory, you win; if the active player reaches it at the same time, they win instead. A Tyrant gains nothing.</li>' +
@@ -1664,12 +1737,12 @@
     if (!st) return;
     if (radial && !e.target.closest('#radial')) radial = null;
     if (e.target.closest('#boardWrap') && !e.target.closest('#popover') && !e.target.closest('#radial')) { if (p3() ? !p3().aGlisse : !dragMoved) boardClick(e); return; }
-    var el = e.target.closest('[data-capitalgo],[data-replacego],[data-setstyle],[data-setspeed],[data-setbot],[data-setanim],[data-setdes],[data-setqual],[data-pause],[data-resume],[data-surrender],[data-endstats],[data-closestats],[data-closeradial],[data-rpick],[data-rpop],[data-act],[data-buy],[data-reserve],[data-vreserve],[data-resrecrut],[data-resdrop],[data-discard],[data-defausseok],[data-move],[data-conquer],[data-pacify],[data-effect],[data-build],[data-replace],[data-capital],[data-cede],[data-attack],[data-close],[data-resolve],[data-dcoin],[data-defgo],[data-tsel],[data-go],[data-next],[data-closepop],[data-cancel],[data-mini],[data-hidemarket],[data-showmarket],[data-heroinfo],[data-collectgo],[data-undo],[data-release],[data-killgo],[data-stack],[data-backphase],[data-spy],[data-spyview],[data-spydecide],[data-reroll],[data-yusuf],[data-yusufgo],[data-closeproche],[data-kick],[data-kickgo],[data-collecte]');
+    var el = e.target.closest('[data-capitalgo],[data-replacego],[data-setstyle],[data-setspeed],[data-setbot],[data-setanim],[data-setdes],[data-setstats],[data-settchat],[data-setqual],[data-pause],[data-resume],[data-surrender],[data-endstats],[data-closestats],[data-closeradial],[data-rpick],[data-pion],[data-rpop],[data-act],[data-buy],[data-reserve],[data-vreserve],[data-resrecrut],[data-resdrop],[data-discard],[data-defausseok],[data-move],[data-conquer],[data-pacify],[data-effect],[data-build],[data-replace],[data-capital],[data-cede],[data-attack],[data-renfort],[data-membre],[data-ensemble],[data-close],[data-resolve],[data-dcoin],[data-defgo],[data-tsel],[data-go],[data-next],[data-closepop],[data-cancel],[data-mini],[data-reste],[data-hidemarket],[data-showmarket],[data-heroinfo],[data-collectgo],[data-undo],[data-release],[data-killgo],[data-stack],[data-backphase],[data-spy],[data-spyview],[data-spydecide],[data-reroll],[data-yusuf],[data-yusufgo],[data-closeproche],[data-kick],[data-kickgo],[data-collecte]');
     if (!el) return;
     var ds = el.dataset, p = FOF.cur(st);
     if (ds.closeproche) { if (procheT) { clearTimeout(procheT); procheT = null; } modal = null; return render(); }
     if (ds.reroll) { var frR = combatActuel() && combatFrames(combatActuel())[modal.f || 0]; if (frR && frR.wait && peutCliquer(frR.wait.pid)) relancer(); return; }
-    var VIEW = ds.undo || ds.release || ds.stack || ds.capital || ds.capitalgo || ds.setstyle !== undefined || ds.setspeed !== undefined || ds.setbot !== undefined || ds.setanim !== undefined || ds.setdes !== undefined || ds.setqual !== undefined || ds.pause || ds.resume || ds.surrender || ds.closeradial || ds.closepop || ds.vreserve || ds.cancel || ds.hidemarket || ds.showmarket || ds.close || ds.heroinfo || ds.endstats || ds.closestats || ds.act === 'newgame';
+    var VIEW = ds.undo || ds.release || ds.stack || ds.capital || ds.capitalgo || ds.setstyle !== undefined || ds.setspeed !== undefined || ds.setbot !== undefined || ds.setanim !== undefined || ds.setdes !== undefined || ds.setstats !== undefined || ds.settchat !== undefined || ds.setqual !== undefined || ds.pause || ds.resume || ds.surrender || ds.closeradial || ds.pion || ds.closepop || ds.vreserve || ds.cancel || ds.hidemarket || ds.showmarket || ds.close || ds.heroinfo || ds.endstats || ds.closestats || ds.act === 'newgame';
     if (FOF.sfx) FOF.sfx(clickSound(ds));
     if (ds.kick !== undefined) { modal = { kind: 'kickc', pid: +ds.kick }; return render(); }
     if (ds.kickgo !== undefined) { modal = null; if (net && net.isHost()) espionEnLigne({ type: 'exclure', pid: +ds.kickgo }); return render(); }
@@ -1681,12 +1754,13 @@
     }
     if (ds.endstats) { modal = { kind: 'endstats' }; return render(); }
     if (ds.closestats) { modal = null; return render(); }
-    if (ds.close && modal && (modal.kind === 'gloss' || modal.kind === 'deck' || modal.kind === 'edouardc' || modal.kind === 'yusufc' || modal.kind === 'settings' || modal.kind === 'capitalc' || modal.kind === 'replacec' || modal.kind === 'killc' || modal.kind === 'stack' || modal.kind === 'spy')) { modal = prevModal; prevModal = null; return render(); }
+    if (ds.close && modal && (modal.kind === 'tirage' || modal.kind === 'gloss' || modal.kind === 'deck' || modal.kind === 'edouardc' || modal.kind === 'yusufc' || modal.kind === 'settings' || modal.kind === 'capitalc' || modal.kind === 'replacec' || modal.kind === 'killc' || modal.kind === 'stack' || modal.kind === 'spy')) { modal = prevModal; prevModal = null; return render(); }
     if (ds.heroinfo !== undefined) { modal = { kind: 'hero', pid: +ds.heroinfo }; return render(); }   // v1.9.15 : le joueur d'id 1 voyait sa propre fiche
     if (ds.closeradial) { radial = null; return render(); }
     if (ds.rpick) { var rp = ds.rpick; radial = { loc: radial.loc, x: radial.x, y: radial.y }; if (rp !== 'L') radial.uid = +rp; return render(); }
-    if (ds.rpop) { var ra2 = radial; radial = null; if (p3()) { var pr = p3().ecran(ra2.loc); pop = { loc: ra2.loc, x: pr.x, y: pr.y }; return render(); } var aw = FOF.Board.anchor(ra2.loc), bw = FOF.Board.bounds(), scw = +$('boardWrap').dataset.scale; pop = { loc: ra2.loc, x: (aw.x - bw.x) * scw, y: (aw.y - bw.y) * scw }; return render(); }
-    if (radial && (ds.move || ds.conquer || ds.attack || ds.pacify || ds.effect)) radial = null;
+    if (ds.pion) { if (pop) ouvrirRoue(pop.loc, ds.pion); render(); var rb = document.querySelector('#radial .rbtn:not(:disabled)'); if (rb && e.detail === 0) rb.focus(); return; }   // au clavier, on entre dans la roue
+    if (ds.rpop) { var ra2 = radial; radial = null; if (p3()) { var pr = p3().ecran(ra2.loc); pop = { loc: ra2.loc, x: pr.x, y: pr.y, cible: ra2.uid }; return render(); } var aw = FOF.Board.anchor(ra2.loc), bw = FOF.Board.bounds(), scw = +$('boardWrap').dataset.scale; pop = { loc: ra2.loc, x: (aw.x - bw.x) * scw, y: (aw.y - bw.y) * scw, cible: ra2.uid }; return render(); }
+    if (radial && (ds.move || ds.ensemble || ds.conquer || ds.attack || ds.pacify || ds.effect)) radial = null;
     if (ds.collecte) { modal = { kind: 'turn' }; return render(); }
     if (ds.collectgo) { modal = null; if (st.phase === 'collect' && !st.pending.length) return dispatch({ type: 'nextPhase' }); return render(); }
     // Espion : action hors tour (force), puis la modale montre la carte à son seul propriétaire
@@ -1712,12 +1786,14 @@
       if (st) FOF.Board.prepare(st, $('baseCv'), function () { render(); });
       return render();
     }
-    if (ds.setbot !== undefined) { FOF.botNiveau(ds.setbot); return render(); }
+    if (ds.setbot !== undefined) { FOF.botChanger(st, ds.setbot); return render(); }
     if (ds.setspeed !== undefined) {
       botSpeed = ds.setspeed; try { localStorage.setItem('fof-botspeed', botSpeed); } catch (e2) {}
       return render();
     }
     if (ds.setqual !== undefined) { FOF.choisirQualite(ds.setqual); return render(); }
+    if (ds.settchat !== undefined) { FOF.tchatCouper(ds.settchat === '0'); return render(); }
+    if (ds.setstats !== undefined) { FOF.statsChoisir(ds.setstats === '1'); return render(); }
     if (ds.setdes !== undefined) return FOF.Blasons.montrer(ds.setdes === '1');
     if (ds.setanim !== undefined) {
       FOF.animOn = ds.setanim === '1';
@@ -1745,12 +1821,15 @@
     if (ds.resdrop) { var aj = modal, rj = FOF.reservesDe(st, st.cur).filter(function (x) { return x.uid === +ds.resdrop; })[0]; if (!rj) return; return demander(rj.key, { type: 'dropReserve', uid: rj.uid }, aj); }
     if (ds.discard !== undefined) return demander(st.zone[+ds.discard], { type: 'discardZone', slot: +ds.discard });
     if (ds.defausseok && modal) { var aOk = modal.action, spyOk = modal.spy; modal = null; if (!spyOk) return dispatch(aOk); modal = prevModal; prevModal = null; return net ? espionEnLigne(aOk) : dispatch(aOk, true, true); }
+    if (ds.reste) { montrerReste(); return render(); }
     if (ds.mini) {
       var u = st.units.filter(function (x) { return x.uid === +ds.mini; })[0]; if (!u) return;
       sel = u.pos; pop = null;
       if (st.phase === 'military') startMove(u.uid);
       return render();
     }
+    if (ds.membre && mode && mode.tous) { var gr = mode.tous.map(function (x) { return x.id; }).filter(function (i) { var y = mode.groupe.some(function (x) { return x.id === i; }); return i === ds.membre ? !y : y; }); if (gr.length) partirEnsemble(mode.depuis, gr); return render(); }
+    if (ds.ensemble) { if (partirEnsemble(ds.ensemble)) pop = null; return render(); }
     if (ds.move) { if (startMove(ds.move === 'L' ? 'L' : +ds.move)) pop = null; return render(); }
     if (ds.conquer) return dispatch({ type: 'conquer' });
     if (ds.pacify) return dispatch({ type: 'pacify', uid: +ds.pacify, tid: +sel.slice(1) }, true);
@@ -1763,9 +1842,10 @@
     // v1.8 : un clic malheureux transférait la cour et coûtait 10 or sans prévenir (signalé en playtest).
     if (ds.capital) return openOver('capitalc', { tid: +ds.capital });
     if (ds.capitalgo) { var tidc = modal.tid; modal = prevModal; prevModal = null; return dispatch({ type: 'moveCapital', tid: tidc }); }
-    if (ds.attack) { pop = null; modal = { kind: 'attack', loc: ds.attack, withLeader: false }; return render(); }
+    if (ds.attack) { pop = null; modal = { kind: 'attack', loc: ds.attack, withLeader: false, avec: (ds.avec || '').split(',').filter(Boolean) }; return render(); }
     if (ds.tsel) { var parts = ds.tsel.split('|'); modal.target = +parts[0]; modal.tkind = parts[1]; return render(); }
-    if (ds.go) { var m = modal; modal = null; return dispatch({ type: 'attack', loc: m.loc, target: m.target, kind: m.tkind, withLeader: !!m.withLeader }); }
+    if (ds.go) { var m = modal; modal = null; return dispatch({ type: 'attack', loc: m.loc, target: m.target, kind: m.tkind, withLeader: !!m.withLeader }, false, false, (m.avec || []).map(function (i) { return { type: 'move', piece: i === 'L' ? 'L' : +i, to: m.loc }; })); }
+    if (ds.renfort) { var ir = modal.avec.indexOf(ds.renfort); if (ir < 0) modal.avec.push(ds.renfort); else modal.avec.splice(ir, 1); return render(); }
     if (ds.resolve === 'raze') return dispatch({ type: 'resolve', idx: +ds.idx });
     if (ds.resolve) return dispatch({ type: 'resolve', choice: ds.resolve });
     if (ds.dcoin) {
@@ -1789,7 +1869,7 @@
     if (ds.move || ds.mini) return 'select';
     if (ds.conquer) return 'flag';
     if (ds.effect) { var ue = st.units.filter(function (x) { return x.uid === +ds.effect; })[0], ke = ue && ue.key; return !ke ? 'drape' : FOF.isElite(ke) || ke === 'trebuchets' ? 'lame' : ['corbeau', 'emissaire', 'emnef', 'ambassadeur', 'pelerin', 'calomniateur', 'heraut'].indexOf(ke) >= 0 ? 'parchemin' : 'drape'; }
-    if (ds.go || ds.attack || ds.tsel) return 'click';   // v1.9.15 : plus de bruits de bataille (cri, épée tirée)
+    if (ds.go || ds.attack || ds.tsel || ds.renfort) return 'click';   // v1.9.15 : plus de bruits de bataille (cri, épée tirée)
     if (ds.dcoin || ds.defgo) return 'spend';
     if (ds.spy !== undefined || ds.spydecide !== undefined || ds.showmarket) return 'etal';
     return 'click';

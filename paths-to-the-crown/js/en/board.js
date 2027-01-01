@@ -1222,11 +1222,12 @@
       if (view.sel) paint(ctx, rs, view.sel, 'band', '#ffffff', 1);
     },
     // cases atteignables : calque séparé qui clignote (CSS)
-    reach: function (st, canvas, reach) {
+    reach: function (st, canvas, reach, gris) {
       var rs = cache; if (!rs) return;
       if (canvas.width !== rs.gw || canvas.height !== rs.gh) { canvas.width = rs.gw; canvas.height = rs.gh; }
       var ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, rs.gw, rs.gh);
       var locs = reach ? Object.keys(reach) : [];
+      if (gris) Object.keys(rs.box).forEach(function (loc) { if (!reach || reach[loc] === undefined) paint(ctx, rs, loc, 'fill', '#2a2438', loc[0] === 't' ? 0.58 : 0.5); });   // déploiement : le reste s'efface
       locs.forEach(function (loc) { paint(ctx, rs, loc, 'fill', '#ffffff', 0.42); paint(ctx, rs, loc, 'band', '#ffffff', 1); });
       canvas.classList.toggle('on', locs.length > 0);
     }

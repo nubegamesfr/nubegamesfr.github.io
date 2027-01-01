@@ -1,14 +1,24 @@
 /* Paths to the Crown - bruitages : enregistrements réels seulement, aucun son synthétisé */
 (function (FOF) {
   'use strict';
+  // niveaux réglés à l'oreille par le créateur le 01/01/2027 : bruitages 1,5 dB plus bas, boucles de fond 8 dB plus bas en tout
+  var BRUITS = .84, FONDS = .473;
   var ctx = null, master = null, on = true, vol = 0.8;
   try { var pv = JSON.parse(localStorage.getItem('fof-music')); if (pv && typeof pv.sfx === 'number') vol = pv.sfx; } catch (e) {}
   on = vol > 0;
   FOF.sfxVolume = function (v) { vol = v; on = v > 0; regler(); };
-  function regler() { if (master) master.gain.value = on ? vol * 1.5 : 0; if (on) boucles.forEach(function (b) { b.lancer(); }); }
+  function regler() { if (master) master.gain.value = on ? vol * 1.5 * BRUITS : 0; if (on) boucles.forEach(function (b) { b.lancer(); }); }
   var boucles = [];
+  /* sortie finale (v1.0), ETEINTE tant que le createur ne l'a pas ecoutee : limiteur, trois exemplaires d'un meme son au plus,
+     placement gauche-droite de 60 % au plus. Pour l'essayer : FOF.sonFinal = true avant le premier son, ou localStorage 'fof-son-final' = '1'. */
+  try { FOF.sonFinal = localStorage.getItem('fof-son-final') === '1'; } catch (e) {}
+  FOF.sortieSon = function (c) {
+    var l = c.createDynamicsCompressor(), g = c.createGain(); l.threshold.value = -2; l.knee.value = 2; l.ratio.value = 20; l.attack.value = .002; l.release.value = .12;
+    g.gain.value = .875; l.connect(g); g.connect(c.destination); return l; // .875 : rend le volume que le navigateur ajoute de lui-meme, un son seul garde son niveau
+  };
+  var enCours = {};
   function ac() {
-    if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); master = ctx.createGain(); master.gain.value = vol * 1.5; master.connect(ctx.destination); }
+    if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); master = ctx.createGain(); master.gain.value = vol * 1.5 * BRUITS; master.connect(FOF.sonFinal ? FOF.sortieSon(ctx) : ctx.destination); setTimeout(function () { ['deplacement-b', 'deplacement-b-2', 'deplacement-b-3', 'arrivee'].forEach(function (n) { charger(n).catch(function () {}); }); }, 400); }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
@@ -72,8 +82,15 @@
   Object.keys(SONS).forEach(function (n) { S[n] = function () { jouer(n); }; });
   S.paiement = function () { jouer('spend'); setTimeout(function () { jouer('prise'); }, 180); };
   S.reserve = function () { jouer('spend'); setTimeout(function () { jouer('garder'); }, 180); };
-  S.cheval = function () { jouer('move'); jouer('chevaux'); };
-  S.oiseau = function () { jouer('move'); jouer('corbeau'); };
+  /* le pion : l'enregistrement glisse puis claque ; le claquement tombe sur l'image ou le pion s'arrete (v1.0). FOF.sonPionAuClic = true : comme avant */
+  var CLAQUE = { 'deplacement-b': .39, 'deplacement-b-2': .41, 'deplacement-b-3': .38 }, dernierPion = 0;
+  FOF.sonPion = function (arret, cote) {
+    if (FOF.sonPionAuClic || !on || Date.now() - dernierPion < 250) return; dernierPion = Date.now();
+    var l = SONS.move, n = Math.random() * l.length | 0; if (n === avant.move) n = (n + 1) % l.length; avant.move = n;
+    FOF.son(l[n][0], l[n][1], arret, CLAQUE[l[n][0]], cote);
+  };
+  S.cheval = function () { jouer(FOF.sonPionAuClic ? 'move' : 'select'); jouer('chevaux'); };
+  S.oiseau = function () { jouer(FOF.sonPionAuClic ? 'move' : 'select'); jouer('corbeau'); };
   /* les bâtiments : le plateau en 3D appelle FOF.sonBatiment quand le chantier s'ouvre ; ailleurs, le bruitage « build » s'en charge */
   var bati = null, neuf = null;
   FOF.sonBatiment = function (t) { if (on && SONS['bat' + t]) jouer('bat' + t); };
@@ -98,6 +115,7 @@
     }
     auLoin(); }, 50000 + Math.random() * 60000); })();
   Object.keys(PAREIL).forEach(function (n) { S[n] = S[PAREIL[n]]; });
+  S.march = function () { jouer(FOF.sonPionAuClic ? 'move' : 'select'); };
   var last = {};
   var UI = { march: 1, coins: 1, card: 1, spend: 1, paiement: 1, reserve: 1, flag: 1, dip: 1, cheval: 1, oiseau: 1 };   // après ceux-là, l'effet du même geste ne sonne pas une deuxième fois
   FOF.sfxLast = 0;
@@ -110,14 +128,19 @@
   var VICT = { mil: 'victoire-militaire', rel: 'victoire-religieuse', dip: 'victoire-diplomatique' };
   FOF.sonVictoire = function (type) {
     var f = VICT[type]; if (!f || !on) return;
-    try { var a = new Audio('assets/sons/' + f + '.mp3'); a.volume = Math.max(0, Math.min(1, vol)); var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    try { var a = new Audio('assets/sons/' + f + '.mp3'); a.volume = Math.max(0, Math.min(1, vol * BRUITS)); var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
   };
   /* bruits enregistres (fichiers), joues au meme volume que les bruitages. Rend une fonction qui arrete le son en douceur */
   var pris = {};
-  FOF.son = function (nom, force) {
+  // arret : dans combien de secondes le choc doit tomber ; choc : ou il se trouve dans l'enregistrement
+  // cote : -1 a gauche, 1 a droite
+  FOF.son = function (nom, force, arret, choc, cote) {
     if (!on || !ac()) return function () {};
-    var g = ctx.createGain(), src = null, fini = false; g.gain.value = (force || 1) / 1.5; g.connect(master);
-    charger(nom).then(function (b) { if (fini) return; src = ctx.createBufferSource(); src.buffer = b; src.connect(g); src.start(); }, function () { delete pris[nom]; });
+    var l = enCours[nom] = (enCours[nom] || []).filter(function (x) { return x > ctx.currentTime; }); if (FOF.sonFinal && l.length > 2) return function () {};
+    var but = arret === undefined ? 0 : ctx.currentTime + arret - choc;
+    var g = ctx.createGain(), src = null, fini = false; g.gain.value = (force || 1) / 1.5;
+    if (FOF.sonFinal && cote && ctx.createStereoPanner) { var pan = ctx.createStereoPanner(); pan.pan.value = Math.max(-.6, Math.min(.6, cote * .6)); g.connect(pan); pan.connect(master); } else g.connect(master);
+    charger(nom).then(function (b) { if (fini) return; l.push(ctx.currentTime + b.duration); src = ctx.createBufferSource(); src.buffer = b; src.connect(g); src.start(Math.max(0, but), but ? Math.max(0, ctx.currentTime - but) : 0); }, function () { delete pris[nom]; });
     return function () { fini = true; try { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); if (src) src.stop(ctx.currentTime + 0.25); } catch (e) {} };
   };
   function charger(nom, leger) {
@@ -134,7 +157,7 @@
     var g = null, src = null, fini = false, b = { lancer: function () {
       if (g || fini || !on || !ac()) return; g = ctx.createGain(); g.gain.value = 0; g.connect(master);
       charger(nom, true).then(function (x) { if (fini) return; src = ctx.createBufferSource(); src.buffer = x; src.loop = true; src.loopStart = 1; src.loopEnd = 1 + duree; src.connect(g); src.start(0, 1); b.niveau(fondu); }, function () { g = null; });
-    }, niveau: function (s) { if (g && !fini) vers(document.hidden ? 0 : force / 1.5, s); },
+    }, niveau: function (s) { if (g && !fini) vers(document.hidden ? 0 : force * FONDS / 1.5, s); },
     arreter: function (s) { if (fini) return; fini = true; boucles.splice(boucles.indexOf(b), 1); if (g) vers(0, s); if (src) try { src.stop(ctx.currentTime + (s || 0) + .1); } catch (e) {} } };
     function vers(v, s) { var p = g.gain, n = ctx.currentTime; p.cancelScheduledValues(n); p.setValueAtTime(p.value, n); p.linearRampToValueAtTime(v, n + (s || .3)); }
     boucles.push(b); b.lancer(); return b;
@@ -142,10 +165,18 @@
   document.addEventListener('visibilitychange', function () { boucles.forEach(function (b) { b.niveau(.5); }); });
   /* le fond de la carte, toujours présent pendant une partie : mer, campagne, vent. Le vent est laissé de côté sur téléphone (mémoire). */
   var fond = null;
+  // ces trois boucles pèsent 4 Mo : elles attendent que la carte soit affichée (8 s au plus), pour ne pas la ralentir
+  var guet = 0, entree = 0, vues = 0;
+  function carteLa() {
+    if (pris['ambiance-mer']) return true; var n = Date.now(), P = FOF.p3d && FOF.Plateau; if (!entree) { entree = n; vues = P ? P.images : 0; }
+    return n - entree > 8000 || n - entree > 2500 && (P ? P.images > vues + 20 : FOF.qualiteChoisie && FOF.qualiteChoisie() === 'potato');
+  }
   function ambiance() {
     var jeu = document.getElementById('game'), la = !!jeu && !jeu.hidden;
+    if (la && !fond && !carteLa()) { clearTimeout(guet); guet = setTimeout(ambiance, 400); return; }
     if (la && !fond) fond = [['mer', .20, 72], ['campagne', .20, 80], ['vent', .12, 88]].filter(function (x) { return x[0] !== 'vent' || !matchMedia('(pointer:coarse)').matches; }).map(function (x) { return FOF.boucle('ambiance-' + x[0], x[1], x[2], 3); });
     else if (!la && fond) { fond.forEach(function (b) { b.arreter(1.5); }); fond = null; }
+    if (!la) { entree = 0; clearTimeout(guet); }
   }
   document.addEventListener('DOMContentLoaded', function () { var jeu = document.getElementById('game'); if (jeu) new MutationObserver(ambiance).observe(jeu, { attributes: true, attributeFilter: ['hidden'] }); ambiance(); });
   FOF.sfx = function (name) {

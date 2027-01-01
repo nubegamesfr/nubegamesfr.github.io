@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><title>TicTocum - les memes les plus détestés</title>
+<link rel="stylesheet" href="tictocum.css">
+<style>
+body{margin:0;background:#17102b;color:#fff;font:16px/1.4 system-ui,sans-serif}main{max-width:860px;margin:0 auto;padding:24px 16px 120px}h1{font-size:28px;line-height:1.15;margin:0 0 8px;text-wrap:balance}p{margin:0 0 16px;max-width:62ch}
+.outils{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:20px 0}select,main button,.bas button{font:inherit;color:inherit;background:#33284f;border:0;min-height:44px;padding:0 14px;cursor:pointer}main button:hover,.bas button:hover{background:#45376a}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:44px 84px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #fff2}li input{width:24px;height:24px;margin:10px;accent-color:#e02234}
+.vig{width:84px;height:84px;padding:0!important;background:#33284f center/cover}.nom{overflow-wrap:anywhere}.nom b{display:block;font-weight:600}.nom small{color:#cbbfe6}.ch{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ch b{font-size:20px;color:#ff8d98}li.rejet{border-left:6px solid #e02234;padding-left:8px}.rejet .ch::after{content:"Rejeté par les joueurs";display:block;color:#ff8d98;font-weight:600}.resume{font-size:20px;font-weight:600}li.sorti{background:#e0223426}
+.bas{position:fixed;inset:auto 0 0;background:#0e0920;padding:12px 16px}.bas div{max-width:828px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.bas button{background:#e02234}.bas textarea{flex-basis:100%;height:90px;font:14px/1.4 ui-monospace,monospace;background:#17102b;color:#fff;border:1px solid #fff4;padding:8px}
+:focus-visible{outline:3px solid #ffcf5c;outline-offset:2px}
+@media(max-width:560px){li{grid-template-columns:36px 64px minmax(0,1fr)}.vig{width:64px;height:64px}li input{margin:6px}.ch{grid-column:3;text-align:left}}
+</style></head><body>
+<main><h1>Les memes les plus détestés</h1>
+<p>Coche ceux que tu veux retirer, puis copie la liste et envoie-la à l’équipe, ou colle-la dans <code>retires.js</code>. Rien ne s'efface tout seul, et cette page ne change rien toute seule.</p>
+<p id="resume" class="resume"></p>
+<div class="outils"><label>Trier par <select id="tri"><option value="part">part de j'aime pas</option><option value="pas">nombre de j'aime pas</option><option value="aime">nombre de j'aime</option></select></label>
+<label>Au moins <select id="mini"><option>1</option><option selected>5</option><option>20</option><option>100</option></select> votes</label><button type="button" id="maj">Actualiser</button></div>
+<p id="etat" role="status">Lecture des votes...</p><ol id="liste"></ol></main>
+<div class="bas"><div><button type="button" id="copier">Copier la liste</button><span id="bilan" role="status"></span><textarea id="texte" aria-label="La liste à coller" readonly hidden></textarea></div></div>
+<script src="../js/config.js"></script><script src="../js/net.js"></script>
+<script src="memes.js"></script><script src="serie1.js"></script><script src="serie2.js"></script><script src="serie3.js"></script><script src="serie4.js"></script><script src="serie5.js"></script><script src="serie6.js"></script><script src="serie7.js"></script><script src="serie8.js"></script><script src="actu.js"></script><script src="retires.js"></script><script src="votes.js"></script><script src="tictocum.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, M = {}, T = [], choix = {};
+  (FOF.TTM_RETIRES || []).forEach(function (x) { choix[x] = 1; }); FOF.TTM_RETIRES = [];   // ici on veut aussi voir ceux qui sont déjà retirés
+  FOF.TTM_MEMES.memes.forEach(function (m) { M[m.id] = m; });
+  FOF.TicTocum.monter({ base: '', langue: 'fr', votes: null, age: function () { return 18; }, occupe: function () { return ''; } });
+  function titre(m) { var f = m.fr, x = [f.titre, f.haut, f.q, f.txt, f.lieu, f.nom, (f.t || []).filter(Boolean)[0], f.leg, f.qui]; return x.filter(function (v) { return typeof v === 'string' && v; })[0] || m.id; }
+  function texte() { return '(window.FOF = window.FOF || {}).TTM_RETIRES = [\n' + Object.keys(choix).filter(function (k) { return choix[k]; }).map(function (k) { return "  '" + k + "'"; }).join(',\n') + '\n];\n'; }
+  function bilan() { var n = Object.keys(choix).filter(function (k) { return choix[k]; }).length; $('bilan').textContent = n ? n + (n > 1 ? ' memes à retirer' : ' meme à retirer') : 'Aucun meme coché'; $('texte').value = texte(); }
+  // rejeté : au moins 10 votes, et plus de j'aime pas que de j'aime
+  function rejet(x) { return x.aime + x.pas >= 10 && x.pas > x.aime; }
+  function montrer() {
+    var nr = T.filter(function (x) { return M[x.meme] && rejet(x); }).length;
+    $('resume').textContent = !T.length ? '' : nr ? nr + (nr > 1 ? ' memes ont' : ' meme a') + ' plus de j\'aime pas que de j\'aime (au moins 10 votes).' : 'Aucun meme rejeté : il faut au moins 10 votes et plus de j\'aime pas que de j\'aime.';
+    var tri = $('tri').value, mini = +$('mini').value, l = T.filter(function (x) { return M[x.meme] && x.aime + x.pas >= mini; });
+    l.forEach(function (x) { x.part = x.pas / (x.aime + x.pas); });
+    l.sort(function (a, b) { return b[tri] - a[tri] || b.pas - a.pas; });
+    var z = $('liste'); z.textContent = '';
+    l.forEach(function (x) {
+      var m = M[x.meme], li = document.createElement('li'), c = document.createElement('input'), v = document.createElement('button'), n = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'), h = document.createElement('div'), p = document.createElement('b');
+      c.type = 'checkbox'; c.checked = !!choix[m.id]; c.setAttribute('aria-label', 'Retirer : ' + titre(m)); li.classList.toggle('sorti', c.checked); li.classList.toggle('rejet', rejet(x));
+      c.onchange = function () { choix[m.id] = c.checked; li.classList.toggle('sorti', c.checked); bilan(); };
+      v.type = 'button'; v.className = 'vig'; v.style.backgroundImage = 'url(img/' + m.img + '.webp)'; v.setAttribute('aria-label', 'Voir le meme'); v.onclick = function () { FOF.TicTocum.montrer(m.id); };
+      n.className = 'nom'; b.textContent = titre(m); s.textContent = (m.vrai ? 'd\'après « ' + m.vrai + ' », ' : m.fin ? 'actualité, s\'arrête le ' + m.fin.split('-').reverse().join('/') + ', ' : '') + m.id; n.append(b, s);
+      h.className = 'ch'; p.textContent = Math.round(x.part * 100) + ' %'; h.append(p, ' de j\'aime pas', document.createElement('br'), x.pas + ' contre, ' + x.aime + ' pour');
+      li.append(c, v, n, h); z.append(li);
+    });
+    $('etat').textContent = l.length ? l.length + (l.length > 1 ? ' memes' : ' meme') : T.length ? 'Aucun meme n\'a encore autant de votes.' : 'Aucun vote pour le moment.';
+  }
+  function lire() { $('etat').textContent = 'Lecture des votes...'; FOF.TTM_VOTES.totaux().then(function (l) { T = l || []; montrer(); }, function () { $('etat').textContent = 'Le serveur des votes ne répond pas, ou le compteur n\'est pas encore installé.'; }); }
+  $('tri').onchange = $('mini').onchange = montrer; $('maj').onclick = lire;
+  $('copier').onclick = function () { var t = $('texte'); t.hidden = false; t.select(); var ok = function () { $('bilan').textContent = 'Copié.'; }; if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, function () {}); else if (document.execCommand('copy')) ok(); };
+  bilan(); lire();
+})();
+</script></body></html>

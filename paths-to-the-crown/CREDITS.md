@@ -2,14 +2,12 @@
 
 ## Illustrations des cartes, des dirigeants et icônes de bâtiments
 
-**Toutes les illustrations des cartes d'unités, les portraits de dirigeants et les six icônes de
-bâtiments appartiennent à Nube Games.** Elles ont été produites pour le jeu, nous en détenons tous
-les droits d'usage, et **personne n'est à créditer**.
+Cartes : scènes 3D réalisées dans Blender, direction artistique ABES Media.
 
-Cela vaut pour les 40 illustrations d'unités (`assets/units/`, dont la Garde varègue, v1.9.17, le Chroniqueur, v1.9.20, et le Cartographe, v1.9.24), les 10 portraits de dirigeants (dont Yusuf le Marchand, v1.9.19, et Zaynab la Vagabonde, v1.9.24)
-(`assets/heroes/`), les icônes de bâtiments `bld-*`, les quatre icônes de terrain `biome-*`,
-l'icône de diplomatie `dip` et l'icône de territoires `terr` (`assets/icons/`), chacune dans ses
-deux teintes quand elle apparaît sur fond clair et sur fond sombre.
+Modèles d'autres auteurs utilisés pour les cartes : voir `credits.html` (Torch, Camel, Human Base Meshes, ICT-FaceKit).
+Les icônes sont faites pour le jeu.
+
+Les portraits des dirigeants (`assets/heroes/`) et les icônes (`assets/icons/`) appartiennent à Nube Games.
 
 L'illustration de la garnison (`assets/images/garnison.jpg`, v1.9.15) appartient aussi à Nube Games.
 
@@ -103,6 +101,14 @@ Les sons de la v1.9.24 (enregistrements CC0 de Freesound) ne sont plus utilisés
 | `assets/batiments/campement.bin` (grande tente et charrette) | « Medieval Tent », rakutin, CC BY 4.0, simplifié et repeint (Sketchfab) |
 | `assets/sons/chantier-*.mp3`, `arrivee.mp3` | Montage d'enregistrements CC0 : « 100 CC0 metal and wood SFX » (rubberduck, OpenGameArt) et Freesound n° 812116, 841053, 733143, 658043, 394222, 516610, 675071, 480675, 325268, 429402, 701647, 640542 |
 
+## Portrait d'Odon
+
+- « Knight with spear and shield », mykola, CC BY 4.0, modifié, https://sketchfab.com/3d-models/knight-with-spear-and-shield-f38944bdd22b45b5aad63ea553b2d8f2
+- ICT-FaceKit, USC Institute for Creative Technologies, licence MIT, modifié, https://github.com/ICT-VGL/ICT-FaceKit (texte : `LICENCE-ICT-FaceKit.txt`)
+- Human Base Meshes, Blender Studio, CC0, modifié
+
+Licence CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/
+
 ## Animaux de la carte 3D (v1.9.34)
 
 Modèles repris, retaillés, repeints et réanimés pour le jeu. Chacun vient de https://poly.pizza/m/ suivi de son code.
@@ -116,6 +122,10 @@ Modèles repris, retaillés, repeints et réanimés pour le jeu. Chacun vient de
 | Corbeaux | Flying Raven, p4puYPVor6 | Google Data Arts Team | CC BY 3.0 |
 | Aigle | Flying Eagle, Ug45M2A4Vv | Google Data Arts Team | CC BY 3.0 |
 | Chevaux, cerf et biches, moutons, grenouilles, dauphins | qvTrSG9pZF, T6Cs7tmMHJ, C39AUXUUes, 9Z2V8fpazF, 3LzFgI3GLO | Quaternius | CC0 1.0 |
+| Cerf (Ultra) | Old Deer Male, https://opengameart.org/content/old-deer-male | Čestmír Dammer (CDmir) | CC0 |
+| Biches (Ultra) | Deer Female, https://opengameart.org/content/deer-female | Čestmír Dammer (CDmir) | CC0 |
+| Mouvements du cerf, de la mouette et du corbeau (Ultra) | Mesh2Motion, https://github.com/Mesh2Motion/mesh2motion-app | Scott Petrovic | CC0 |
+| Mouvements du mouton et du bouquetin (Ultra) | Cow (26zM1outCr) et Deer (T6Cs7tmMHJ), poly.pizza | Quaternius | CC0 1.0 |
 
 CC BY 3.0 : https://creativecommons.org/licenses/by/3.0/ . Usage commercial permis, auteur à citer.
 
@@ -144,6 +154,7 @@ Chaque nom couvre aussi ses variantes -2 et -3. Nos montages seulement, aucun fi
 
 | Sons du jeu | Source |
 |---|---|
+| de-bois-1 à 8, de-de-1 à 3 (dés) | Joseph SARDIN, https://bigsoundbank.com (sons 0581 et 0582), et Wuzzy, https://opengameart.org |
 | canards-a-net, canards-b-net | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/Red_Library_Animals_Birds |
 | deplacement-c | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/Red_Library_Foley_Props_3 |
 | camp-c, fort-a | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/Red_Library_Tools |
@@ -195,3 +206,50 @@ Chaque nom couvre aussi ses variantes -2 et -3. Nos montages seulement, aucun fi
 | malheur-d, tyran-a | The Noisery - Moaning Metal, Sonniss GDC 2026 |
 
 Licence Sonniss : https://sonniss.com/gdc-bundle-license/ . Usage commercial permis, sans crédit. Interdit de revendre les sons tels quels ; les autres conditions sont sur cette page.
+
+Bruitages de TicTocum : archives de la USC School of Cinematic Arts, CC0 1.0, via archive.org. Liste par son dans `tictocum/SOURCES-SONS.md`.
+
+## Sons des mini-jeux
+
+142 fichiers, 38 enregistrements d'origine, découpés et réglés en niveau et en hauteur. Dossier `assets/sons/minijeux/`. Chaque nom couvre ses variantes.
+
+### CC0 (domaine public)
+
+| Sons du jeu | Source |
+|---|---|
+| bouffon-foin, bouffon-sol | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/GOLD_TAPE_38_Horses |
+| macon-palier, macon-parfait, macon-pose | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/Red_Library_Tools |
+| bouffon-tonneau | Archives USC (Sunset Editorial, Red et Gold Library), mises en ligne sur archive.org, https://archive.org/details/SSE_Library_WOOD |
+| bouffon-vache | JarredGibb, https://freesound.org/s/233134/ |
+| bouffon-corbeaux | Joseph SARDIN, https://bigsoundbank.com/crows-s0754.html |
+| fin-gagne, moulin-choisir, moulin-poser, moulin-prendre | Joseph SARDIN, https://bigsoundbank.com/two-dice-on-wooden-table-s0581.html |
+| tour-carte, tour-serie | Kenney, https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips |
+
+### Sonniss, GDC Game Audio Bundle
+
+| Sons du jeu | Source |
+|---|---|
+| tresor-bloque | 344 Audio - Antique Luggage, Sonniss GDC 2026 |
+| chausse-piege, tresor-couronne | 344 Audio - Antique Small Metals, Sonniss GDC 2026 |
+| tour-pioche | 344 Audio - Casino Cards Vol. 1, Sonniss GDC 2026 |
+| bouffon-cochon, bouffon-vent, chausse-faucher | 344 Audio - Cinema Experience Vol. 1, Sonniss GDC 2026 |
+| arc-cible | Cinematic Sound Design - Cartoon Bloopers, Sonniss GDC 2026 |
+| arc-coeur | Cinematic Sound Design - Hybrid Game & UI Elements, Sonniss GDC 2026 |
+| arc-tir, bouffon-lance | David Dumais Audio - Melee Weapons Sound Effects Pack 2, Sonniss GDC 2026 |
+| tour-reserve | Double Trouble Audio - Medieval Armor and Impacts, GDC 2017 partie 3 |
+| bouffon-lance | Double Trouble Audio - Wood Impacts and Debris, GDC 2017 partie 3 |
+| bouffon-fin, fin-gagne, tresor-couronne, tresor-fondre, tresor-glisser, tresor-gros | Effectsworks - COINAGE, GDC 2018 partie 3 |
+| arc-bander, bouffon-force, macon-lacher | Effectsworks – CREAKS, SQUEAKS & SQUEALS, GDC 2018 partie 3 |
+| fin-perdu, moulin-prendre | Epic Stock Media - Board Game - Sound Set Kit for Tabletop and Digital Games, Sonniss GDC 2026 |
+| bouffon-tente, chausse-oter | Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms, Sonniss GDC 2026 |
+| chausse-piege | Epic Stock Media - HD Lock And Mechanism Sound Design Kit, Sonniss GDC 2026 |
+| bouffon-boue | Epic Stock Media - Tower Defense Game, Sonniss GDC 2026 |
+| macon-casse, macon-parfait, macon-pose, macon-rate | FLYSOUND – Ice Fury, GDC 2018 partie 3 |
+| arc-cible, chausse-banniere | Gibson and Ansell - Got Wood, GDC 2018 partie 3 |
+| arc-tir, bouffon-fin, bouffon-sol | InMotionAudio - Foley T-Shirt, Sonniss GDC 2026 |
+| macon-lacher | InMotionAudio - Instrument Case, Sonniss GDC 2026 |
+| fin-neutre | InMotionAudio - Saxophone, Sonniss GDC 2026 |
+| tour-carte, tour-choisir, tour-reserve, tour-serie, tresor-annuler | InMotionAudio - Scratch Card, Sonniss GDC 2026 |
+| bouffon-tente | InMotionAudio - Washing Basket Foley, Sonniss GDC 2026 |
+
+Licence Sonniss : https://sonniss.com/gdc-bundle-license/ . Usage commercial permis, sans crédit. Interdit de revendre les sons tels quels.

@@ -1,0 +1,94 @@
+/* ce qui manque, infobulle, boutons indisponibles, unites qui peuvent agir (aide-jeu.js) */
+.aj-cond{display:inline-flex;align-items:center;gap:3px;min-width:0}.aj-cond .aj-n{overflow:hidden;text-overflow:ellipsis;min-width:0}.aj-cond b{font-weight:700;white-space:nowrap}.aj-cond svg,.t-or svg.aj-w{flex:none}
+.aj-w{color:#b3121f}.manque b,.t-or.manque{color:#a10f1b}.non .cond.aj-cond{text-decoration:none}.tl-rang .aj-cond{font-size:17px}
+#game .ligne{align-items:center}#game .ligne .t-or{flex:none}
+#game .fc.non .titre,#game .fc.non .bref{opacity:.78}
+#infoBulle{position:fixed;z-index:400;width:max-content;max-width:min(340px,calc(100vw - 16px));padding:12px 16px 14px;background:#17102b var(--p-nuit) 0 0/420px;color:#ffe9d2;border:0 solid transparent;border-image:var(--c-nuit) 72/22px/6px stretch;box-shadow:0 12px 30px #000a;font:400 18px/1.25 Grenze,serif;pointer-events:none}
+#infoBulle[hidden]{display:none}#infoBulle p{margin:6px 0 0}#infoBulle p:first-child{margin-top:0}#infoBulle h5{display:flex;align-items:center;gap:9px;margin:0;font:600 25px/1.1 Grenze,serif}#infoBulle h5 .t-or{margin-left:auto;padding-left:14px}#infoBulle .aj-c{font-size:17px;color:#e6d0c6}#infoBulle .aj-c b{display:block;color:#ffe9d2}
+#infoBulle .aj-non{display:flex;gap:8px;align-items:flex-start;padding-top:7px;border-top:1px solid #ffe9d240;font-weight:600}#infoBulle .aj-non.seul{border:0;padding-top:0}#infoBulle .aj-non svg{flex:none;margin-top:2px;color:#ffb3a0}
+[data-info]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html.table #game .popover .bbtn[aria-disabled=true]{opacity:1;cursor:help;transform:none}html.table #game .popover .bbtn[aria-disabled=true]>:is(img,svg,span){opacity:.5}html.table[data-theme] #game .popover .bbtn[aria-disabled=true]:hover{background:#2c1d4f80}
+#radial .rbtn[aria-disabled=true]{opacity:.5;filter:grayscale(1);cursor:help}html.tel.table #game#game #radial .rbtn[aria-disabled=true]{opacity:1;filter:none;background:none;outline:1.5px dashed #ffe9d270;outline-offset:-1.5px;color:#d9c8c9}
+#game :is(#mat,#market) .b[aria-disabled=true]{background:none;color:inherit;opacity:.8;outline:1px dashed currentColor;outline-offset:-3px;font-weight:400;cursor:help;filter:none}#game #market .gestes .b[aria-disabled=true]::before{display:none}
+html.tel #game#game #telPage .tl-grande .b[aria-disabled=true]{background:#17102b26;color:var(--nuit)}html.tel #game#game #telPage .b2[aria-disabled=true]{opacity:.5;text-decoration:none}
+html.table[data-theme] #game .popover .btn[aria-disabled=true]{opacity:.55;text-decoration:none;cursor:help}
+/* une unite qui peut encore agir : lueur blanche lente, toutes ensemble (le decalage est pose par ui.js) */
+@keyframes ajSouffle{0%,100%{opacity:.10}50%{opacity:.6}}
+.tr.agit,.tl-rang.agit{position:relative}.tr.agit::after,.tl-rang.agit::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:0 0 0 2px #fff,0 0 12px 3px #fff;opacity:.1;animation:ajSouffle 2.8s ease-in-out infinite;animation-delay:var(--souffle,0s)}
+#tokens .aj-l{pointer-events:none;opacity:.1;animation:ajSouffle 2.8s ease-in-out infinite;animation-delay:var(--souffle,0s)}
+@media (prefers-reduced-motion:reduce){.tr.agit::after,.tl-rang.agit::after,#tokens .aj-l{animation:none;opacity:.28}}
+body.no-anim :is(.tr.agit::after,.tl-rang.agit::after,#tokens .aj-l){animation:none;opacity:.28}
+#tokens .tk.can .ring{animation:none}
+/* le rappel sous le bouton de suite */
+#game .aj-reste{display:flex;gap:6px;align-items:center;justify-content:center;width:100%;min-height:30px;padding:2px 4px;background:none;border:0;color:#ffe9d2;font:400 17px/1.1 Grenze,serif;text-align:center;cursor:pointer;text-decoration:underline;text-decoration-color:#ffe9d266;text-underline-offset:3px}#game .aj-reste svg{flex:none}#game .aj-reste:hover{text-decoration-color:currentColor}
+
+/* déploiement : la rangée du marché descend, la carte est libre */
+#game #market.frise{transition:transform .32s ease-out,opacity .32s}
+#game.deploie #market.frise{transform:translateY(132px);opacity:.55;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#game #market.frise{transition:none}}
+body.no-anim #game #market.frise{transition:none}
+
+/* marché : la rangée tient dans sa colonne ; le prix se pose sur l'image, la condition garde toute la largeur */
+#game #market.frise{grid-template-columns:minmax(0,1fr)}
+#game #market .fc:not(.ouverte) .aj-ligne{position:static;justify-content:flex-start}
+#game #market .fc:not(.ouverte) .aj-ligne .t-or{position:absolute;left:0;top:0;padding:1px 9px 3px 7px;background:var(--parchemin);color:var(--nuit)}#game #market .fc:not(.ouverte) .aj-ligne .t-or.manque{color:#a10f1b}
+#game #market .fc:not(.ouverte) .aj-cond{max-width:100%}
+html.tel #game#game .aj-reste{font-size:16px;min-height:34px;padding:0 4px 4px}
+
+/* attaque à plusieurs */
+.aj-renf>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+html #modal .aj-r{display:flex;align-items:center;gap:10px;flex:1 1 230px;min-height:54px;padding:4px 12px 4px 4px;border:0;border-radius:0;background:#ffe9d21f;color:inherit;font:400 17px/1.1 Grenze,serif;text-align:left;cursor:pointer}
+html #modal .aj-r img{width:46px;height:46px;object-fit:cover;object-position:50% 25%;flex:none}.aj-r span{flex:1;min-width:0}.aj-r b{display:block;font-weight:600;font-size:20px}.aj-r small{font-size:16px;opacity:.9}
+.aj-r i{flex:none;width:28px;height:28px;display:grid;place-items:center;box-shadow:inset 0 0 0 2px currentColor}html #modal .aj-r[aria-checked=true]{background:var(--parchemin);color:var(--nuit)}
+html #modal .aj-r:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+/* le pouvoir du dirigeant ne passe jamais sur une carte ouverte, ni pendant un déploiement */
+#game:has(#market .fc.ouverte) #pouvoirs,#game.deploie #pouvoirs,#game:has(#banner:not([hidden]) [data-cancel]) #pouvoirs{visibility:hidden}
+html.tel #game#game.a-pouvoirs .tl-dit .bref{display:none}
+#game #market .fc:not(.ouverte) .force{gap:3px;max-width:none}#game #market .fc:not(.ouverte) .force span{gap:1px}#game #market .fc:not(.ouverte) .force img{width:17px;height:16px}#game #market .fc:not(.ouverte) .force b{font-size:17px}
+
+html[data-fenetres].table[data-theme] #modal .modal.attack .actions{background:#1a1231!important;z-index:3;box-shadow:0 -10px 14px -4px #1a1231}
+#radial .rbtn.attack[data-avec]{width:78px;height:78px}#radial .rbtn.attack[data-avec] span{font-size:12px;line-height:1.05;max-width:70px}#radial .rbtn.attack[data-avec] b{font-size:18px;line-height:.9}html.tel.table #game#game #radial .rbtn.attack[data-avec]{width:auto;height:auto}html.tel.table #game#game #radial .rbtn.attack[data-avec] span{font-size:inherit;max-width:none}
+@media (max-width:620px){html #modal .aj-r{flex-basis:130px;min-height:46px;gap:7px;padding-right:7px;font-size:16px}html #modal .aj-r img{width:38px;height:38px}.aj-r b{font-size:17px}.aj-r small{display:none}.aj-r i{width:24px;height:24px}.aj-renf{margin-top:8px}}
+/* carte à plat, sur ordinateur : la consigne de déploiement passe sous la carte, à la place du marché baissé */
+html.table:not(.tel) #game #banner:has([data-cancel]){position:fixed;top:auto;bottom:calc(var(--bh) - 92px)}
+
+/* capitale */
+.aj-cap{display:flex;gap:9px;align-items:flex-start;margin:8px 0;padding:7px 10px 9px;background:#17102b;color:#ffe9d2;border-left:5px solid #f0bd4a;font-size:17px;line-height:1.2}.aj-cap .ic{flex:none;color:#f0bd4a}.aj-cap b{font-weight:600}
+
+/* mini-jeux et TicTocum : pause, et « C'est votre tour » sans rien couvrir */
+#mjFen .mj-sous{position:sticky;bottom:-14px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:4px -14px -14px;padding:2px 14px;background:#0f0a1e;color:#ffe9d2;font:400 18px/1.1 Grenze,serif}
+#mjFen .mj-sous.mj-atoi{background:#e02234;color:#fff}.mj-sous button{min-height:44px;border:0;border-radius:0;box-shadow:none;font:600 18px/1 Grenze,serif;cursor:pointer;white-space:nowrap}
+.mj-pause{display:flex;align-items:center;gap:8px;padding:0 4px;background:none;color:inherit}.mj-pause:disabled{opacity:.4}.mj-sous.mj-atoi .mj-pause span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mj-tour{display:flex;align-items:center;gap:10px;white-space:nowrap}.mj-tour[hidden]{display:none}.mj-tour b{font-weight:600}.mj-sous .mj-tour button{min-height:36px;padding:0 10px;background:#ffe9d2;color:#17102b}
+.mj-sous button:focus-visible,.mj-voile button:focus-visible,.ttm-attend button:focus-visible{outline:3px solid #ffe9d2;outline-offset:2px}
+.mj-voile{position:absolute;left:0;right:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:16px;background:#17102bf2;color:#ffe9d2}.mj-voile[hidden]{display:none}.mj-voile.compte{background:#17102b66}
+.mj-voile p{margin:0;font:600 44px/1 'Grenze Gotisch',Grenze,serif}.mj-voile b{font:600 130px/1 'Grenze Gotisch',Grenze,serif;text-shadow:0 4px 0 #17102b,0 0 24px #17102b}.mj-voile button{min-height:48px;padding:0 22px;background:#e02234;color:#fff;border:0;border-radius:0;font:600 20px Grenze,serif;cursor:pointer}
+.ttm-attend{display:flex;align-items:center;gap:10px;flex:1;min-width:0;white-space:nowrap;color:#ffe9d2;font:600 19px/1 Grenze,serif}.ttm-attend[hidden]{display:none}.ttm-attend button{min-height:40px;padding:0 12px;background:#e02234;color:#fff;border:0;border-radius:0;font:600 18px Grenze,serif;cursor:pointer}.ttm.ttm-amoi :is(.ttm-nom,.ttm-statut){display:none}
+@media (min-width:621px) and (max-height:899px){#mjFen .mj-sous{bottom:-4px;margin-bottom:-4px}html.table #mjFen{max-height:calc(100vh - var(--bh) - 104px)}html.table #mjFen .mlp-plateau:not(.chp-seigneur){width:clamp(190px,100vh - var(--bh) - 342px,278px)}html.table #mjFen .mlp-plateau.chp-seigneur{width:clamp(280px,144.4vh - 790px,460px)}}
+@media (max-width:620px){#mjFen .mj-sous{bottom:calc(-8px - env(safe-area-inset-bottom));margin-bottom:calc(-8px - env(safe-area-inset-bottom));padding-bottom:calc(2px + env(safe-area-inset-bottom))}html.table #mjFen{max-height:calc(64dvh + 48px)}.ttm.ttm-amoi .ttm-plus{display:none}}
+#radial .rbtn.aj-ens{width:78px;height:78px}#radial .rbtn.aj-ens span{font-size:12.5px;line-height:1.05;max-width:70px}#radial .rbtn.aj-ens b{line-height:.9}
+.aj-gr{display:inline-flex;gap:5px;vertical-align:middle;margin-right:10px}#game .aj-gr button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;overflow:hidden;box-shadow:0 0 0 3px var(--parchemin)}.aj-gr img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 25%}#game .aj-gr button[aria-checked=false]{box-shadow:0 0 0 1.5px #ffe9d270;opacity:.5;filter:grayscale(1)}#game .aj-gr button:focus-visible{outline:3px solid var(--rouge);outline-offset:4px}
+@media (max-width:620px){#radial .rbtn.aj-ens{width:66px;height:66px}#radial .rbtn.aj-ens span{font-size:11.5px;max-width:60px}}
+@media (max-width:620px){.aj-gr{display:flex;margin:0 0 7px}}
+/* l'ordre de jeu tiré aux dés */
+html.table[data-theme] #modal .modal.tirage{width:min(760px,100%);padding-top:30px}html.table[data-theme] #modal .tirage h2{margin:0 0 4px}#modal .tirage .ti-dit{margin:0 0 18px;font-size:21px;min-height:1.4em}
+#modal .tirage ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}#modal .tirage li{display:grid;grid-template-columns:56px minmax(0,1fr) auto 64px;align-items:center;gap:14px;min-height:72px;padding:0 14px 0 0;background:#0f0a2099;box-shadow:inset 5px 0 var(--c)}
+#modal .tirage li>img{width:56px;height:72px;object-fit:cover;object-position:50% 20%;margin-left:5px}#modal .tirage .ti-nom{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:600;min-width:0}#modal .tirage .ti-nom b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#modal .tirage .ti-nom .blason{flex:none}
+#modal .tirage .ti-avant{display:flex;gap:6px}#modal .tirage .ti-avant i{display:grid;place-items:center;width:30px;height:32px;padding-bottom:3px;box-sizing:border-box;background:#ffe9d2;color:#17102b;font:600 20px Grenze,serif;opacity:.6}
+#modal .tirage .ti-rang{font:600 38px/1 Grenze,serif;color:#ffcf9c}#modal .tirage .ti-rang sup{font-size:.5em}#modal .tirage li.un{background:#e02234}#modal .tirage li.un .ti-rang{color:#ffe9d2}
+@media (max-width:620px){#modal .tirage li{grid-template-columns:46px minmax(0,1fr) auto 52px;gap:9px;min-height:62px;padding-right:8px}#modal .tirage li>img{width:46px;height:62px}#modal .tirage .ti-nom{font-size:20px;gap:7px}#modal .tirage .ti-nom .blason{width:22px}#modal .tirage .ti-avant{gap:3px}#modal .tirage .ti-avant i{width:22px;height:26px;font-size:17px}}
+@media (max-height:620px){#modal .tirage li{min-height:54px}#modal .tirage li>img{height:54px}}
+body:has(#modal:not([hidden]) .tirage.roule) :is(#players,#mat,#conteur,#roundChip){visibility:hidden}
+/* combats et ordre de jeu : les dés en 3D */
+@media (min-width:721px){html.table #modal .des-mil{min-height:min(74vh,560px)}}
+html.table :is(#modal,#bugModal) .modal.des3{width:min(1060px,100%)}html.table #modal .des3 .duel{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr) minmax(0,1fr);gap:14px;margin:8px 0 0}
+html.table #modal .des3 .side{display:flex;flex-direction:column}html.table #modal .des3 .side .total{margin-top:auto}
+@keyframes des-tot{from{opacity:0}}#modal .des3 .total.reveal{animation:des-tot .25s ease-out both}html.table #modal .des-mil{display:flex;flex-direction:column;min-width:0}#modal .des3 .des-scene{max-height:min(46vh,430px)}#modal .des3:is(.awin,.dwin) .des-bas{display:none}
+#modal .modal-bg:has(.des3.pose),#modal .modal.des3.pose,#modal .des3.pose .side{animation:none}
+#modal .modal.des3 .verdict{animation:none;text-align:center;margin:8px 0 4px}#modal .des3 .des-dit{min-height:1.5em;margin:6px 0 0;text-align:center;font-size:24px}
+#modal .des3 .des-faits{text-align:center}#modal .des3 .des-faits p{margin:4px 0}html.table #modal .modal.des3 .actions{position:static;justify-content:center;margin:auto 0 0;padding:12px 0 0}
+#modal .modal-bg:has(.tirage.pose),#modal .modal.tirage.pose{animation:none}#modal .tirage .des-bas{min-height:106px;align-content:flex-start}#modal .tirage .des-scene{max-height:min(50vh,470px)}
+html.table[data-theme] #modal#modal .btn.des-lancer{min-height:52px;min-width:190px;padding:10px 26px;justify-content:center;font-size:24px}html.table[data-theme] #modal#modal .btn.des-lancer.primary{background:#e02234;color:#fff;border:0;box-shadow:none;text-decoration:none}html.table[data-theme] #modal#modal .btn.des-lancer i{text-decoration:none;border:0;background:none}
+@media (max-width:720px){html.table #modal .des3 .duel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}html.table #modal .des-mil{grid-column:1/-1;order:3}#modal .des3 .des-scene{max-height:32vh}
+html.table #modal .des3 .troops{display:flex;flex-wrap:nowrap;gap:4px}html.table #modal .des3 .trp{flex:0 1 42px;min-width:0;width:auto}html.table #modal .des3 .trp span{display:none}html.table #modal .des3 .trp :is(img,.noart){width:100%;height:42px;object-fit:cover}
+html.table #modal .des3 .side{padding:8px 10px}html.table #modal .des3 .side .total{font-size:42px}#modal .des3 .des-dit{font-size:20px}html.table[data-theme] #modal .modal.des3 .actions{position:sticky;bottom:0;padding:8px 0 4px}#modal .des3:is(.awin,.dwin) .des-scene{max-height:28vh}#modal .modal.des3 .verdict{font-size:34px;margin:0}#modal .des-bas{min-height:84px}#modal .tirage .des-bas{min-height:146px}}

@@ -1,0 +1,3 @@
+/* Potato : pas de 3D, la carte à plat est posée devant le mur du lobby (images déjà chargées par le lobby, rien de plus à télécharger) */
+html.table:not(.p3d) #game#game#game#game:not(.grand){background:linear-gradient(#120c22c8,#120c2240 24%,#120c2250 52%,#120c22f2 74%),url(../assets/lobby/mur-pc-soir.webp) 50% 60px/auto 76% repeat-x,url(../assets/lobby/mer.webp) 50% 20%/100% auto #1a1231}
+@media(max-width:760px){html.table:not(.p3d) #game#game#game#game:not(.grand){background:linear-gradient(#120c22c8,#120c2240 24%,#120c2250 52%,#120c22f2 80%),url(../assets/lobby/mur-tel-soir.webp) 50% 40px/auto 70% repeat-x,url(../assets/lobby/mer.webp) 50% 20%/auto 120% #1a1231}}

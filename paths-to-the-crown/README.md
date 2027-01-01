@@ -1,4 +1,4 @@
-# Paths to the Crown - version web (beta 1.9.28, prototype)
+# Paths to the Crown - version 1.0
 
 Jeu 100 % statique (HTML/CSS/JS, sans build). Servi par GitHub Pages sur https://nubegames.fr/paths-to-the-crown/ (dossier `paths-to-the-crown/` du repo `nubegamesfr.github.io`).
 
@@ -95,7 +95,7 @@ Téléphone (sous 620 px) : mise en page en colonne à hauteur d’écran (bloc 
   entretien 5, 3 temples, 2 exemplaires : +1 diplomatie par bataille gagnée, en attaque comme en
   défense, sans l'Ambassade, cumulable). Deck : 93 cartes.
 - **Dirigeants** : nouveau **Yusuf le Marchand** (étoile 2, Caboteurs et Caravaniers +1 déplacement et
-  5 or, à débloquer par e-mail avec Hugues et Alinor) ; Gustave : +1 défense sur tous ses territoires,
+  5 or, à débloquer avec Hugues et Alinor) ; Gustave : +1 défense sur tous ses territoires,
   cités à 6 ; Hugues : forts et ports à -1 (les campements reviennent au prix normal).
 - **Interface** : en phase militaire, un clic sur une unité ouvre le même menu circulaire que le
   dirigeant (se déplacer, attaquer, pacifier, effet) ; une pile s'ouvre d'abord en bulles

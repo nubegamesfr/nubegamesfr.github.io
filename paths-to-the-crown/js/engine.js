@@ -55,6 +55,7 @@
     // v1.9.19 (créateur, 07/10/2026) : un temple de moins pour la victoire religieuse, diplomatie fixée à 12
     st.victory = { mil: 8 + st.n, rel: 5 + st.n, dip: 12 };
     log(st, 'Ainsi s’ouvre la chronique : ' + st.players.length + ' seigneurs se disputent ' + st.map.terr.length + ' terres.', undefined, 'start');
+    if (cfg.tirage) tirerOrdre(st);
     startTurn(st);
     return st;
   };
@@ -92,7 +93,7 @@
   /* Version des règles : 2 = avec réservation. Elle est écrite dans la partie à sa création (st.regles) et chaque
      navigateur s'y tient. En ligne, la partie n'est créée en 2 que si tous les humains assis ont ce jeu-ci ; sinon,
      ou si elle a commencé avant, elle se joue sans réservation pour tout le monde. */
-  FOF.REGLES = 2;
+  FOF.REGLES = 3;   // 3 : l'ordre de jeu tiré aux dés
   FOF.avecReserve = function (st) { return st.regles >= 2; };
   FOF.reservesDe = function (st, pid) { return (st.reserves && st.reserves[pid]) || []; };
   function reserveDe(st, pid, uid) { return FOF.reservesDe(st, pid).filter(function (r) { return r.uid === uid; })[0] || null; }
@@ -466,16 +467,31 @@
     p.procheVu = cur.map(function (x) { return x.t; });
     st.procheAnnonce = neufs.length ? { pid: p.id, types: neufs, turnNo: st.turnNo + 1 } : null;
   }
+  /* 1.0 : l'ordre de jeu se tire aux dés. Chacun lance un dé ; ceux qui ont fait le même jet relancent entre eux, et seulement pour les places
+     qu'ils se disputent : le perdant d'une finale est donc deuxième. st.tirage garde chaque lancer (0 : ne relance pas), st.ordre la suite des sièges.
+     Les sièges ne bougent pas. Une partie sans st.ordre (ancienne, ou la leçon) suit l'ordre des sièges. */
+  function tirerOrdre(st) {
+    var n = st.players.length, T = [];
+    function suite(i) { return T.map(function (l) { return l[i]; }).join(''); }
+    for (;;) {
+      var L = range(n).map(function (i) { return !T.length || range(n).some(function (j) { return j !== i && suite(j) === suite(i); }) ? FOF.ri(st, 6) + 1 : 0; });
+      if (!L.some(Boolean)) break; T.push(L);
+    }
+    st.tirage = T; st.ordre = range(n).sort(function (a, b) { return suite(a) < suite(b) ? 1 : -1; }); st.cur = st.ordre[0];
+    log(st, 'Les dés fixent l’ordre de jeu : ' + st.ordre.map(function (i) { return st.players[i].name; }).join(', ') + '.', undefined, 'start');
+  }
+  FOF.ordre = function (st) { return st.ordre || range(st.players.length); };
+  FOF.apres = function (st, pid) { var o = FOF.ordre(st), k = o.indexOf(pid); return o.slice(k + 1).concat(o.slice(0, k)); };   // les autres, dans l'ordre où ils joueront après lui
   function nextPlayer(st) {
     annoncerProche(st, st.players[st.cur]);
-    var n = st.players.length, i = st.cur, wrapped = false;
+    var O = FOF.ordre(st), n = O.length, i = O.indexOf(st.cur), wrapped = false;
     for (var k = 0; k < n; k++) {
       i = (i + 1) % n;
       if (i === 0) wrapped = true;
-      if (st.players[i].alive) break;
+      if (st.players[O[i]].alive) break;
     }
     if (wrapped) st.round++;
-    st.cur = i; st.turnNo++; st.lastCombat = null;
+    st.cur = O[i]; st.turnNo++; st.lastCombat = null;
     startTurn(st);
   }
   // décisions qui se règlent seules (cession forcée de la capitale)
@@ -800,6 +816,7 @@
     if (!FOF.deploySpots(st, key).length) return 'Aucun territoire pour la déployer.';
     return null;
   };
+  FOF.achatBloque = function (st, p, key, sauf) { return achatPris(p) || placePour(st, p, key, sauf); };   // rien à voir avec la carte elle-même : achat du tour fait, ou plus de place
   FOF.deploySpots = function (st, key) {
     var p = FOF.cur(st), def = FOF.unitDef(key);
     if (def.req[0] === 'D') return [p.capital];
@@ -833,6 +850,13 @@
     return null;
   };
 
+  // où se tient un pion en mer : [case de départ, rang]. Rangé dans la partie, donc pareil pour tous les joueurs et après une reprise.
+  // Aucun effet sur les règles : seul le dessin s'en sert (places-mer.js).
+  function placeMer(st, p, de, a) {
+    if (a[0] !== 's') return null; var sien = null, pris = {};
+    st.players.forEach(function (q) { var l = q.alive && q.lpos === a ? [q.lMer] : []; st.units.forEach(function (u) { if (u.owner === q.id && u.pos === a) l.push(u.mer); }); l.forEach(function (m) { if (!m) return; if (q.id === p.id) sien = sien || m; else pris[m[1]] = 1; }); });
+    if (sien) return sien.slice(); var r = 0; while (pris[r]) r++; return [de, r];
+  }
   // achat au marché ou recrutement d'une carte réservée : même prix, même déploiement
   function enroler(st, p, key, tid) {
     var def = FOF.unitDef(key);
@@ -840,7 +864,7 @@
     var nu = { uid: st.uid++, key: key, owner: p.id, pos: 't' + tid, gold: def.upkeep, arr: st.turnNo, moved: 0, fought: false, pacif: false };
     nu.movesLeft = FOF.unitMove(st, nu);
     st.units.push(nu); p.flags.bought = true; p.flags.buys = (p.flags.buys || 0) + 1; p.tally.recruit++;
-    log(st, p.name + ' enrôle des ' + def.name + ' à ' + T(st, tid).name + '.', p.id, 'recruit');
+    log(st, p.name + ' recrute : ' + def.name + ', à ' + T(st, tid).name + '.', p.id, 'recruit');
   }
 
   /* ---------- point d'entrée unique ---------- */
@@ -982,7 +1006,7 @@
           if (hopL) log(st, 'Guidé par le Cartographe, le dirigeant de ' + p.name + ' passe par la mer jusqu’au port de ' + T(st, +a.to.slice(1)).name + '.', p.id, 'move');
           // v1.9.24 - bilan : cases parcourues (un passage de port à port compte pour 1)
           p.tally.cases = (p.tally.cases || 0) + (hopL ? 1 : rl[a.to]);
-          p.lMovesLeft = hopL ? 0 : p.lMovesLeft - rl[a.to]; p.lFromSea = p.lpos[0] === 's'; p.lpos = a.to; p.lArr = st.turnNo; p.lMoved = true;
+          p.lMovesLeft = hopL ? 0 : p.lMovesLeft - rl[a.to]; p.lFromSea = p.lpos[0] === 's'; p.lMer = placeMer(st, p, p.lpos, a.to); p.lpos = a.to; p.lArr = st.turnNo; p.lMoved = true;
         } else {
           var mu = st.units.filter(function (x) { return x.uid === a.piece && x.owner === p.id; })[0];
           if (!mu || mu.fought || mu.pacif || mu.movesLeft <= 0) throw new Error('Cette unité ne peut plus bouger.');
@@ -990,7 +1014,7 @@
           if (ru[a.to] === undefined && !hopU) throw new Error('Case hors de portée.');
           if (hopU) log(st, 'Guidés par le Cartographe, les ' + FOF.unitDef(mu.key).name + ' de ' + p.name + ' gagnent le port de ' + T(st, +a.to.slice(1)).name + '.', p.id, 'move');
           p.tally.cases = (p.tally.cases || 0) + (hopU ? 1 : ru[a.to]);
-          mu.movesLeft = hopU ? 0 : mu.movesLeft - ru[a.to]; mu.fromSea = mu.pos[0] === 's'; mu.pos = a.to; mu.arr = st.turnNo; mu.moved++;
+          mu.movesLeft = hopU ? 0 : mu.movesLeft - ru[a.to]; mu.fromSea = mu.pos[0] === 's'; mu.mer = placeMer(st, p, mu.pos, a.to); mu.pos = a.to; mu.arr = st.turnNo; mu.moved++;
         }
         break;
       }
@@ -1069,7 +1093,7 @@
         if (!sp || !sp.alive || st.winner) throw new Error('Abandon impossible.');
         log(st, sp.name + ' quitte la guerre.', sp.id, 'elim');
         eliminate(st, sp);
-        if (!st.winner && sp.id === st.cur) nextPlayer(st);   // on passe au joueur suivant
+        sp.abandon = true; if (!st.winner && sp.id === st.cur) nextPlayer(st);   // on passe au joueur suivant
         break;
       }
       // v1.9.26 - en ligne, l'hôte exclut un joueur : l'ordinateur prend sa place (créateur, 25/10/2026)

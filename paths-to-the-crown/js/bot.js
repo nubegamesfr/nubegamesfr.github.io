@@ -29,24 +29,24 @@
     gout: 0.5, car: null   // force du caractère (0 = seule la victoire compte, 1 = seule SA voie compte), caractère imposé (essais)
   };
   /* ---------- niveaux ----------
-     FOF.botNiveau() renvoie le niveau en cours, FOF.botNiveau('facile') le change et le retient sur cet appareil.
-     Les niveaux plus faibles jouent toujours un coup utile, mais pas le meilleur : ils ne restent pas plantés. */
-  FOF.botNiveaux = {
-    facile:    { oubli: 1, timide: 1, bruit: 0.5, lent: 0.5 },
-    normal:    { oubli: 0.9, timide: 0, bruit: 0.5, lent: 0 },
-    difficile: { oubli: 0, timide: 0, bruit: 0, lent: 0 }
-  };
-  var niveau = 'normal';
-  try { var gard = localStorage.getItem('fof-botniveau'); if (Object.prototype.hasOwnProperty.call(FOF.botNiveaux, gard)) niveau = gard; } catch (e) {}
-  Object.assign(R, FOF.botNiveaux[niveau]);
-  FOF.botNiveau = function (n) {
-    if (n && Object.prototype.hasOwnProperty.call(FOF.botNiveaux, n)) { niveau = n; Object.assign(R, FOF.botNiveaux[n]); try { localStorage.setItem('fof-botniveau', n); } catch (e) {} }
-    return niveau;
-  };
+     « normal » : celui de ce fichier. « facile » : l'ordinateur d'avant, tel quel (bot-facile.js).
+     FOF.botNiveau() : le choix de cet appareil pour la prochaine partie. FOF.botPoser(st) l'inscrit dans la partie au lancement :
+     il suit donc la sauvegarde et le salon. Une partie sans ce réglage se joue en Normal. */
+  FOF.botNiveaux = ['facile', 'normal'];
+  Object.assign(R, { oubli: 0.9, timide: 0, bruit: 0.5, lent: 0 });
+  function connu(n) { return FOF.botNiveaux.indexOf(n) >= 0 ? n : 'normal'; }
+  function lu(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ecrit(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  FOF.botNiveau = function (n) { if (n) ecrit('fof-botniveau', connu(n)); return connu(lu('fof-botniveau')); };
+  FOF.botPoser = function (st) { st.niveauBots = FOF.botNiveau(); return st; };
+  // changé pendant la partie : retenu aussi sur cet appareil, car l'action d'un autre joueur peut renvoyer l'ancienne valeur
+  FOF.botNiveauDe = function (st) { var c = (lu('fof-botpartie') || '').split(':'); return connu(c[0] === String(st.t0) ? c[1] : st.niveauBots); };
+  FOF.botChanger = function (st, n) { st.niveauBots = connu(n); ecrit('fof-botpartie', st.t0 + ':' + st.niveauBots); };
+  function facile(st) { return FOF.BotFacile && FOF.botNiveauDe(st) === 'facile'; }
   var memo = { k: null };
   function mem(st) { var k = st.t0 + ':' + st.turnNo + ':' + st.phase; if (memo.k !== k) memo = { k: k, rate: {}, file: [], passe: 0 }; return memo; }
   var sig = JSON.stringify;
-  FOF.botFailed = function (st, a) { var m = mem(st); m.rate[sig(a)] = 1; m.file = []; };
+  FOF.botFailed = function (st, a) { if (facile(st)) return FOF.BotFacile.rate(st, a); var m = mem(st); m.rate[sig(a)] = 1; m.file = []; };
 
   // tirage fixe : même partie, même tour, même coup = même jugement (pas de pion qui hésite)
   function tirage(x) { var h = 2166136261; for (var i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
@@ -251,7 +251,7 @@
         q.Ci / 5, q.F / 4, q.C / 5, q.P / 3, q.A ? 1 : 0, q.place / 5, lib / 6, pw / 8, q.el.length / 3, q.sp.length / 3, recrues(q) / 4, p.tyran ? 1 : 0, q.her / 2,
         q.sp.filter(function (e) { return e.key === 'prelat'; }).length * q.T / 5, q.chr || 0, q.dipPlus / 3, q.terrPlus, q.tempPlus, q.orPlus / 5, q.calom || 0,
         lt && lt.ctrl === null && lt.revoltFrom !== p.id ? 1 : 0, lt && lt.ctrl === null && p.lArr < st.turnNo ? 1 : 0, cn.nb ? Math.min(4, cn.d) / 4 : 1, Math.min(8, cn.nb) / 8, lt && lt.ctrl === p.id ? 1 : 0,
-        Math.min(4, dg.perte) / 2, dg.mort, q.av || 0, q.al || 0, p.pact !== null ? 1 : 0, cur, ((p.id - st.cur + st.n) % st.n) / st.n, Math.min(40, st.round) / 20,
+        Math.min(4, dg.perte) / 2, dg.mort, q.av || 0, q.al || 0, p.pact !== null ? 1 : 0, cur, (FOF.apres(st, st.cur).indexOf(p.id) + 1) / st.n, Math.min(40, st.round) / 20,
         Math.exp(-q.tps.mil / 4), Math.exp(-q.tps.rel / 4), Math.exp(-q.tps.dip / 4), Math.min(10, L.def[p.capital]) / 8, df / Math.max(1, q.terr.length) / 4, etr / 4, fort / 2, seuls / 5,
         cur && (ph === 'collect' || ph === 'recruit') ? 1 : 0, cur && ph === 'military' ? 1 : 0, cur && ph === 'build' ? 1 : 0, cur ? Math.min(20, Math.max(0, p.gold)) / 10 : 0, cur && p.flags.bought ? 1 : 0, cap / 6, FOF.reservesDe(st, p.id).length,
         q.terr.length * Math.min(1, cur ? 0 : 1) / 10]);
@@ -354,7 +354,7 @@
     if (p.leader === 'yusuf' && !p.yusufUsed && p.flags.bought) { var c = essai(st, { type: 'yusuf' }); if (c && meilleur(c, p.id, achats(c, p), base + 0.004)) return { type: 'yusuf' }; }
     // défausse : la carte qui servirait le plus aux suivants, moins ce qu'elle me servira
     if (!p.flags.discarded) {
-      var ord = [], i; for (i = 1; i < st.n; i++) { var q = st.players[(p.id + i) % st.n]; if (q.alive) ord.push(q); }
+      var ord = FOF.apres(st, p.id).map(function (i) { return st.players[i]; }).filter(function (q) { return q.alive; });
       var notes = ord.map(function (q) { return note(st, q.id); }), pire = -1, pv = -1e9;
       st.zone.forEach(function (k, s) { if (!k) return; var v = -envie(st, p.id, k, base) * 0.8; ord.forEach(function (q, j) { v += envie(st, q.id, k, notes[j]) * (j === 0 ? 1 : 0.5) * (0.5 + notes[j]); }); if (v > pv) { pv = v; pire = s; } });
       var a = { type: 'discardZone', slot: pire }; if (pire >= 0 && !m.rate[sig(a)]) return a;
@@ -439,6 +439,7 @@
 
   FOF.botAct = function (st) {
     if (st.winner) return null;
+    if (facile(st)) return FOF.BotFacile.joue(st);
     if (st.pending.length) { var d = decider(st); return d && d.a; }
     var p = FOF.cur(st), a = null;
     if (st.phase === 'collect') { var e = p.leader === 'edouard' && meilleur(st, p.id, [{ type: 'edouard' }], note(st, p.id)); a = e && e.a; }
