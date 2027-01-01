@@ -236,3 +236,6 @@ html.tel #game#game#game :is(#mat,#telPage) .b2.tt{margin-bottom:8px;min-height:
 @media(prefers-reduced-motion:reduce){html.table #game#game .b2.tt{transition:none}}
 /* tour des autres, carte à plat : la vue s'approche doucement de l'action */
 #boardWrap.approche #board{transition:scale 1.1s cubic-bezier(.3,0,.2,1),translate 1.1s cubic-bezier(.3,0,.2,1)}
+/* 1.9.38 : tour des autres, la chronique passe sous TicTocum et les mini-jeux, sur une ligne chacune, et ne les pousse plus hors de l'écran */
+.tt-rang{display:contents}@media (min-width:621px){#game.attend #mat{grid-template-rows:minmax(0,1fr)}#game.attend .centre{min-width:0}.tt-rang{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:center}.tt-rang .b2{white-space:nowrap}.tt-rang+.depuis{width:min(100%,720px);margin-top:10px}.tt-rang+.depuis li{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}
+@media (min-width:621px) and (max-width:1180px){html.table #game#game #mat .tt-rang .b2.tt{min-height:46px;padding:3px 16px 7px 12px;font-size:25px;gap:8px}html.table #game#game #mat .tt-rang .b2.tt svg{width:28px;height:28px}}

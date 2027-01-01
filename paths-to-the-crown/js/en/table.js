@@ -144,8 +144,8 @@
     var st = c.st, p = F.cur(st), h = '';
     if (c.err) h += '<p class="alerte" role="alert">' + F.ic('warn', 18) + esc(c.err) + '</p>';
     if (!c.aMoi) {
-      var a = st.players[c.acteur], d = depuis(c, 3);
-      return h + '<p class="dit">' + blason(c, a.id, 22) + '<span><b>' + esc(a.name) + '</b> ' + c.faire[st.phase] + '</span></p>' + (d ? '<ul class="depuis">' + d + '</ul>' : '') + (c.minijeu ? '<button type="button" class="b2 tt" data-ttouvre="1">' + F.ic('scroll', 34) + 'TicTocum</button><button type="button" class="b2" data-mjouvre="1">' + (c.mjRepris ? 'Back to the mini-game' : 'Play a mini-game while you wait') + '</button>' : '');
+      var a = st.players[c.acteur], d = depuis(c, c.minijeu ? 2 : 3);
+      return h + '<p class="dit">' + blason(c, a.id, 22) + '<span><b>' + esc(a.name) + '</b> ' + c.faire[st.phase] + '</span></p>' + (c.minijeu ? '<div class="tt-rang"><button type="button" class="b2 tt" data-ttouvre="1">' + F.ic('scroll', 34) + 'TicTocum</button><button type="button" class="b2" data-mjouvre="1">' + (c.mjRepris ? 'Back to the mini-game' : 'Play a mini-game while you wait') + '</button></div>' : '') + (d ? '<ul class="depuis">' + d + '</ul>' : '');
     }
     if (st.phase === 'collect') {
       var q = st.collect, i = q ? q.inc : F.income(st, p), n = q ? q.net : F.netDe(i), dd = depuis(c, 3);
