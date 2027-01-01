@@ -406,7 +406,7 @@ Limites du prototype : pas de comptes, quiconque a le code d'un salon peut y éc
   à le redessiner. Les couleurs des joueurs sont peintes sur le calque `overlay`, elles ne sont donc
   jamais mangées par le traitement - c'était la réserve principale sur l'estampe.
   Ajouter un style : une entrée dans `FOF.MAP_STYLES` et une branche dans `styleBase`.
-- Aucune règle du jeu n'a changé. Voir `claude/06_analyse_equilibrage.md` dans le projet pour la campagne
+- Aucune règle du jeu n'a changé. Voir `06_analyse_equilibrage.md` dans le projet pour la campagne
   d'équilibrage complète (environ 40 000 parties simulées, 3 à 6 joueurs) et les six correctifs proposés,
   qui eux attendent validation.
 
@@ -451,7 +451,7 @@ Limites du prototype : pas de comptes, quiconque a le code d'un salon peut y éc
   - **seuils de victoire** : militaire 8 + joueurs, religieuse 6 + joueurs, diplomatique 4 + joueurs.
   Vérifié par 1 600 parties simulées sur les fichiers livrés : répartition des victoires
   36/35/29 à 3 joueurs, 36/38/26 à 4, 27/37/36 à 5, 20/38/42 à 6. La voie militaire reste faible à
-  6 joueurs - voir `claude/06_analyse_equilibrage.md` §16.3.
+  6 joueurs - voir `06_analyse_equilibrage.md` §16.3.
 
 ## v1.8b - audit d'interface (23/09/2026)
 
