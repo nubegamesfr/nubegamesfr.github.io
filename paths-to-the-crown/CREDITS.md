@@ -27,6 +27,10 @@ Les cartes Corbeau messager, Écumeurs et Boutefeu (v1.9.33) sont mises en scèn
 La torche du Boutefeu part du modèle « Torch » de DJMaesen (CC BY 4.0), mis en scène, éclairé et entièrement repeint :
 https://sketchfab.com/3d-models/torch-238cd6056e2940debb4f67fc24c6df35
 
+La carte Caravanier (v1.9.36) est mise en scène en 3D puis repeinte par Nube Games.
+Le dromadaire part du modèle « Camel » de E.A. Cornell (eb78) (CC BY 4.0), modifié, mis en scène et repeint :
+https://sketchfab.com/3d-models/99af7daa5baf450ea7b809937937e6d5
+
 Les illustrations du domaine public utilisées jusqu'à la version 1.9.8 (peintures et enluminures
 reprises sur Wikimedia Commons) ont toutes été remplacées et ne sont plus présentes dans le jeu.
 

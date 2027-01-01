@@ -2,7 +2,7 @@
 // Un seul dessin par espece (instances) : les poses sont lues dans une texture, comme pour le renard. Modeles et auteurs : CREDITS.md.
 // Rares et discrets. Coupes avec les animations. Moins nombreux en Normal ; en Potato la 3D n'est jamais chargee.
 import * as THREE from '../lib/three/three.module.js';
-import { lire, SOL } from './faune3d.js?v=beta-1.9.35';
+import { lire, SOL } from './faune3d.js?v=beta-1.9.36';
 const V3 = THREE.Vector3, PI2 = Math.PI * 2, R = Math.random, borne = (v, a, b) => Math.max(a, Math.min(b, v)), lisse = (a, b, v) => { const t = borne((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, tour = e => Math.atan2(Math.sin(e), Math.cos(e)), entre = (a, b) => a + R() * (b - a);
 const melange = l => { for (let i = l.length; i-- > 1;) { const j = R() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } return l; };
 // taille en unites de carte (une case : 5,6) ; libre : largeur de la grille de sol, pour ceux qui sautent, volent ou se tiennent droits ; pose : l'animal suit la pente, patte par patte
@@ -13,7 +13,7 @@ export const ESPECES = {
   mouton: { long: .37, max: 8, lueur: .25, pose: true, ecart: .34, pente: .17, robes: [[.70, .60, .46, .7], [.62, .54, .43, .7], [.74, .66, .52, .7], [.66, .55, .40, .7], [.075, .06, .06, 1]] },
   cerf: { long: .72, max: 5, lueur: .45, pose: true, ecart: .44, pente: .22, robes: [[0, 0, 0, 0], [.29, .165, .092, 1], [.24, .135, .08, 1]], robe: 'if (vColor.a > .45 && vColor.a < .55 && vRobe.a > .05) discard;' }, // les biches n'ont pas de bois
   bouquetin: { long: .43, max: 5, lueur: .30, pose: true, ecart: .38, pente: .34, robes: [[0, 0, 0, 0], [.36, .24, .15, .8], [.25, .165, .11, .8]] },
-  aigle: { long: .98, max: 1, rugueux: .7, lueur: .3 }, mouette: { long: .44, max: 6, rugueux: .7, lueur: .3 }, heron: { long: .42, max: 2, rugueux: .75, lueur: .35, libre: .2 }, grenouille: { long: .27, max: 6, rugueux: .5, lueur: .4, libre: .35, droit: true },
+  aigle: { long: .83, max: 1, rugueux: .7, lueur: .3 }, mouette: { long: .44, max: 6, rugueux: .7, lueur: .3 }, heron: { long: .42, max: 2, rugueux: .75, lueur: .35, libre: .2 }, grenouille: { long: .27, max: 6, rugueux: .5, lueur: .4, libre: .35, droit: true },
   dauphin: { long: .80, max: 3, rugueux: .35, lueur: 1 }, baleine: { long: 2.2, max: 1, rugueux: .4, lueur: .35 }
 };
 const modeles = {}, attendus = {};
@@ -261,7 +261,7 @@ export function creerAnimaux(O0) { // O0 : terreO de plateau3d.js, plus par(biom
     if (modeles.mouton) { const p = pres('mouton'); if (p) troupeau('mouton', p, leger ? 4 : 7); }
     if (modeles.cerf) { const p = coin(melange(O.par('F')).slice(0, 5), 'cerf', 1.4, 7); if (p) troupeau('cerf', p, leger ? 2 : 3, { meneur: true, galop: 90 }); }
     if (modeles.bouquetin) { const p = coin(melange(O.par('M')).slice(0, 5), 'bouquetin', 1.4, 7); if (p) troupeau('bouquetin', p, leger ? 2 : 4, { meneur: true }); }
-    if (modeles.aigle) { const L = O.par('M').map(t => O.places()[t].pion); if (L.length) planeurs('aigle', 1, c => { const l = L.filter(p => !c || Math.hypot(p.x - c[0], p.z - c[1]) > .5), p = (l.length ? l : L)[R() * (l.length || L.length) | 0]; return [p.x, p.z]; }, { alt: 1.7, rayon: 2.1, vite: 1.0, tour: [35, 80] }); }
+    if (modeles.aigle) { const L = O.par('M').map(t => O.places()[t].pion); if (L.length) planeurs('aigle', 1, c => { const l = L.filter(p => !c || Math.hypot(p.x - c[0], p.z - c[1]) > .5), p = (l.length ? l : L)[R() * (l.length || L.length) | 0]; return [p.x, p.z]; }, { alt: 1.5, rayon: 2.1, vite: 1.0, tour: [35, 80] }); }
     if (modeles.mouette) planeurs('mouette', leger ? 2 : 5, c => { for (let e = 0; e < 200; e++) { const q = hasardMer(.5, 40); if (!q || c && Math.hypot(q[0] - c[0], q[1] - c[1]) > 9) continue; for (let k = 0; k < 8; k++) { const l = O.lieuEn(q[0] + Math.cos(k * .785) * 1.7, q[1] + Math.sin(k * .785) * 1.7); if (l && l[0] === 't') return q; } } return null; }, { alt: .95, rayon: 1.25, vite: .92, tour: [25, 60] });
     { const L = O.par('Ma').map(t => mares(t)[0]).filter(Boolean).sort((a, b) => b.l.length - a.l.length); if (modeles.heron) for (const m of melange(L.slice(0, 4))) if (heron(m)) break; if (modeles.grenouille) { let n = 0; for (const m of [...L, ...O.par('Ma').flatMap(t => mares(t).slice(1))]) if (n < (leger ? 1 : 2) && grenouilles(m, leger ? 2 : 3)) n++; } }
     if (modeles.dauphin) dauphins(leger ? 2 : 3); if (modeles.baleine) baleine();

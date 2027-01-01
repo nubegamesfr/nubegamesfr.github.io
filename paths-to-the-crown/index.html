@@ -25,16 +25,17 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/grenze-gotisch-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/grenze-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/salon.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/plateau3d.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/table.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/fenetres.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/icones.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/blason.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/eventail.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/lobby.css?v=beta-1.9.35">
-<link rel="stylesheet" href="css/telephone.css?v=beta-1.9.35">
+<link rel="stylesheet" href="css/style.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/salon.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/plateau3d.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/table.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/fenetres.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/icones.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/blason.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/eventail.css?v=beta-1.9.36">
+<link rel="stylesheet" href="tictocum/tictocum.css">
+<link rel="stylesheet" href="css/lobby.css?v=beta-1.9.36">
+<link rel="stylesheet" href="css/telephone.css?v=beta-1.9.36">
 <link rel="manifest" href="app.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paths">
@@ -74,7 +75,7 @@
         <p class="err" id="netErr" role="alert"></p>
         <p class="note" id="onlineNote" hidden>Le jeu en ligne n’est pas encore activé sur ce site.</p>
         <footer class="setup-foot">
-          <p><b>Version beta 1.9.35</b> · prototype. Les parties sont enregistrées de façon anonyme (durée, tours, dirigeants, type de victoire) pour équilibrer le jeu. Hugues le Bâtisseur, Alinor l’Amirale, Yusuf le Marchand et Zaynab la Vagabonde se débloquent en laissant votre adresse e-mail.</p>
+          <p><b>Version beta 1.9.36</b> · prototype. Les parties sont enregistrées de façon anonyme (durée, tours, dirigeants, type de victoire) pour équilibrer le jeu. Hugues le Bâtisseur, Alinor l’Amirale, Yusuf le Marchand et Zaynab la Vagabonde se débloquent en laissant votre adresse e-mail.</p>
           <p>Illustrations, portraits et icônes : Nube Games. Modèles 3D de Aya Rady, rakutin, PixelMannen, tomkranis, Quaternius, Poly by Google, Google Data Arts Team et DJMaesen (<a href="credits.html">crédits et licences</a>). Musique : Scott Buckley (www.scottbuckley.com.au) et Alexander Nakarada (creatorchords.com), CC BY 4.0 ; Diego Ortiz par Phillip W. Serna, CC BY-SA 4.0 ; détail dans les <a href="credits.html">crédits</a>. Polices sous licence SIL OFL 1.1, hébergées sur notre serveur.</p>
           <p class="setup-legal"><a href="/">Nube Games</a> · <a href="/mentions-legales.html">Mentions légales</a> · <a href="/confidentialite.html">Confidentialité</a> · <a href="/conditions.html">CGU</a> · <a href="notes.html">Note de mise à jour</a></p>
         </footer>
@@ -134,7 +135,8 @@
     <div class="board-tools"><button class="btn small" id="zoomOut" type="button" aria-label="Dézoomer">-</button><button class="btn small" id="zoomIn" type="button" aria-label="Zoomer">+</button></div>
     <div class="market" id="market" hidden></div>
   </main>
-  <aside class="right" id="right"><button class="btn small ghost sheet-x" type="button" data-closelog="1" aria-label="Fermer">✕</button><div id="rightLog"></div><section class="minijeu" id="minijeu" hidden aria-label="Mini-jeu pendant le tour des autres"></section></aside>
+  <aside class="right" id="right"><button class="btn small ghost sheet-x" type="button" data-closelog="1" aria-label="Fermer">✕</button><div id="rightLog"></div></aside>
+  <section class="mj-fen" id="mjFen" hidden aria-label="Mini-jeux pendant le tour des autres"><header><h2>Mini-jeux</h2><button type="button" data-mjferme="1" aria-label="Fermer les mini-jeux">✕</button></header><div class="minijeu" id="minijeu"></div></section>
   <section class="mat" id="mat"></section>
 </div>
 <div id="modal" hidden></div>
@@ -145,49 +147,60 @@
 <div id="chatPanel" hidden><div class="chat-head"><b><span data-ic="chat"></span> Tchat de la partie</b><button class="btn small ghost" data-chatclose="1" aria-label="Fermer">✕</button></div><div id="chatList"></div><div class="chat-in"><input id="chatInput" maxlength="300" placeholder="Votre message…" autocomplete="off"><button class="btn small primary" data-chatsend="1">Envoyer</button></div></div>
 
 <script>document.addEventListener('click',function(e){var a=e.target.closest('[data-lang]');if(!a)return;e.preventDefault();try{localStorage.setItem('fof-lang',a.dataset.lang);localStorage.setItem('ng-lang',a.dataset.lang)}catch(x){}location.href=a.getAttribute('href')+location.search+location.hash;});</script>
-<script src="js/plateau-choix.js?v=beta-1.9.35"></script>
-<script src="js/config.js?v=beta-1.9.35"></script>
-<script src="js/icones-peintes.js?v=beta-1.9.35"></script>
-<script src="js/icons.js?v=beta-1.9.35"></script>
-<script src="js/data.js?v=beta-1.9.35"></script>
-<script src="js/map.js?v=beta-1.9.35"></script>
-<script src="js/cartes.js?v=beta-1.9.35"></script>
-<script src="js/engine.js?v=beta-1.9.35"></script>
-<script src="js/cards.js?v=beta-1.9.35"></script>
-<script src="js/board.js?v=beta-1.9.35"></script>
-<script src="js/net.js?v=beta-1.9.35"></script>
-<script src="js/stats.js?v=beta-1.9.35"></script>
-<script src="js/sfx.js?v=beta-1.9.35"></script>
-<script src="js/fx.js?v=beta-1.9.35"></script>
-<script src="js/music.js?v=beta-1.9.35"></script>
-<script src="js/bot.js?v=beta-1.9.35"></script>
-<script src="js/tutorial.js?v=beta-1.9.35"></script>
-<script src="js/extras.js?v=beta-1.9.35"></script>
-<script src="js/minijeu.js?v=beta-1.9.35"></script>
-<script src="js/mjchausse.js?v=beta-1.9.35"></script>
-<script src="js/mjmoulin.js?v=beta-1.9.35"></script>
-<script src="js/mjtresor.js?v=beta-1.9.35"></script>
-<script src="js/mjblasons.js?v=beta-1.9.35"></script>
-<script src="js/mjmemoire.js?v=beta-1.9.35"></script>
-<script src="js/mjtaquin.js?v=beta-1.9.35"></script>
-<script src="js/mjreussite.js?v=beta-1.9.35"></script>
-<script src="js/eventail.js?v=beta-1.9.35"></script>
-<script src="js/ui.js?v=beta-1.9.35"></script>
-<script src="js/table.js?v=beta-1.9.35"></script>
-<script src="js/heraldique.js?v=beta-1.9.35"></script>
-<script src="js/blason.js?v=beta-1.9.35"></script>
-<script src="js/blasons-jeu.js?v=beta-1.9.35"></script>
-<script src="js/lobby-peintre.js?v=beta-1.9.35"></script>
-<script src="js/lobby-tissus.js?v=beta-1.9.35"></script>
-<script src="js/lobby-salle.js?v=beta-1.9.35"></script>
-<script src="js/graphismes.js?v=beta-1.9.35"></script>
-<script src="js/lobby.js?v=beta-1.9.35"></script>
-<script src="js/sons-lobby.js?v=beta-1.9.35"></script>
-<script src="js/telephone.js?v=beta-1.9.35"></script>
-<script src="js/icones-salon.js?v=beta-1.9.35"></script>
-<script src="js/main.js?v=beta-1.9.35"></script>
-<script src="js/salon.js?v=beta-1.9.35"></script>
-<script src="js/plateau-charge.js?v=beta-1.9.35"></script>
+<script src="js/plateau-choix.js?v=beta-1.9.36"></script>
+<script src="js/config.js?v=beta-1.9.36"></script>
+<script src="js/icones-peintes.js?v=beta-1.9.36"></script>
+<script src="js/icons.js?v=beta-1.9.36"></script>
+<script src="js/data.js?v=beta-1.9.36"></script>
+<script src="js/map.js?v=beta-1.9.36"></script>
+<script src="js/cartes.js?v=beta-1.9.36"></script>
+<script src="js/engine.js?v=beta-1.9.36"></script>
+<script src="js/cards.js?v=beta-1.9.36"></script>
+<script src="js/board.js?v=beta-1.9.36"></script>
+<script src="js/net.js?v=beta-1.9.36"></script>
+<script src="js/stats.js?v=beta-1.9.36"></script>
+<script src="js/sfx.js?v=beta-1.9.36"></script>
+<script src="js/fx.js?v=beta-1.9.36"></script>
+<script src="js/synchro.js?v=beta-1.9.36"></script>
+<script src="js/music.js?v=beta-1.9.36"></script>
+<script src="js/bot.js?v=beta-1.9.36"></script>
+<script src="js/tutorial.js?v=beta-1.9.36"></script>
+<script src="js/extras.js?v=beta-1.9.36"></script>
+<script src="js/minijeu.js?v=beta-1.9.36"></script>
+<script src="js/mjchausse.js?v=beta-1.9.36"></script>
+<script src="js/mjmoulin.js?v=beta-1.9.36"></script>
+<script src="js/mjtresor.js?v=beta-1.9.36"></script>
+<script src="js/mjblasons.js?v=beta-1.9.36"></script>
+<script src="js/mjmemoire.js?v=beta-1.9.36"></script>
+<script src="js/mjtaquin.js?v=beta-1.9.36"></script>
+<script src="js/mjreussite.js?v=beta-1.9.36"></script>
+<script src="js/eventail.js?v=beta-1.9.36"></script>
+<script src="js/ui.js?v=beta-1.9.36"></script>
+<script src="js/table.js?v=beta-1.9.36"></script>
+<script src="js/heraldique.js?v=beta-1.9.36"></script>
+<script src="js/blason.js?v=beta-1.9.36"></script>
+<script src="js/blasons-jeu.js?v=beta-1.9.36"></script>
+<script src="js/lobby-peintre.js?v=beta-1.9.36"></script>
+<script src="js/lobby-tissus.js?v=beta-1.9.36"></script>
+<script src="js/lobby-salle.js?v=beta-1.9.36"></script>
+<script src="js/graphismes.js?v=beta-1.9.36"></script>
+<script src="js/lobby.js?v=beta-1.9.36"></script>
+<script src="js/sons-lobby.js?v=beta-1.9.36"></script>
+<script src="js/telephone.js?v=beta-1.9.36"></script>
+<script src="js/debut.js?v=beta-1.9.36"></script>
+<script src="js/conteur.js?v=beta-1.9.36"></script>
+<script src="js/pouvoirs.js?v=beta-1.9.36"></script>
+<script src="js/batailles.js?v=beta-1.9.36"></script>
+<script src="js/particules-cartes.js?v=beta-1.9.36"></script>
+<script src="js/particules-jeu.js?v=beta-1.9.36"></script>
+<script src="tictocum/memes.js"></script>
+<script src="tictocum/serie1.js"></script>
+<script src="tictocum/tictocum.js"></script>
+<script src="js/tictocum-jeu.js?v=beta-1.9.36"></script>
+<script src="js/icones-salon.js?v=beta-1.9.36"></script>
+<script src="js/main.js?v=beta-1.9.36"></script>
+<script src="js/salon.js?v=beta-1.9.36"></script>
+<script src="js/plateau-charge.js?v=beta-1.9.36"></script>
 
 </body>
 </html>

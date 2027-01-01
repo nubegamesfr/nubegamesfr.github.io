@@ -51,7 +51,7 @@
     exploratrice:{ name: 'Exploratrice', move: 2, upkeep: 2, req: ['P', 2], copies: 3, cotier: true, text: 'Sur un territoire neutre d’un autre continent que votre capitale, défausser pour le conquérir et gagner 3 or.' },
     caboteur:    { name: 'Caboteur', move: 1, upkeep: 1, req: ['P', 1], copies: 3, cotier: true, text: 'À la collecte, sur une case avec le port d’un adversaire : +3 or.' },
     caravanier:  { name: 'Caravanier', move: 1, upkeep: 1, req: ['Ci', 1], copies: 3, text: 'À la collecte, sur une case avec la cité d’un adversaire : +3 or.' },
-    espion:      { name: 'Espion', move: 1, upkeep: 0, req: ['Ci', 1], copies: 3, text: 'Une seule fois, à tout moment (même au tour d’un autre) : payez 1 or, regardez en secret la carte du dessus du deck et défaussez-la si vous voulez. Puis défaussez l’Espion.' },
+    espion:      { name: 'Espionne', move: 1, upkeep: 0, req: ['Ci', 1], copies: 3, text: 'Une seule fois, à tout moment (même au tour d’un autre) : payez 1 or, regardez en secret la carte du dessus du deck et défaussez-la si vous voulez. Puis défaussez l’Espionne.' },
     partisan:    { name: 'Partisan', move: 2, upkeep: 2, req: ['Ci', 3], text: 'Sur un territoire adverse, défausser pour convertir tous les aménagements adverses, sauf les temples.' },
     predicateur: { name: 'Prédicateur', move: 1, upkeep: 2, req: ['T', 3], text: 'Sur un territoire adverse, défausser pour convertir son temple.' },
     gouverneur:  { name: 'Gouverneur', move: 0, upkeep: 5, req: ['F', 4], retire: true, text: 'Défausser pour convertir tous les aménagements adverses sur vos territoires, sauf les temples.' },

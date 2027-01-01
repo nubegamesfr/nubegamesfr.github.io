@@ -391,7 +391,7 @@
     var net = inc.total - inc.upkeep;
     p.gold += net; if (net > 0) p.tally.gold += net;
     st.collect = { inc: inc, net: net, deficit: p.gold < 0 ? -p.gold : 0, taken: 0 };
-    log(st, p.name + ' lève l’impôt : ' + inc.total + ' écus récoltés, ' + inc.upkeep + ' pour la solde des troupes, ' + (net >= 0 ? '+' : '-') + Math.abs(net) + ' au trésor (' + p.gold + ').', p.id, net >= 0 ? 'gold' : 'deficit');
+    log(st, p.name + ' lève l’impôt : ' + inc.total + (inc.total > 1 ? ' écus récoltés, ' : ' écu récolté, ') + inc.upkeep + ' pour la solde des troupes, ' + (net >= 0 ? '+' : '-') + Math.abs(net) + ' au trésor (' + p.gold + ').', p.id, net >= 0 ? 'gold' : 'deficit');
     if (inc.reserve) {   // les réservations passent après les soldes : la plus ancienne d'abord
       var payees = 0;
       FOF.reservesDe(st, p.id).slice().forEach(function (r) {
@@ -643,6 +643,7 @@
       res.dipBilan = { att: p.tyran ? null : p.dip - dipAvant, def: d.tyran ? null : d.dip - dipDef };
     }
     st.lastCombat = res;
+    st.nCombats = res.id = (st.nCombats || 0) + 1; st.combats = (st.combats || []).concat(res).slice(-3);   // v1.9.36 : gardés pour l'écran, même si le tour finit avant qu'on les ait vus
     log(st, p.name + ' lance l’assaut contre ' + d.name + ' à ' + FOF.locName(st, loc) + (auto ? ' : ses unités spéciales sont défaites sans combat.' : ' : ' + (pv.A + ra) + ' contre ' + (pv.D + rd) + ' - ' + (win ? 'les assaillants l’emportent' : 'les défenseurs tiennent bon') + '.'), p.id, win ? 'attackwin' : 'attacklose');
     checkWin(st);
   }
@@ -881,9 +882,10 @@
         break;
       }
       case 'edouard':
+        // v1.9.36 : à tout moment de son tour, comme le dit sa carte, tant qu'il n'a pas attaqué (demandé le 01/01/2027)
         // v1.9.24 : tant qu'il a 5 de diplomatie ou moins (avant : 3), créateur 08/10/2026
-        if (p.leader !== 'edouard' || st.phase !== 'collect' || p.edouardUsed || p.dip > FOF.EDOUARD_MAX || p.gold < FOF.EDOUARD_COUT || p.tyran) throw new Error('Pouvoir indisponible.');
-        if (p.attackedLast || p.raidedLast) throw new Error('Les cours étrangères se ferment.');
+        if (p.leader !== 'edouard' || p.edouardUsed || p.dip > FOF.EDOUARD_MAX || p.gold < FOF.EDOUARD_COUT || p.tyran) throw new Error('Pouvoir indisponible.');
+        if (p.attackedLast || p.raidedLast || p.attackedNow || p.raidedNow) throw new Error('Les cours étrangères se ferment.');
         p.gold -= FOF.EDOUARD_COUT; p.flags.edouard = true; p.edouardUsed = true; gainDip(st, p, 1, 'Édouard le Sage'); checkWin(st); break;
       /* v1.9.24 - Yusuf le Marchand (créateur, 08/10/2026) : une fois par partie, pendant son recrutement,
          il peut acheter jusqu'à 3 cartes au lieu d'1, au prix normal, plafonds d'armée maintenus
@@ -906,17 +908,17 @@
          L'Espion est défaussé dès qu'il a servi. a.pid = le joueur qui l'utilise. */
       case 'spy': {
         var sp = a.pid === undefined ? p : st.players[a.pid];
-        if (!sp || !sp.alive) throw new Error('Espion indisponible.');
+        if (!sp || !sp.alive) throw new Error('Espionne indisponible.');
         var eu = st.units.filter(function (x) { return x.owner === sp.id && x.key === 'espion'; })[0];
-        if (!eu) throw new Error('Vous n’avez pas d’Espion.');
+        if (!eu) throw new Error('Vous n’avez pas d’Espionne.');
         st.spies = st.spies || {};
         if (st.spies[sp.id]) throw new Error('Décidez d’abord du sort de la carte déjà regardée.');
-        if (sp.gold < 1) throw new Error('Il faut 1 or pour envoyer l’Espion.');
+        if (sp.gold < 1) throw new Error('Il faut 1 or pour envoyer l’Espionne.');
         if (!st.deck.length) { st.deck = st.discard; st.discard = []; FOF.shuffle(st, st.deck); }
         if (!st.deck.length) throw new Error('Le deck est vide.');
         sp.gold -= 1; discardUnit(st, eu);
         st.spies[sp.id] = { key: st.deck[st.deck.length - 1], n: st.deck.length };
-        log(st, 'L’Espion de ' + sp.name + ' soulève la première carte du deck.', sp.id, 'card');
+        log(st, 'L’Espionne de ' + sp.name + ' soulève la première carte du deck.', sp.id, 'card');
         break;
       }
       case 'spyDecide': {
@@ -1024,7 +1026,7 @@
       case 'build': {
         var e2 = FOF.canBuild(st, a.tid, a.btype); if (e2) throw new Error(e2);
         var c = FOF.bldCost(st, p, a.btype); p.gold -= c; T(st, a.tid).blds.push({ t: a.btype, o: p.id, b: p.id }); p.tally.build++;
-        log(st, p.name + ' fait élever ' + B[a.btype].name.toLowerCase() + ' à ' + T(st, a.tid).name + ' (' + c + ' écus).', p.id, 'build'); checkWin(st); break;
+        log(st, p.name + ' fait élever ' + B[a.btype].name.toLowerCase() + ' à ' + T(st, a.tid).name + ' (' + c + (c > 1 ? ' écus).' : ' écu).'), p.id, 'build'); checkWin(st); break;
       }
       case 'replace': {
         var rt = T(st, a.tid), old = rt.blds[a.idx];

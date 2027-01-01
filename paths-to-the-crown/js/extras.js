@@ -56,7 +56,7 @@
   // REFONTE : le blason du joueur à côté de son nom, pour ne pas dépendre de la couleur seule
   function ecu(id) { var st = FOF.currentState && FOF.currentState(), q = st && st.players.filter(function (p) { return p.color === id; })[0]; return q && FOF.Table ? FOF.Table.blason({ color: function () { return hex(id); } }, q.id, 18) : ''; }
   function renderChat() {
-    var b = $('chatBtn'); if (b) b.innerHTML = FOF.ic('chat', 17) + (chat.unread ? '<span class="badge">' + chat.unread + '</span>' : '');
+    var b = $('chatBtn'); if (b) b.innerHTML = FOF.ic('chat', 17) + (chat.unread ? '<span class="badge">' + (chat.unread > 99 ? '99+' : chat.unread) + '</span>' : '');
     var list = $('chatList'); if (!list) return;
     list.innerHTML = chat.msgs.map(function (m) { return '<div class="cmsg" style="--pc:' + hex(m.color) + '"><b>' + ecu(m.color) + esc(m.name) + '</b> ' + esc(m.msg) + '</div>'; }).join('') || '<div class="muted">Aucun message. Dites bonjour !</div>';
     list.scrollTop = list.scrollHeight;
@@ -86,6 +86,15 @@
   });
 
   /* ---------- v1.9.15 - habillage : « Encre et braise » par défaut, « Feutre et or » au choix ---------- */
+  // Le choix ne se propose qu'en Potato (demande du 01/01/2027) ; en Ultra et Normal, « Encre et braise » pour tous.
+  // La préférence reste en mémoire. 'partout' ou 'jamais' changent la règle sans toucher au reste.
+  var CHOIX_HABILLAGE = 'potato';
+  function auChoix() { return CHOIX_HABILLAGE === 'partout' || CHOIX_HABILLAGE === 'potato' && !document.documentElement.classList.contains('p3d'); }
+  function suivreNiveau() {
+    var h = document.documentElement, t = 'braise'; h.classList.toggle('habillages', auChoix());
+    if (auChoix()) try { t = localStorage.getItem('fof-theme') === 'feutre' ? 'feutre' : 'braise'; } catch (e) {}
+    if (h.dataset.theme !== t) { h.dataset.theme = t; majBoutonsHabillage(); if (FOF.rerender) FOF.rerender(); }
+  }
   var HABILLAGES = { braise: 'Encre et braise', feutre: 'Feutre et or' };
   function habillage() { var t = document.documentElement.dataset.theme; return HABILLAGES[t] ? t : 'braise'; }
   function majBoutonsHabillage() {
@@ -108,4 +117,6 @@
     FOF.setTheme(habillage() === 'braise' ? 'feutre' : 'braise');
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', majBoutonsHabillage); else majBoutonsHabillage();
+  var trois = null; function surNiveau() { var d = document.documentElement.classList.contains('p3d'); if (d !== trois) { trois = d; suivreNiveau(); } }
+  surNiveau(); new MutationObserver(surNiveau).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 })(window.FOF = window.FOF || {});

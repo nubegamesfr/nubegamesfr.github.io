@@ -8,3 +8,16 @@
 .ev-f{position:absolute;left:10px;top:-8px;width:34px;height:38px;display:grid;place-items:center;padding-bottom:4px;box-sizing:border-box;font:600 22px/1 Grenze,serif;color:#17102b;background:#ffe9d2;clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%)}
 .ev-p>span{margin-top:3px;max-width:118px;padding:1px 9px 3px;border-radius:6px;background:rgba(23,16,43,.92);color:#ffe9d2;font:600 18px/1.02 Grenze,serif;text-align:center;text-wrap:balance}.ev-p small{display:block;font:500 16px/1 Grenze,serif;color:#f2c879}
 @media(max-width:699px){.ev-p{left:-42px;width:84px}.ev-m{width:62px;height:62px;padding:7px;border-width:3px}.ev-f{left:2px;width:30px;height:34px;font-size:20px}.ev-p>span{font-size:16px;max-width:82px;padding:1px 5px 2px}}
+/* ---- lire les cartes d'une pile (v1.9.36) ---- */
+#eventail.on.pret:not(.inerte) .ev-p{pointer-events:auto;cursor:pointer}#eventail.on.pret:not(.inerte) .ev-p:hover .ev-m{outline:4px solid #e02234;outline-offset:2px}
+#evCarte{position:fixed;z-index:61;width:300px;pointer-events:none;filter:drop-shadow(0 14px 26px #0a0614)}#evCarte[hidden],#lecteur[hidden]{display:none}#evCarte:has(.chef){width:400px}
+#lecteur{position:fixed;inset:0;z-index:39;display:flex;align-items:center;justify-content:center;padding:16px;background:#0e081cd9}
+.l-c{display:flex;flex-direction:column;max-width:min(1290px,100%);max-height:100%;min-width:0;background:#17102b;color:#ffe9d2;border-top:8px solid var(--pc);padding:18px 22px 20px;box-sizing:border-box}
+.l-c h2{margin:0;font:600 40px/1 var(--titre,'Grenze Gotisch',serif);color:#ffe9d2}.l-c header p{margin:2px 0 14px;font:400 20px/1.2 Grenze,serif;color:#ffe9d2}
+.l-l{display:flex;flex-wrap:wrap;gap:16px;overflow:auto;padding:6px;min-height:0;align-items:flex-start}.l-l .lc{width:270px;flex:none}.l-l .lc.chef{width:340px}.l-l .vu{outline:5px solid #e02234;outline-offset:1px;align-self:flex-start}.l-e{margin:4px 0 0;font:400 18px/1.1 Grenze,serif;color:#f2c879;text-align:center}
+:is(#lecteur,#evCarte) .ucard :is(.txt,.ft,.ft small),:is(#lecteur,#evCarte) .hero .power{font-size:18px}
+html.table body #lecteur .btn.l-x{align-self:flex-end;margin-top:14px;min-width:150px;min-height:54px;border:0;border-radius:0;background:url(../assets/charte/r_bouton.webp) 0 0/100% 100% no-repeat;color:#fff;font:600 22px/1 Grenze,serif;box-shadow:none}
+.pc-row[data-lire]{cursor:pointer}.pc-row .lire{min-height:36px;padding:0 4px;background:none;border:0;color:inherit;font:500 18px/1 Grenze,serif;text-decoration:underline;text-decoration-color:#e02234;text-decoration-thickness:2px;text-underline-offset:5px;cursor:pointer}
+@media (pointer:coarse){.pc-row .lire{min-height:44px}}
+@media (max-width:699px){#lecteur{padding:0;align-items:flex-end}.l-c{width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.l-l{flex-wrap:nowrap;scroll-snap-type:x mandatory;margin:0 -16px;padding:6px 16px}.l-l .lc{width:min(270px,78vw);scroll-snap-align:center}.l-l .lc.chef{width:86vw}.l-l.une{justify-content:center}html.table body #lecteur .btn.l-x{align-self:stretch;min-height:60px}}
+@media (min-width:700px){.l-l.tas .ucard .art{height:92px;aspect-ratio:auto}}

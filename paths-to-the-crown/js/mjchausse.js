@@ -5,12 +5,13 @@
    Clic sur un chiffre entouré d'assez de bannières : sonde tous ses voisins. */
 (function (FOF) {
   'use strict';
+  var TACTILE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // au doigt, pas de clic droit : on nomme le bouton
   var NIVEAUX = {
     ecuyer:    { nom: 'Écuyer',    l: 9, h: 9,  pieges: 10 },
     chevalier: { nom: 'Chevalier', l: 9, h: 13, pieges: 20 },
     seigneur:  { nom: 'Seigneur',  l: 9, h: 16, pieges: 30 }
   };
-  FOF.Minijeux.enregistrer({ id: 'chausse', nom: 'Chausse-trapes (démineur)', regles: '<p>Le pré cache des pièges. Il faut sonder toutes les parcelles sans piège.</p><p>Clic : sonder une parcelle. Un chiffre indique combien de pièges touchent cette parcelle (y compris en diagonale). Rien autour : les parcelles voisines s’ouvrent d’elles-mêmes.</p><p>Clic droit, ou le mode bannière : planter une bannière là où vous pensez qu’il y a un piège. Clic sur un chiffre qui a déjà assez de bannières autour : sonde toutes les autres parcelles voisines.</p><p>Sonder un piège fait perdre la partie.</p>', ic: 'trap', creer: function (api) {
+  FOF.Minijeux.enregistrer({ id: 'chausse', nom: 'Chausse-trapes (démineur)', regles: '<p>Le pré cache des pièges. Il faut sonder toutes les parcelles sans piège.</p><p>Clic : sonder une parcelle. Un chiffre indique combien de pièges touchent cette parcelle (y compris en diagonale). Rien autour : les parcelles voisines s’ouvrent d’elles-mêmes.</p><p>' + (TACTILE ? 'Touchez le bouton Bannière, puis une parcelle' : 'Clic droit, ou le mode bannière') + ' : planter une bannière là où vous pensez qu’il y a un piège. Clic sur un chiffre qui a déjà assez de bannières autour : sonde toutes les autres parcelles voisines.</p><p>Sonder un piège fait perdre la partie.</p>', ic: 'trap', creer: function (api) {
     var niveau = api.lire('chausse-niveau', 'ecuyer'); if (!NIVEAUX[niveau]) niveau = 'ecuyer';
     var modeBanniere = false, jeu = null, chrono = api.chrono();
 
@@ -78,7 +79,7 @@
           '<select class="mj-niveau" aria-label="Difficulté">' + Object.keys(NIVEAUX).map(function (k) { return '<option value="' + k + '"' + (k === niveau ? ' selected' : '') + '>' + NIVEAUX[k].nom + '</option>'; }).join('') + '</select></div>');
         h.push('<div class="mj-barre"><span title="Bannières restant à planter">' + FOF.ic('flag', 13) + ' <b>' + (jeu.pieges - jeu.bannieres) + '</b></span>' +
           '<span class="mj-temps" title="Temps">' + FOF.ic('hourglass', 13) + ' <b>' + api.duree(chrono.ms()) + '</b></span>' +
-          '<button type="button" class="mj-mode' + (modeBanniere ? ' on' : '') + '" aria-pressed="' + modeBanniere + '" title="Mode bannière : un clic plante une bannière (utile au pavé tactile)">' + FOF.ic('flag', 13) + '</button>' +
+          '<button type="button" class="mj-mode' + (modeBanniere ? ' on' : '') + '" aria-pressed="' + modeBanniere + '" title="Mode bannière : un clic plante une bannière (utile au pavé tactile)">' + FOF.ic('flag', 13) + (TACTILE ? ' <span>Bannière</span>' : '') + '</button>' +
           '<button type="button" class="mj-neuf" title="Nouveau pré">' + FOF.ic('restart', 13) + '</button></div>');
         h.push('<div class="mj-grille" style="--l:' + jeu.l + '" role="grid" aria-label="Pré de ' + jeu.l + ' sur ' + jeu.h + ', ' + jeu.pieges + ' chausse-trapes">');
         jeu.cases.forEach(function (c, i) {
@@ -91,8 +92,8 @@
         h.push('</div>');
         var pied = jeu.fini === 'gagne' ? '<b>Pré traversé en ' + api.duree(chrono.ms()) + '.</b>' + (jeu.record ? ' Nouveau record.' : '')
           : jeu.fini === 'perdu' ? '<b>Pris au piège.</b> Un nouveau pré ?'
-          : !jeu.pret ? 'Sondez une parcelle pour commencer. Clic droit : bannière.'
-          : rec ? 'Record ' + NIVEAUX[niveau].nom.toLowerCase() + ' : ' + api.duree(rec) : 'Clic droit : bannière. Clic sur un chiffre : sonder autour.';
+          : !jeu.pret ? 'Sondez une parcelle pour commencer.' + (TACTILE ? '' : ' Clic droit : bannière.')
+          : rec ? 'Record ' + NIVEAUX[niveau].nom.toLowerCase() + ' : ' + api.duree(rec) : TACTILE ? (modeBanniere ? 'Mode bannière : chaque appui plante ou retire une bannière.' : 'Bouton Bannière : marquer un piège. Appui sur un chiffre : sonder autour.') : 'Clic droit : bannière. Clic sur un chiffre : sonder autour.';
         h.push('<div class="mj-pied">' + pied + (jeu.fini ? ' <button type="button" class="mj-neuf mj-rejouer">Rejouer</button>' : '') + '</div>');
         return h.join('');
       },

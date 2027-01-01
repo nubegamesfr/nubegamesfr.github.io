@@ -104,7 +104,7 @@
     $('onlineNote').hidden = on;
     var saved = FOF.loadSaved(), sOn = FOF.loadOnline(), h = [];
     if (saved && !saved.winner) h.push('<button class="btn" type="button" data-resume="local">Resume local game (round ' + saved.round + ', ' + saved.players.length + ' players)</button>');
-    if (on && sOn) h.push('<button class="btn" type="button" data-resume="online">Revenir au salon ' + esc(sOn.code) + '</button>');
+    if (on && sOn) h.push('<button class="btn" type="button" data-resume="online">Return to room ' + esc(sOn.code) + '</button>');
     if (FOF.Blasons) h.push('<button class="btn mon-blason" type="button" data-blason="1">' + FOF.Blasons.html(FOF.Blasons.texte(FOF.Blasons.mien(), 'crimson', true), colorHex('crimson'), 30) + '<span>My crest</span></button>');
     $('resumeBox').innerHTML = h.join('');
   }

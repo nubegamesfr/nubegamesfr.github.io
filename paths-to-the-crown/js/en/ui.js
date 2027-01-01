@@ -52,7 +52,7 @@
   FOF.startUI = function (state, room) {
     st = state; sel = null; mode = null; pop = null; err = ''; modal = null; lastTurnShown = 0; zoom = 1; marketOpen = grandParDefaut(); humainVu = null; fitBox = null; zoomAuto = false; centrer = false; undoStack.length = 0; paused = false; document.body.classList.remove("paused");
     if (net) net.stop();
-    net = room || null; combatSig = sig(st.lastCombat); exclu = false;
+    net = room || null; combatSig = sig(st.lastCombat); exclu = false; combatVu = st.nCombats || 0; aVoir = [];
     if (!net) FOF.statsInit(st, 'local');
     $('setup').hidden = true; $('game').hidden = false; if (FOF.charger3D) FOF.charger3D();
     document.body.classList.toggle('online', !!net);
@@ -69,7 +69,9 @@
         if (moi && moi.bot && !exclu) { exclu = true; modal = { kind: 'exclu' }; }
         if (!myTurn()) { mode = null; if (modal && modal.kind === 'attack') modal = null; }
         var s2 = sig(st.lastCombat);
-        if (s2 !== combatSig) { combatSig = s2; if (st.lastCombat && !modal) modal = { kind: 'combat' }; }
+        if (s2 !== combatSig) { combatSig = s2; if (!st.combats && st.lastCombat && !modal) modal = { kind: 'combat', c: st.lastCombat }; }
+        // v1.9.36 : un combat où je suis engagé n'est jamais perdu ; si une fenêtre est ouverte, il passe juste après
+        (st.combats || []).forEach(function (x) { if (x.id > combatVu && (concerne(x) || !modal && !aVoir.length)) aVoir.push(x); }); combatVu = Math.max(combatVu, st.nCombats || 0);
         render();
       });
       net.start(1500);
@@ -79,6 +81,9 @@
   var exclu = false;   // v1.9.26 : ce joueur a été exclu par l'hôte (message montré une fois)
   var defSel = null;   // v1.9.19 : pièces sélectionnées dans la fenêtre de trésor à découvert
   function sig(c) { return c ? JSON.stringify([c.loc, c.att, c.def, c.rolls, c.n]) : ''; }
+  var combatVu = 0, aVoir = [], roulT = null;
+  function concerne(c) { return [c.att, c.def].some(function (i) { var q = st.players[i]; return q && (net ? net.seatIndex() === i : !q.bot); }); }
+  function combatActuel() { return modal && modal.kind === 'combat' ? modal.c || st.lastCombat : null; }
   function actor() { var pd = st.pending[0]; return pd ? pd.pid : st.cur; }
   function isBotActor() { var w = st && st.players[actor()]; return !!(w && w.bot); }
   function myTurn() { if (isBotActor()) return false; return !net || net.seatIndex() === actor(); }
@@ -108,6 +113,8 @@
     FOF.statsTick(st);
     render(); save();
   }
+  // une défausse est toujours confirmée (demande du 01/01/2027)
+  function demander(cle, action, avant) { if (!FOF.Debut || !cle || !myTurn()) { modal = null; return dispatch(action); } modal = { kind: 'discardc', key: cle, action: action, avant: avant || null, tour: st.turnNo }; render(); }
   function dispatch(a, keepPop, force) {
     if (!force && !myTurn()) { err = isBotActor() ? 'The computer is playing…' : 'It’s not your turn.'; return render(); }
     var pushed = false, curAvant = st.cur;
@@ -123,7 +130,7 @@
       if (a.type === 'attack') combatSig = sig(st.lastCombat);
       if (net) net.pushState(st).then(function (ok) { if (!ok) { err = 'Sync: the game state was reloaded.'; render(); } }, function (e) { err = 'Connection lost: ' + e.message; render(); });
     }
-    if (a.type === 'attack' && !err) modal = { kind: 'combat' };
+    if (a.type === 'attack' && !err) { modal = { kind: 'combat', c: st.lastCombat }; combatVu = st.nCombats || 0; }
     if (a.type === 'nextPhase' || a.type === 'resolve') { mode = null; pop = null; }
     if (!keepPop && !err) pop = null;
     if (a.type === 'nextPhase' && st.phase === 'recruit') marketOpen = grandParDefaut();
@@ -176,7 +183,7 @@
   function plusieursHumains() { return !net && st.players.filter(function (q) { return !q.bot && q.alive; }).length > 1; }
   function tableCtx() {
     var aMoi = myTurn(), m = moiTable();
-    return { st: st, moi: m, aMoi: aMoi && !st.winner, acteur: actor(), net: net, mode: mode, grand: marketOpen && st.phase === 'recruit' && aMoi && !st.pending.length, tel: telephone(), color: color, err: pop ? '' : err, annulable: canUndo(), espion: espionBtn, effets: BLD_EFF, faire: PHASE_ING, minijeu: !!FOF.Minijeu && $('game').classList.contains('no-right') };
+    return { st: st, moi: m, aMoi: aMoi && !st.winner, acteur: actor(), net: net, mode: mode, grand: marketOpen && st.phase === 'recruit' && aMoi && !st.pending.length, tel: telephone(), color: color, err: pop ? '' : err, annulable: canUndo(), espion: espionBtn, effets: BLD_EFF, faire: PHASE_ING, minijeu: !!FOF.Minijeu && !FOF.Minijeu.ouvert, mjRepris: !!FOF.Minijeu && FOF.Minijeu.commence };
   }
   function renderBoard3D() {
     renderMarket();
@@ -209,6 +216,7 @@
   /* ================= rendu ================= */
   function render() {
     if (!st) return;
+    if (aVoir.length && (!modal || modal.kind === 'turn')) { if (modal) lastTurnShown = 0; modal = { kind: 'combat', c: aVoir.shift() }; if (sig(modal.c) !== sig(st.lastCombat) && FOF.sfx) FOF.sfx('dice3d'); }
     var viewModal = modal && (modal.kind === 'gloss' || modal.kind === 'deck' || modal.kind === 'help' || modal.kind === 'endstats' || modal.kind === 'hero' || modal.kind === 'edouardc' || modal.kind === 'yusufc' || modal.kind === 'settings' || modal.kind === 'capitalc' || modal.kind === 'replacec' || modal.kind === 'killc' || modal.kind === 'stack' || modal.kind === 'spy');
     // v1.9.24 - entre la fin du tour d'un joueur proche de la victoire et le début du tour suivant :
     // une annonce avec son portrait (créateur, 08/10/2026). Elle se ferme d'un clic ou seule après 4,5 s.
@@ -219,25 +227,32 @@
         annonceTour = st.turnNo; modal = { kind: 'proche', pid: pp.id, types: pres };
         if (procheT) clearTimeout(procheT);
         procheT = setTimeout(function () { procheT = null; if (modal && modal.kind === 'proche') { modal = null; render(); } }, 4500);
-      } else { lastTurnShown = st.turnNo; if ((!net || net.seatIndex() === st.cur) && !st.players[st.cur].bot && (!FOF.Table || plusieursHumains())) modal = { kind: 'turn' }; }
+      } else { lastTurnShown = st.turnNo; if ((!net || net.seatIndex() === st.cur) && !st.players[st.cur].bot && (!FOF.Table || FOF.Debut || plusieursHumains())) modal = { kind: 'turn' }; }
     }
-    if (st.winner && !viewModal) modal = { kind: 'victory' };
+    if (modal && (modal.kind === 'turn' || modal.kind === 'discardc' && !modal.spy) && (!myTurn() || modal.tour !== undefined && modal.tour !== st.turnNo)) modal = null;   // tour repris par un autre : on ne bloque rien
+    if (st.winner && !viewModal && !combatActuel()) modal = { kind: 'victory' };   // le combat décisif montre ses dés d'abord
     var pbtn = $('pauseBtn'); if (pbtn) pbtn.hidden = !!net || !!st.winner;
     var plbl = $('pauseLbl'); if (plbl) plbl.hidden = !paused || !!net || !!st.winner;
     var before = FOF.FX ? FOF.FX.before() : null;
-    renderHeader(); renderOpponents(); renderBoard(); renderMat(); renderRight(); renderModal(); renderEspionFlottant();
+    renderHeader(); majMinijeu(); renderOpponents();
+    try { renderBoard(); } catch (eB) { if (window.console) console.error('plateau', eB); }   // un souci de dessin ne doit jamais cacher une fenêtre (les dés, une décision)
+    renderMat(); renderRight(); renderModal(); renderEspionFlottant();
     var waiting = !st.winner && !myTurn();
-    document.body.classList.toggle('waiting', waiting);
+    document.body.classList.toggle('waiting', waiting); $('game').classList.toggle('joue', !waiting && !st.winner && !paused);
+    if (FOF.Debut) FOF.Debut.onglet(!waiting && !st.winner && !paused);
     document.body.style.setProperty('--wc', color(actor()));
     if (waiting) startWaitClock();
     tickWait();
+    if (FOF.Pouvoirs && FOF.Table) FOF.Pouvoirs.maj(tableCtx());
+    if (FOF.Capitales) FOF.Capitales.maj(st, color);
+    FOF.ditSurCarte = FOF.Conteur ? FOF.Conteur.voir(st, { moi: moiTable().id, aMoi: myTurn(), color: color }) : [];
     if (FOF.FX) FOF.FX.after(st, before, { color: color, myTurn: myTurn(), online: !!net, seat: net ? net.seatIndex() : null });
     // musique épique pendant les combats
     if (FOF.musicMode) {
       var battle = isBattle();
       // v1.9.15 : la musique de combat ne joue que tant que la fenêtre de combat est ouverte
       var vq = st.winner && st.players[st.winner.pid];   // victoire : pour celui qui gagne ; les autres n'entendent que la mer et le vent
-      FOF.musicMode(st.winner ? (vq && !vq.bot && (!net || net.seatIndex() === vq.id) ? 'victoire' : 'defaite') : battle ? 'battle' : 'calm');
+      FOF.musicMode(st.winner && !combatActuel() ? (vq && !vq.bot && (!net || net.seatIndex() === vq.id) ? 'victoire' : 'defaite') : battle ? 'battle' : 'calm');
     }
     updateSpeedBtn();
     scheduleBot();
@@ -247,7 +262,7 @@
   function isBattle() {
     if (!modal || (modal.kind !== 'attack' && modal.kind !== 'combat')) return false;
     if (modal.kind === 'attack') return true;
-    var c = st.lastCombat; if (!c) return false;
+    var c = combatActuel(); if (!c) return false;
     var hum = function (pid) { var q = st.players[pid]; return q && !q.bot && (!net || net.seatIndex() === pid); };
     return hum(c.att) || hum(c.def);
   }
@@ -284,11 +299,12 @@
   function scheduleBot() {
     if (botT || !botActive()) return;
     var delay = SPEED_MS[botSpeed] * (FOF.animOn === false ? 0.6 : 1);
-    if (modal && modal.kind === 'combat') delay = Math.max(1600, delay * 2.6);
+    if (modal && modal.kind === 'combat') delay = Math.max(1600, delay * 2.6, modal.fini ? (concerne(combatActuel()) ? 3200 : 900) - (Date.now() - modal.fini) : 0);
     botT = setTimeout(function () {
       botT = null; if (!botActive()) return;
       // v1.9.24 : le bot attend que tous les jets (égalités, Prêtresses) soient montrés
       if (modal && modal.kind === 'combat' && !FOF.combatRevele()) return;
+      if (modal && modal.kind === 'combat' && modal.fini && concerne(combatActuel()) && Date.now() - modal.fini < 3000) return scheduleBot();
       if (modal && modal.kind === 'proche') return;
       if (modal && modal.kind === 'combat') { modal = null; if (FOF.FX_flushGold) FOF.FX_flushGold(); }
       var a = FOF.botAct(st); if (!a) return;
@@ -325,8 +341,8 @@
   /* v1.9.11 - l'Espion se joue à tout moment, même au tour d'un autre : son bouton est dans le
      panneau des joueurs. En ligne, seul son propriétaire le voit ; en local, tout joueur humain. */
   function peutAgirPour(pid) { var q = st.players[pid]; return !!q && q.alive && !q.bot && !st.winner && (!net || net.seatIndex() === pid); }
-  function espionBtn(p) {
-    if (!peutAgirPour(p.id)) return '';
+  function espionBtn(p, voile) {
+    if (!peutAgirPour(p.id) || FOF.Pouvoirs && !voile && p.id === moiTable().id) return '';   // le mien est un vrai bouton au-dessus de ma bande (pouvoirs.js)
     var vu = st.spies && st.spies[p.id];
     if (vu) return '<button class="btn small gold spy-btn" data-spyview="' + p.id + '">' + FOF.ic('cards', 13) + ' Spied card</button>';
     if (!FOF.army(st, p.id).some(function (u) { return u.key === 'espion'; })) return '';
@@ -336,13 +352,15 @@
      attente...), son voile recouvrait le panneau des joueurs et le bouton de l'Espion ne répondait
      plus (vérifié en test : clic bloqué dans les cinq situations). Le bouton est alors reproduit
      au-dessus du voile, en bas à gauche de l'écran. */
+  function deNom(n) { return (/^[AEIOUYHÀÂÉÈÊËÎÔ]/i.test(n) ? 'd’' : 'de ') + esc(n); }
   function renderEspionFlottant() {
     var el = $('spyFab');
     if (!el) { el = document.createElement('div'); el.id = 'spyFab'; el.className = 'spy-fab'; document.body.appendChild(el); }
     var voile = !$('modal').hidden && !(modal && modal.kind === 'spy');
     var plusieurs = !net && st.players.filter(function (q) { return !q.bot; }).length > 1;
     var h = voile ? st.players.map(function (q) {
-      var b = espionBtn(q); if (!b) return '';
+      if (FOF.Pouvoirs && q.id === st.cur && document.querySelector('#modal .modal.debut')) return '';   // déjà dans la fenêtre de début de tour
+      var b = espionBtn(q, true); if (!b) return '';
       return plusieurs ? b.replace('</button>', ' <small>(' + esc(q.name) + ')</small></button>') : b;
     }).join('') : '';
     el.innerHTML = h; el.hidden = !h;
@@ -489,7 +507,7 @@
       });
       if (K !== 1) out.push('</g>');
       if (hasMallet) {
-        mallets.push('<g class="mallet" data-tloc="t' + t.id + '" transform="translate(' + (a.x + ((nb ? gx0 + groupW + 11 : a.x) - a.x) * K) + ' ' + (a.y - 8.5 * K) + ') scale(' + K + ')"><g class="bob"><circle r="9" fill="#f7efd9" stroke="#8a5a2b" stroke-width="1.4"/><g transform="rotate(-35)"><rect x="-1.2" y="-2" width="2.4" height="10" rx="1" fill="#9a6a3a" stroke="#4a2f16" stroke-width=".6"/><rect x="-5.5" y="-6.5" width="11" height="5.5" rx="1.4" fill="#c08a52" stroke="#4a2f16" stroke-width=".7"/><line x1="-2.5" y1="-6.3" x2="-2.5" y2="-1.2" stroke="#4a2f16" stroke-width=".5"/><line x1="2.5" y1="-6.3" x2="2.5" y2="-1.2" stroke="#4a2f16" stroke-width=".5"/></g><title>Build here</title></g></g>');
+        mallets.push('<g class="mallet" data-tloc="t' + t.id + '" transform="translate(' + (a.x + ((nb ? gx0 + groupW + 11 : a.x) - a.x) * K) + ' ' + (a.y - 8.5 * K) + ') scale(' + K + ')"><g class="bob"><circle r="9.6" fill="#17102b"/><circle r="8.7" fill="#ffe9d2"/><g transform="rotate(31) translate(-6.9 -6.2)">' + FOF.ic('hammer', 40).replace('width="40" height="40"', 'width="13.6" height="13.6" color="#17102b"') + '</g><title>Construire ici</title></g></g>');
       }
     });
     // pions
@@ -544,7 +562,8 @@
             (ua ? '<image href="' + ua + '" x="-10.5" y="-10.5" width="21" height="21" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + (el ? 'cl' + it.owner : 'clu') + ')"/>' : '<text y="3" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">' + esc(FOF.unitDef(it.key).name.slice(0, 2)) + '</text>') +
             (el ? '<circle class="ring" r="11.5" fill="none" stroke="' + ringC + '" stroke-width="' + ringW + '"/>' : '<rect class="ring" x="-9.5" y="-9.5" width="19" height="19" rx="3.5" fill="none" stroke="' + ringC + '" stroke-width="' + ringW + '"/>');
         }
-        if (it.leader && seul) g += '<circle cx="9" cy="-9" r="4.2" fill="#f1d488" stroke="#2a2218" stroke-width=".8"/><text x="9" y="-8.6" class="mvbadge" style="font-size:5.5px">♛</text>';
+        if (it.leader && st.players[gr.owner].tyran) g += '<path d="M-8 -10 L-9.5 -20 L-4.5 -15 L0 -22 L4.5 -15 L9.5 -20 L8 -10 Z" fill="#17102b" stroke="#e02234" stroke-width="2" stroke-linejoin="round"/>';   // couronne noire et rouge du tyran
+        else if (it.leader && seul) g += '<circle cx="9" cy="-9" r="4.2" fill="#f1d488" stroke="#2a2218" stroke-width=".8"/><text x="9" y="-8.6" class="mvbadge" style="font-size:5.5px">♛</text>';
         if (!seul) g += '<circle cx="9" cy="9" r="4.8" fill="#201b14" stroke="' + col + '" stroke-width="1.1"/><text x="9" y="9.3" class="mvbadge" style="fill:#f1d488;font-size:6px">' + gr.list.length + '</text>';
         if (nMob) { var ml = seul ? (it.leader ? p.lMovesLeft : it.movesLeft) : nMob; g += '<circle cx="-9" cy="9" r="4.6" fill="#4aa43d" stroke="#1d3a17" stroke-width=".8"/>' + (seul ? '<text x="-9" y="9.3" class="mvbadge" style="fill:#fff">' + ml + '</text>' : ''); }
         if (gr.pw > 0) g += '<circle cx="-9" cy="-9" r="5" fill="#c8413a" stroke="#2a1512" stroke-width=".9"/><text x="-9" y="-8.6" class="mvbadge" style="fill:#fff;font-size:6px">' + gr.pw + '</text>';
@@ -691,12 +710,13 @@
     if (!tk) { if (FOF.eventail) FOF.eventail.fermer(); if (!pt.hidden) { pt.hidden = true; pt.dataset.k = ''; } return; }
     montrerPile(tk.dataset.tloc, +tk.dataset.own, tk.getBoundingClientRect());
   });
+  var auDoigt = false; document.addEventListener('pointerdown', function (e) { auDoigt = e.pointerType === 'touch'; }, true); document.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') auDoigt = false; }, true);
   function cacherPile() { if (FOF.eventail) FOF.eventail.fermer(); var pt = $('pileTip'); if (pt && !pt.hidden) { pt.hidden = true; pt.dataset.k = ''; } }
   function montrerPile(loc, own, r) {
     var pt = $('pileTip'), k = loc + ':' + own;
     var gr = ((FOF.groupesPions || {})[loc] || []).filter(function (g) { return g.owner === own; })[0];
-    if (!gr) return;
-    if (gr.list.length > 1 && FOF.eventail) { pt.hidden = true; pt.dataset.k = ''; return FOF.eventail.ouvrir(st, loc, own, gr, r, color(own)); } if (FOF.eventail) FOF.eventail.fermer();
+    if (!gr || auDoigt) return;   // v1.9.36 : au doigt, l'appui ouvre la fiche de la case, avec chaque carte à lire
+    if (gr.list.length > 1 && FOF.eventail) { pt.hidden = true; pt.dataset.k = ''; return FOF.eventail.ouvrir(st, loc, own, gr, r, color(own), !!mode); } if (FOF.eventail) FOF.eventail.fermer();
     var ht = $('hoverTip'); if (ht) ht.hidden = true;
     if (pt.dataset.k !== k) {
       var q = st.players[own], cartes = gr.list.map(function (it) {
@@ -836,6 +856,7 @@
     }
     if (FOF.attackTargets(st, radial.loc).length) items.push('<button class="rbtn attack" data-attack="' + radial.loc + '"><b>' + FOF.ic('swords', 22) + '</b><span>Attack</span></button>');
     }
+    if (FOF.eventail) items.push(FOF.eventail.bouton(radial.loc, p.id, radial.pile ? '' : u ? u.uid : 'L'));
     items.push('<button class="rbtn close" data-closeradial="1"><b>' + FOF.ic('close', 18) + '</b><span>Close</span></button>');
     // rayon réduit sur téléphone : à 78 px le menu couvrait un tiers de la carte
     var KR = st.map.hist ? 1.2 : 1;   // v1.9.19 : infobulles agrandies avec les pions sur la carte historique
@@ -889,14 +910,17 @@
     FOF.unitsAt(st, loc, p.id).forEach(function (u) { rows.push(unitRow(p, u, t)); });
     st.players.forEach(function (q) {
       if (q.id === p.id) return;
-      if (q.lpos === loc) rows.push('<div class="pc-row" style="--pc:' + color(q.id) + '">' + FOF.heroImg(q.leader, '') + '<div class="t">' + esc(FOF.LEADERS[q.leader].name) + '<small>' + esc(q.name) + '’s leader</small></div></div>');
-      FOF.unitsAt(st, loc, q.id).forEach(function (u) { var a = FOF.unitArt(u.key); rows.push('<div class="pc-row" style="--pc:' + color(q.id) + '">' + (a ? '<img src="' + a + '" alt="">' : '') + '<div class="t">' + esc(FOF.unitDef(u.key).name) + '<small>' + esc(q.name) + '</small></div></div>'); });
+      if (q.lpos === loc) rows.push('<div class="pc-row" style="--pc:' + color(q.id) + '"' + lireA(loc, q.id, 'L') + '>' + FOF.heroImg(q.leader, '') + '<div class="t">' + esc(FOF.LEADERS[q.leader].name) + '<small>' + esc(q.name) + '’s leader</small></div>' + lireB(loc, q.id, 'L') + '</div>');
+      FOF.unitsAt(st, loc, q.id).forEach(function (u) { var a = FOF.unitArt(u.key); rows.push('<div class="pc-row" style="--pc:' + color(q.id) + '"' + lireA(loc, q.id, u.uid) + '>' + (a ? '<img src="' + a + '" alt="">' : '') + '<div class="t">' + esc(FOF.unitDef(u.key).name) + '<small>' + esc(q.name) + '</small></div>' + lireB(loc, q.id, u.uid) + '</div>'); });
     });
     h.push(rows.join(''));
     if (st.phase === 'military' && FOF.attackTargets(st, loc).length) h.push('<div style="margin-top:10px"><button class="btn attack-cta" data-attack="' + loc + '">' + FOF.ic('swords', 16) + ' Attack</button></div>');
     if (h.length <= 2 && !(t && t.blds.length)) return h.join('') + '<p class="muted" style="margin:0">Nothing to do here for now.</p>';
     return h.join('');
   }
+  // lire la carte complète d'un pion (voir eventail.js)
+  function lireA(loc, own, qui) { return FOF.eventail ? FOF.eventail.attr(loc, own, qui) : ''; }
+  function lireB(loc, own, qui) { return FOF.eventail ? FOF.eventail.lien(loc, own, qui) : ''; }
   function leaderRow(p, t) {
     var acts = [];
     if (st.phase === 'military') {
@@ -909,7 +933,7 @@
     }
     var info = p.lConq ? 'conquered this turn' : p.lFought ? 'fought' : (p.lMovesLeft || 0) + ' move';
     if (t && t.ctrl === null && st.phase === 'military' && !(p.lArr < st.turnNo && !p.lMoved)) info += ' · can conquer next turn if they stay here';
-    return '<div class="pc-row" style="--pc:' + color(p.id) + '">' + FOF.heroImg(p.leader, '') + '<div class="t"><b>' + esc(FOF.LEADERS[p.leader].name) + '</b><small>' + info + '</small></div>' + acts.join('') + '</div>';
+    return '<div class="pc-row" style="--pc:' + color(p.id) + '"' + lireA(p.lpos, p.id, 'L') + '>' + FOF.heroImg(p.leader, '') + '<div class="t"><b>' + esc(FOF.LEADERS[p.leader].name) + '</b><small>' + info + '</small></div>' + lireB(p.lpos, p.id, 'L') + acts.join('') + '</div>';
   }
   function unitRow(p, u, t) {
     var d = FOF.unitDef(u.key), acts = [], a = FOF.unitArt(u.key);
@@ -933,7 +957,8 @@
         acts.push('<button class="btn small primary" data-effect="' + u.uid + '" data-arg="' + i + '" title="' + (cout ? '-' + cout + ' Diplomacy' + (p.pact === q.id ? ', breaks the pact' : '') : 'free: target is a Tyrant') + '">Destroy: ' + esc(FOF.BUILDINGS[b.t].name) + (b.o !== t.ctrl ? ' (' + esc(q.name) + ')' : '') + (cout ? ' · -' + cout + ' dipl.' : '') + '</button>');
       });
     } else if (eff && st.phase === 'military') acts.push('<button class="btn small primary" data-effect="' + u.uid + '">' + esc(eff) + '</button>');
-    return '<div class="pc-row" style="--pc:' + color(p.id) + '">' + (a ? '<img src="' + a + '" alt="">' : '') + '<div class="t"><b>' + esc(d.name) + '</b><small>' + info + '</small></div>' + acts.join('') + '</div>';
+    var pq = FOF.Pouvoirs ? FOF.Pouvoirs.raison(st, u) : '';
+    return '<div class="pc-row" style="--pc:' + color(p.id) + '"' + lireA(u.pos, p.id, u.uid) + '>' + (a ? '<img src="' + a + '" alt="">' : '') + '<div class="t"><b>' + esc(d.name) + '</b><small>' + info + '</small>' + (pq ? '<small class="pq">' + esc(pq) + '</small>' : '') + '</div>' + lireB(u.pos, p.id, u.uid) + acts.join('') + '</div>';
   }
   // v1.8 : l'Ambassade n'avait pas d'entrée ici et s'affichait « undefined ».
   // [libellé court sous le bouton, infobulle au survol]
@@ -1106,11 +1131,13 @@
     if (err && !pop && !FOF.Table) h.push('<div class="box"><div class="err" style="margin:0">' + esc(err) + '</div></div>');
     h.push('<div class="box"><div class="section-title">Chronicle</div><div class="log">' + st.log.slice(-50).reverse().map(function (l) { return '<div style="--lc:' + (l.p === null ? '#555' : color(l.p)) + '">' + esc(l.m) + '</div>'; }).join('') + '</div></div>');
     setHTML($('rightLog'), h.join(''));
-    // v1.9.15 - Chausse-trapes : le pré apparaît sous la chronique pendant le tour des autres
-    if (FOF.Minijeu) {
-      FOF.Minijeu.monter($('minijeu'));
-      FOF.Minijeu.afficher(!st.winner && !paused && !myTurn());
-    }
+  }
+  // v1.9.36 - les mini-jeux ont leur fenêtre : permise pendant le tour des autres. Une simple réponse à donner
+  // (défense, choix) la cache le temps de répondre ; mon vrai tour la ferme. La partie en cours reste en mémoire.
+  function majMinijeu() {
+    if (!FOF.Minijeu) return;
+    FOF.Minijeu.monter($('minijeu'));
+    FOF.Minijeu.afficher(!st.winner && !paused && !myTurn(), !st.winner && st.cur !== moiTable().id);
   }
 
   /* ---------- modales ---------- */
@@ -1155,7 +1182,7 @@
   }
   function renderModal() {
     var el = $('modal'), pd = st.pending[0], h = null;
-    if (st.winner) {
+    if (st.winner && !combatActuel()) {
       var w = st.players[st.winner.pid], label = { mil: 'Military Victory', rel: 'Religious Victory', dip: 'Diplomatic Victory', survie: 'Last Leader Standing' }[st.winner.type];
       h = '<div class="modal victory" style="--pc:' + color(w.id) + '"><div class="vcrown">' + FOF.heroImg(w.leader) + '</div><div class="v-txt"><p class="verdict">' + label + '</p><h2>' + blas(w.id, 52) + '<span>' + esc(w.name) + '</span></h2><p class="muted">' + esc(FOF.LEADERS[w.leader].name) + ' · round ' + st.round + '</p><div class="actions"><button class="btn primary" data-act="newgame">Back to menu</button><button class="btn" data-endstats="1">Game stats</button></div></div></div>';
       if (modal && modal.kind === 'endstats') h = endStatsHTML();
@@ -1169,7 +1196,7 @@
         '<div class="spy-card">' + FOF.cardHTML(vs.key) + '</div>' +
         '<div class="actions"><button class="btn" data-spydecide="0">Leave it on the deck</button><button class="btn gold" data-spydecide="1">Discard it</button></div></div>'
         : '<div class="modal"><p>No spied card.</p><div class="actions"><button class="btn primary" data-close="1">Close</button></div></div>';
-    } else if (modal && modal.kind === 'combat' && st.lastCombat) h = combatHTML(st.lastCombat);
+    } else if (modal && modal.kind === 'combat' && combatActuel()) h = combatHTML(combatActuel());
     else if (pd && net && net.seatIndex() !== pd.pid && (pd.type === 'conquest' || pd.type === 'deficit' || pd.type === 'razeSlot')) h = '<div class="modal"><h2>Waiting</h2><p><b>' + esc(st.players[pd.pid].name) + '</b> is making a decision…</p></div>';
     else if (pd && pd.type === 'conquest') {
       var t = st.map.terr[pd.tid], d = st.players[pd.def];
@@ -1202,7 +1229,8 @@
             (b.o !== pd.pid ? '<br><small>belongs to ' + esc(st.players[b.o].name) + '</small>' : '') + '</button>';
         }).join('') + '</div></div>';
     } else if (modal && modal.kind === 'attack') h = attackHTML(modal);
-    else if (modal && modal.kind === 'turn') h = collectHTML();
+    else if (modal && modal.kind === 'turn') h = FOF.Debut ? FOF.Debut.html(tableCtx(), plusieursHumains()) : collectHTML();
+    else if (modal && modal.kind === 'discardc') h = FOF.Debut.defausse(FOF.unitDef(modal.key).name);
     else if (modal && modal.kind === 'killc') {
       var uk = st.units.filter(function (x) { return x.uid === modal.uid; })[0];
       h = uk ? '<div class="modal edouardc"><h2>' + FOF.ic('skull', 20) + ' Disband ' + esc(FOF.unitDef(uk.key).name) + '?</h2>' +
@@ -1282,7 +1310,7 @@
       var hpPills = (hp.tyran ? '<span class="pill tyran">Tyrant</span>' : '') + (hp.pact !== null ? '<span class="pill pact">Pact with ' + esc(st.players[hp.pact].name) + '</span>' : '') + (!hp.alive ? '<span class="pill">Eliminated</span>' : '');
       var hpArmee = FOF.army(st, hp.id).length;
       h = '<div class="modal hero-fiche"><h2 style="color:' + color(hp.id) + '">' + esc(hp.name) + '</h2>' +
-        '<div class="fiche-st st">' + statsJoueur(hp) + '<span title="Units in play">' + FOF.ic('swords', 14) + ' <b>' + hpArmee + '</b></span>' + hpPills + '</div>' + (FOF.reservesDe(st, hp.id).length ? '<p>Reserved: <b>' + FOF.reservesDe(st, hp.id).map(function (r) { return esc(FOF.unitDef(r.key).name); }).join(', ') + '</b></p>' : '') + FOF.heroHTML(hp.leader) +
+        '<div class="fiche-st st">' + statsJoueur(hp) + '<span title="Units in play">' + FOF.ic('swords', 14) + ' <b>' + hpArmee + '</b></span>' + hpPills + '</div>' + (FOF.Batailles ? FOF.Batailles.fiche(hp, hp.id === moiTable().id) : '') + (FOF.reservesDe(st, hp.id).length ? '<p>Reserved: <b>' + FOF.reservesDe(st, hp.id).map(function (r) { return esc(FOF.unitDef(r.key).name); }).join(', ') + '</b></p>' : '') + FOF.heroHTML(hp.leader) + (FOF.Pouvoirs && hp.id === moiTable().id ? FOF.Pouvoirs.fiche(tableCtx()) : '') +
         '<div class="actions">' + (exclurePossible ? '<button class="btn danger" data-kick="' + hp.id + '">Remove this player</button>' : '') + '<button class="btn primary" data-close="1">Close</button></div></div>';
     }
     else if (modal && modal.kind === 'exclu') {
@@ -1344,11 +1372,15 @@
     el.hidden = !h;
     // REFONTE - au clavier, la fenêtre ouverte prend la main et la rend en se fermant
     var cle = h ? (st.winner ? 'v' : '') + (modal ? modal.kind : '') + (pd ? pd.type : '') : '';
-    if (cle !== cleModale) { if (cle && !cleModale) avantModale = document.activeElement; cleModale = cle; if (cle) { var cad = el.querySelector('.modal'); cad.tabIndex = -1; cad.setAttribute('role', 'dialog'); cad.setAttribute('aria-modal', 'true'); cad.focus({ preventScroll: true }); } else if (avantModale && avantModale.isConnected) avantModale.focus({ preventScroll: true }); }
+    if (cle !== cleModale) { if (cle && !cleModale) avantModale = document.activeElement; cleModale = cle; if (cle) { var cad = el.querySelector('.modal'); cad.tabIndex = -1; cad.setAttribute('role', 'dialog'); cad.setAttribute('aria-modal', 'true'); (cad.querySelector('[data-defaut]') || cad).focus({ preventScroll: true }); } else if (avantModale && avantModale.isConnected) avantModale.focus({ preventScroll: true }); }
   }
   var cleModale = '', avantModale = null;
+  // début de tour et défausse : Échap ou un clic à côté referment sans rien faire
+  function passer() { if (!modal || (modal.kind !== 'turn' && modal.kind !== 'discardc')) return false; modal = modal.avant || null; render(); return true; }
+  document.addEventListener('click', function (e) { if (e.target.matches && (e.target.matches('#modal .modal-bg') || e.target.closest('#modal [data-passer]'))) passer(); });
   document.addEventListener('keydown', function (e) {
     var el = $('modal'); if (!el || el.hidden) return;
+    if (e.key === 'Escape' && passer()) { e.stopImmediatePropagation(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.die3d.clic')) { e.preventDefault(); e.target.click(); return; }
     if (e.key !== 'Tab') return;
     var L = [].filter.call(el.querySelectorAll('button:not(:disabled),a[href],input,select,[tabindex="0"]'), function (x) { return x.getClientRects().length; }); if (!L.length) { e.preventDefault(); return; }
@@ -1451,31 +1483,32 @@
   function peutCliquer(pid) { var q = st.players[pid]; return !!q && !q.bot && (!net || net.seatIndex() === pid); }
   var rerollT = null;
   function relancer() {
-    if (!modal || modal.kind !== 'combat' || !st.lastCombat) return;
-    var fr = combatFrames(st.lastCombat);
+    if (!combatActuel()) return;
+    var fr = combatFrames(combatActuel());
     if ((modal.f || 0) < fr.length - 1) {
-      modal.f = (modal.f || 0) + 1; if (FOF.sfx) FOF.sfx('dice3d');
+      modal.f = (modal.f || 0) + 1; modal.fini = 0; if (FOF.sfx) FOF.sfx('dice3d');
       if (modal.f >= fr.length - 1) {   // dernier jet : le cor ou le luth, comme pour un combat d'un seul jet
-        var c = st.lastCombat, mine = net ? (net.seatIndex() === c.att ? c.win : net.seatIndex() === c.def ? !c.win : null) : c.win;
+        var c = combatActuel(), mine = net ? (net.seatIndex() === c.att ? c.win : net.seatIndex() === c.def ? !c.win : null) : c.win;
         if (mine !== null && FOF.sfx) setTimeout(function () { FOF.sfx(mine ? 'win' : 'loss'); }, 1350);
       }
     }
     render();
   }
-  FOF.combatOuvert = function () { return !!(st && modal && modal.kind === 'combat' && st.lastCombat); };
-  FOF.combatRevele = function () { if (!st || !modal || modal.kind !== 'combat' || !st.lastCombat || st.lastCombat.auto) return true; return (modal.f || 0) >= combatFrames(st.lastCombat).length - 1; };
+  FOF.combatOuvert = function () { return !!(st && combatActuel()); };
+  FOF.combatRevele = function () { var c = st && combatActuel(); if (!c || c.auto || !c.rolls.length) return true; return !!modal.fini && (modal.f || 0) >= combatFrames(c).length - 1; };
   function combatHTML(c) {
     var a = st.players[c.att], d = st.players[c.def];
     if (c.auto || !c.rolls.length) return '<div class="modal battle awin"><h2>Battle of ' + esc(FOF.locName(st, c.loc)) + '</h2>' +
-      '<div class="verdict">' + esc(a.name) + ' wins</div><div>' + c.events.map(function (e) { return '<p>' + esc(e) + '</p>'; }).join('') + '</div>' + dipLignes(c) +
+      (FOF.Batailles ? FOF.Batailles.sansDe(a, d) : '') + '<div class="verdict">' + esc(a.name) + ' wins</div><div>' + c.events.map(function (e) { return '<p>' + esc(e) + '</p>'; }).join('') + '</div>' + dipLignes(c) +
       '<div class="actions"><button class="btn primary" data-close="1">Continue</button></div></div>';
-    var fr = combatFrames(c), fi = Math.min(modal && modal.f || 0, fr.length - 1), f = fr[fi], fin = fi >= fr.length - 1;
+    var fr = combatFrames(c), fi = Math.min(modal && modal.f || 0, fr.length - 1), f = fr[fi], fin = fi >= fr.length - 1 && !!modal.fini;   // v1.9.36 : rien ne dit qui gagne tant que les dés roulent
+    if (fi >= fr.length - 1 && !modal.fini && !roulT) { var mR = modal; roulT = setTimeout(function () { roulT = null; if (modal === mR) { modal.fini = Date.now(); render(); } else if (modal && modal.kind === 'combat') render(); }, 1500); }
     var w = f.wait, clic = w && peutCliquer(w.pid);
     if (w && !clic) { if (!rerollT) rerollT = setTimeout(function () { rerollT = null; relancer(); }, 1500); }
     var msgA = w && (w.side === 'a' || w.side === 'both') ? (clic ? w.msg+ '' : w.msg + '…') : '';
     var msgD = w && w.side === 'd' ? (clic ? w.msg+ '' : w.msg + '…') : '';
-    var optA = { still: fi > 0 && f.moved !== 'a' && f.moved !== undefined, clic: clic && w.side !== 'd', msg: msgA };
-    var optD = { still: fi > 0 && f.moved !== 'd' && f.moved !== undefined, clic: clic && w.side === 'd', msg: msgD };
+    var optA = { still: fin || fi > 0 && f.moved !== 'a' && f.moved !== undefined, clic: clic && w.side !== 'd', msg: msgA };
+    var optD = { still: fin || fi > 0 && f.moved !== 'd' && f.moved !== undefined, clic: clic && w.side === 'd', msg: msgD };
     var nRel = 0; for (var k = 0; k < fi; k++) if (fr[k].wait && fr[k].wait.side === 'both') nRel++;
     var notes = []; fr.slice(1, fi + 1).forEach(function (x) { if (x.moved) notes.push((x.moved === 'a' ? 'Priestess: ' + esc(a.name) : 'Priestess: ' + esc(d.name)) + ' rerolled (' + (x.moved === 'a' ? x.a : x.d) + ')'); });
     return '<div class="modal battle ' + (fin ? (c.win ? 'awin' : 'dwin') : 'pending') + '"><h2>Battle of ' + esc(FOF.locName(st, c.loc)) + '</h2><div class="duel">' + sideHTML(a, c.detA, c.A + f.a, f.a, c.unitsA, c.leadA, 0, optA) + '<div class="vs">' + FOF.ic('swords', 22) + '</div>' + sideHTML(d, c.detD, c.D + f.d, f.d, c.unitsD, c.leadD, 0, optD) + '</div>' +
@@ -1621,11 +1654,11 @@
     if (!st) return;
     if (radial && !e.target.closest('#radial')) radial = null;
     if (e.target.closest('#boardWrap') && !e.target.closest('#popover') && !e.target.closest('#radial')) { if (p3() ? !p3().aGlisse : !dragMoved) boardClick(e); return; }
-    var el = e.target.closest('[data-capitalgo],[data-replacego],[data-setstyle],[data-setspeed],[data-setanim],[data-setdes],[data-setqual],[data-pause],[data-resume],[data-surrender],[data-endstats],[data-closestats],[data-closeradial],[data-rpick],[data-rpop],[data-act],[data-buy],[data-reserve],[data-vreserve],[data-resrecrut],[data-resdrop],[data-discard],[data-move],[data-conquer],[data-pacify],[data-effect],[data-build],[data-replace],[data-capital],[data-cede],[data-attack],[data-close],[data-resolve],[data-dcoin],[data-defgo],[data-tsel],[data-go],[data-next],[data-closepop],[data-cancel],[data-mini],[data-hidemarket],[data-showmarket],[data-heroinfo],[data-collectgo],[data-undo],[data-release],[data-killgo],[data-stack],[data-backphase],[data-spy],[data-spyview],[data-spydecide],[data-reroll],[data-yusuf],[data-yusufgo],[data-closeproche],[data-kick],[data-kickgo],[data-collecte]');
+    var el = e.target.closest('[data-capitalgo],[data-replacego],[data-setstyle],[data-setspeed],[data-setanim],[data-setdes],[data-setqual],[data-pause],[data-resume],[data-surrender],[data-endstats],[data-closestats],[data-closeradial],[data-rpick],[data-rpop],[data-act],[data-buy],[data-reserve],[data-vreserve],[data-resrecrut],[data-resdrop],[data-discard],[data-defausseok],[data-move],[data-conquer],[data-pacify],[data-effect],[data-build],[data-replace],[data-capital],[data-cede],[data-attack],[data-close],[data-resolve],[data-dcoin],[data-defgo],[data-tsel],[data-go],[data-next],[data-closepop],[data-cancel],[data-mini],[data-hidemarket],[data-showmarket],[data-heroinfo],[data-collectgo],[data-undo],[data-release],[data-killgo],[data-stack],[data-backphase],[data-spy],[data-spyview],[data-spydecide],[data-reroll],[data-yusuf],[data-yusufgo],[data-closeproche],[data-kick],[data-kickgo],[data-collecte]');
     if (!el) return;
     var ds = el.dataset, p = FOF.cur(st);
     if (ds.closeproche) { if (procheT) { clearTimeout(procheT); procheT = null; } modal = null; return render(); }
-    if (ds.reroll) { var frR = st.lastCombat && combatFrames(st.lastCombat)[modal && modal.f || 0]; if (frR && frR.wait && peutCliquer(frR.wait.pid)) relancer(); return; }
+    if (ds.reroll) { var frR = combatActuel() && combatFrames(combatActuel())[modal.f || 0]; if (frR && frR.wait && peutCliquer(frR.wait.pid)) relancer(); return; }
     var VIEW = ds.undo || ds.release || ds.stack || ds.capital || ds.capitalgo || ds.setstyle !== undefined || ds.setspeed !== undefined || ds.setanim !== undefined || ds.setdes !== undefined || ds.setqual !== undefined || ds.pause || ds.resume || ds.surrender || ds.closeradial || ds.closepop || ds.vreserve || ds.cancel || ds.hidemarket || ds.showmarket || ds.close || ds.heroinfo || ds.endstats || ds.closestats || ds.act === 'newgame';
     if (FOF.sfx) FOF.sfx(clickSound(ds));
     if (ds.kick !== undefined) { modal = { kind: 'kickc', pid: +ds.kick }; return render(); }
@@ -1649,6 +1682,7 @@
     // Espion : action hors tour (force), puis la modale montre la carte à son seul propriétaire
     if (ds.spy !== undefined) { var spid = +ds.spy; if (net) return espionEnLigne({ type: 'spy', pid: spid }, function () { openOver('spy', { pid: spid }); render(); }); dispatch({ type: 'spy', pid: spid }, true, true); if (!err) openOver('spy', { pid: spid }); return; }
     if (ds.spyview !== undefined) return openOver('spy', { pid: +ds.spyview });
+    if (ds.spydecide === '1' && FOF.Debut && st.deck.length) { modal = { kind: 'discardc', key: st.deck[st.deck.length - 1], spy: true, avant: modal, action: { type: 'spyDecide', pid: modal.pid, discard: true } }; return render(); }
     if (ds.spydecide !== undefined) { var sm = modal, ad = { type: 'spyDecide', pid: sm.pid, discard: ds.spydecide === '1' }; modal = prevModal; prevModal = null; if (net) return espionEnLigne(ad); return dispatch(ad, true, true); }
     if (!VIEW && !myTurn()) { err = 'It’s not your turn.'; pop = null; return render(); }
     if (ds.undo) return undoMove();
@@ -1697,8 +1731,9 @@
     if (ds.reserve !== undefined) return dispatch({ type: 'reserveZone', slot: +ds.reserve });
     if (ds.vreserve) { modal = { kind: 'reserve', uid: +ds.vreserve }; return render(); }
     if (ds.resrecrut) { var rz = FOF.reservesDe(st, FOF.cur(st).id).filter(function (r) { return r.uid === +ds.resrecrut; })[0]; modal = null; return rz ? deployer(rz.key, { type: 'recruitReserve', uid: rz.uid }) : render(); }
-    if (ds.resdrop) { modal = null; return dispatch({ type: 'dropReserve', uid: +ds.resdrop }); }
-    if (ds.discard !== undefined) return dispatch({ type: 'discardZone', slot: +ds.discard });
+    if (ds.resdrop) { var aj = modal, rj = FOF.reservesDe(st, st.cur).filter(function (x) { return x.uid === +ds.resdrop; })[0]; if (!rj) return; return demander(rj.key, { type: 'dropReserve', uid: rj.uid }, aj); }
+    if (ds.discard !== undefined) return demander(st.zone[+ds.discard], { type: 'discardZone', slot: +ds.discard });
+    if (ds.defausseok && modal) { var aOk = modal.action, spyOk = modal.spy; modal = null; if (!spyOk) return dispatch(aOk); modal = prevModal; prevModal = null; return net ? espionEnLigne(aOk) : dispatch(aOk, true, true); }
     if (ds.mini) {
       var u = st.units.filter(function (x) { return x.uid === +ds.mini; })[0]; if (!u) return;
       sel = u.pos; pop = null;
@@ -1729,14 +1764,14 @@
       return render();
     }
     if (ds.defgo) { var cD = defSel ? defSel.c : {}; defSel = null; return dispatch({ type: 'deficitTake', coins: cD }); }
-    if (ds.close) { modal = null; render(); if (FOF.FX_flushGold) FOF.FX_flushGold(); return; }
+    if (ds.close) { var finC = st.winner && combatActuel(); modal = null; render(); if (finC && FOF.sonVictoire) FOF.sonVictoire(st.winner.type); if (FOF.FX_flushGold) FOF.FX_flushGold(); return; }
   });
   function clickSound(ds) {
     if (ds.next) return st.phase === 'build' ? 'bell' : 'page';
     if (ds.collectgo) return 'page';
     if (ds.reserve !== undefined) return 'reserve';
     if (ds.buy !== undefined || ds.resrecrut) return 'paiement';
-    if (ds.discard !== undefined || ds.resdrop) return 'card';
+    if (ds.defausseok) return 'card';
     if (ds.build || ds.replace || ds.capital) return 'mallet';
     if (ds.pacify || ds.act === 'edouard' || ds.act === 'edouardgo') return 'dip';
     if (ds.move || ds.mini) return 'select';

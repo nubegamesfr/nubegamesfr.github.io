@@ -91,8 +91,8 @@
      était lu dans les 4 dernières lignes de chronique : en ligne, un tour adverse en produit
      souvent plus, et l'annonce se perdait. Il est désormais détecté sur l'état des joueurs, et
      s'affiche aussi quand les animations sont réduites (version fixe). Un clic le ferme. */
-  function tyranPop(p, fixe) {
-    if (!p) return;
+  function tyranPop(p, fixe, moi) {
+    if (!p) return; if (FOF.Batailles) return FOF.Batailles.tyran(p, moi, fixe);
     document.querySelectorAll('.fx-tyran').forEach(function (e) { e.remove(); });
     var el = document.createElement('div'); el.className = 'fx-tyran' + (fixe ? ' still' : '');
     el.setAttribute('role', 'alert');
@@ -140,7 +140,7 @@
       });
       if (st.winner) { tyransAttente.length = 0; document.querySelectorAll('.fx-tyran').forEach(function (e) { e.remove(); }); } // l'écran de victoire passe avant
       if (tyransAttente.length && !(FOF.combatOuvert && FOF.combatOuvert())) {
-        tyransAttente.splice(0).forEach(function (i) { tyranPop(st.players[i], reduce || FOF.animOn === false); FOF.sfx && FOF.sfx('tyran'); });
+        tyransAttente.splice(0).forEach(function (i) { tyranPop(st.players[i], reduce || FOF.animOn === false, o.online ? o.seat === i : !st.players[i].bot && st.players.filter(function (q) { return !q.bot; }).length === 1); FOF.sfx && FOF.sfx('tyran'); });
       }
       if (reduce || !prev || prev.seed !== cur.seed) { prev = cur; return; }
       var anim = FOF.animOn !== false;
@@ -201,7 +201,7 @@
         // v1.9.1 : la grande carte centrale (sombre, 2,3 s, jusqu'à 80 % de largeur) n'apparaît plus
         // pendant le tour d'un autre joueur - l'événement est quand même annoncé, en bulle.
         if (r[1] === 'pop' && !popped && aMoi && anim) { pop(l.m, r[2], r[3], col); popped = true; snd.push(r[3] === 'bad' ? 'bad' : l.k === 'pact' ? 'dip' : 'conquer'); }
-        else toast(l.m, r[2], r[3], col);
+        else if (!FOF.ditSurCarte || FOF.ditSurCarte.indexOf(l) < 0) toast(l.m, r[2], r[3], col);   // déjà raconté sur la carte
         if (l.k === 'recruit') snd.push('recruit');
         if (l.k === 'build') snd.push('build');
         if (l.k === 'dip+') snd.push('dip');
@@ -212,7 +212,7 @@
       if (cur.turnNo !== prev.turnNo && humain && !cur.winner) { FOF.sfx('turn'); if (gain > 0) setTimeout(function () { FOF.sfx(gain > 1 ? 'coins' : 'coin'); }, 700); }
       if (cur.combat && cur.combat !== prev.combat) {
         var c = st.lastCombat, mine = o.online ? (o.seat === c.att ? c.win : o.seat === c.def ? !c.win : null) : c.win;
-        FOF.sfx('dice3d'); if (mine !== null && !FOF.combatEnPlusieursFois(c)) setTimeout(function () { FOF.sfx(mine ? 'win' : 'loss'); }, 1350);   // v1.9.15 : plus de fracas d'épées, seulement les dés puis cor ou luth
+        if (!FOF.combatOuvert || FOF.combatOuvert()) FOF.sfx('dice3d'); if (FOF.combatOuvert && !FOF.combatOuvert()) {} else if (mine !== null && !FOF.combatEnPlusieursFois(c)) setTimeout(function () { FOF.sfx(mine ? 'win' : 'loss'); }, 1350);   // v1.9.15 : plus de fracas d'épées, seulement les dés puis cor ou luth
       } else if (cur.winner && !prev.winner) {
         // v1.9.24 : un son propre à chaque victoire (militaire, religieuse, diplomatique), pour tous
         if (FOF.sonVictoire) FOF.sonVictoire(st.winner.type);

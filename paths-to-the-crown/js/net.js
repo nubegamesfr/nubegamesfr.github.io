@@ -8,8 +8,10 @@
   function req(method, path, body, prefer) {
     var h = { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' };
     if (prefer) h.Prefer = prefer;
+    var envoi = Date.now();
     return fetch(C.supabaseUrl.replace(/\/$/, '') + '/rest/v1/' + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) {
+        if (FOF.horloge) FOF.horloge.note(r.headers.get('Date'), envoi, Date.now());   // l'heure du serveur, pour la musique commune
         if (r.status === 204) return null;
         return r.text().then(function (t) { var j = t ? JSON.parse(t) : null; if (!r.ok) { var e = new Error((j && j.message) || ('Erreur serveur ' + r.status)); e.status = r.status; e.code = j && j.code; throw e; } return j; });
       });
@@ -75,12 +77,12 @@
       if (r && (!self.row || r.version > self.row.version)) { self.row = r; self.emit(); }
     }).catch(function () {});
   };
-  Room.prototype.start = function (ms) { var self = this; this.stop(); this.timer = setInterval(function () { self.poll(); }, ms || 1500); };
+  Room.prototype.start = function (ms) { var self = this; this.stop(); this.timer = setInterval(function () { self.poll(); }, ms || 1500); if (FOF.horloge) FOF.horloge.regler(function () { return rpc('fof_room_get', { p_code: self.code, p_after: self.row ? self.row.version : -1 }); }); };
   Room.prototype.stop = function () { if (this.timer) clearInterval(this.timer); this.timer = null; };
   // écriture optimiste : on n'écrit que si personne n'a modifié le salon entre-temps
   Room.prototype.cas = function (patch) {
     var self = this, v = this.row.version;
-    this.busy = true;
+    this.busy = true; if (FOF.synchro) FOF.synchro.signer(patch);
     return rpc('fof_room_write', { p_code: this.code, p_sec: this.sec, p_version: v, p_patch: patch }).then(function (rows) {
       self.busy = false;
       var r = ligne(rows);

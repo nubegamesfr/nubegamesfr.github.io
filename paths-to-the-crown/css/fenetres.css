@@ -147,3 +147,14 @@ html.table[data-theme] #chatPanel .btn{min-height:46px;min-width:46px;border:0;b
 @media (max-width:620px){html.table[data-theme] #chatPanel{left:0;right:0;bottom:0;width:auto;max-width:none;height:62dvh;max-height:none;padding-bottom:env(safe-area-inset-bottom)}}
 /* annonce du Tyran, aux couleurs du jeu */
 html.table .fx-tyran{gap:10px;background:linear-gradient(#17102bb3,#17102bf5 32% 68%,#17102bb3);color:var(--parchemin)}html.table .fx-tyran .ty-crown{filter:none;color:var(--rouge);line-height:1}html.table .fx-tyran .ty-t{font:600 clamp(68px,9vw,132px)/.85 var(--titre);letter-spacing:0;color:var(--parchemin);text-shadow:none;border-bottom:8px solid var(--rouge);padding-bottom:18px;text-transform:none}html.table .fx-tyran .ty-n{font:600 30px/1.15 Grenze,serif;color:var(--parchemin);margin-top:8px}html.table .fx-tyran .ty-s{font:400 21px/1.35 Grenze,serif;color:var(--parchemin)}html.table .fx-tyran .ty-x{font:400 18px/1 Grenze,serif;letter-spacing:0;color:#d9c3c0}
+
+/* ---- début de tour : « À vous de jouer », le compte d'or, une ligne par rival ---- */
+html:not(.habillages) .theme-btn{display:none!important}
+html.table[data-theme] #modal .modal.debut{width:min(820px,100%);box-shadow:inset 0 9px var(--pc),0 24px 60px #000b;padding-top:34px}
+#modal .debut>header{display:flex;align-items:center;gap:22px;margin:0 0 20px}#modal .debut>header .blason{width:84px;height:100px;flex:none}
+html.table[data-theme] #modal .debut h2{margin:0;padding:0 0 16px;font-size:clamp(46px,8vw,78px);line-height:.9}html.table #modal .debut>header p{margin:6px 0 0;font-size:22px}
+#modal .db-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:34px}#modal .db-corps.seul{grid-template-columns:minmax(0,1fr)}
+#modal .debut ul{margin:0;padding:0;list-style:none}#modal .db-or li{display:flex;justify-content:space-between;gap:14px;padding:4px 0 6px;border-bottom:1px solid #ffe9d226;font-size:19px}#modal .db-or li b{font-weight:600}#modal .db-or .tot{border:0;font-size:22px;padding-top:8px}
+html.table #modal .db-net{margin:0 0 8px;font-size:22px}#modal .db-net b{font:600 58px/1 var(--titre);margin-right:6px}
+html.table[data-theme] #modal .db-autres h3{margin:0 0 10px;font:600 24px/1.1 Grenze,serif;letter-spacing:0;text-transform:none;color:inherit}#modal .db-autres li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;padding:7px 0 8px;font-size:19px;line-height:1.22;border-bottom:1px solid #ffe9d226}#modal .db-autres li .blason{width:28px;height:34px}
+@media (max-width:620px){#modal .db-corps{grid-template-columns:minmax(0,1fr);gap:18px}#modal .debut>header{gap:14px}#modal .debut>header .blason{width:60px;height:72px}html.table[data-theme] #modal .debut h2{font-size:46px}html.table #modal .db-net b{font-size:46px}html.table[data-theme] #modal .debut .actions{justify-content:stretch}html.table[data-theme] #modal .debut .actions .primary{flex:1}}

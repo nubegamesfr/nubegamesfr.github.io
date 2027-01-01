@@ -87,8 +87,8 @@
     var st = c.st, el = $('players'); el.dataset.n = st.players.length;
     poser(el, st.players.map(function (p) {
       var busy = p.id === c.acteur && p.alive && !st.winner && !c.aMoi;
-      var etats = (p.tyran ? '<span class="etat">Tyran</span>' : '') + (p.pact !== null ? '<span class="etat">Pacte</span>' : '') + (!p.alive ? '<span class="etat">Éliminé</span>' : '');
-      return '<div class="fanion' + (p.id === st.cur ? ' actif' : '') + (p.id === c.moi.id ? ' moi' : '') + (p.alive ? '' : ' mort') + (F.procheVictoire(st, p).length ? ' proche' : '') + '" style="--c:' + c.color(p.id) + '">' +
+      var etats = (p.tyran ? '<span class="etat tyran">' + F.ic('crown', 22) + 'Tyran</span>' : '') + (p.pact !== null ? '<span class="etat">Pacte</span>' : '') + (!p.alive ? '<span class="etat">Éliminé</span>' : '');
+      return '<div class="fanion' + (p.id === st.cur ? ' actif' : '') + (p.id === c.moi.id ? ' moi' : '') + (p.alive ? '' : ' mort') + (p.tyran ? ' tyran' : '') + (F.procheVictoire(st, p).length ? ' proche' : '') + '" style="--c:' + c.color(p.id) + '">' +
         '<button type="button" class="qui" data-heroinfo="' + p.id + '" title="Voir la fiche de ' + esc(F.LEADERS[p.leader].name) + '">' + (F.heroArt(p.leader) ? '<img class="heros" src="' + F.heroArt(p.leader) + '" alt="">' : '') +
         '<span class="nom">' + blason(c, p.id, 22) + '<b>' + esc(p.name) + '</b>' + or(p.gold) + '</span>' + buts(c, p) +
         (busy ? '<span class="pense" aria-label="réfléchit"><i></i><i></i><i></i></span>' : '') + '</button>' + (etats ? '<span class="etats">' + etats + '</span>' : '') + c.espion(p) + '</div>';
@@ -145,7 +145,7 @@
     if (c.err) h += '<p class="alerte" role="alert">' + F.ic('warn', 18) + esc(c.err) + '</p>';
     if (!c.aMoi) {
       var a = st.players[c.acteur], d = depuis(c, 3);
-      return h + '<p class="dit">' + blason(c, a.id, 22) + '<span><b>' + esc(a.name) + '</b> ' + c.faire[st.phase] + '</span></p>' + (d ? '<ul class="depuis">' + d + '</ul>' : '') + (c.minijeu ? '<button type="button" class="b2" data-panneau="1">Jouer à un mini-jeu en attendant</button>' : '');
+      return h + '<p class="dit">' + blason(c, a.id, 22) + '<span><b>' + esc(a.name) + '</b> ' + c.faire[st.phase] + '</span></p>' + (d ? '<ul class="depuis">' + d + '</ul>' : '') + (c.minijeu ? '<button type="button" class="b2" data-ttouvre="1">TicTocum</button><button type="button" class="b2" data-mjouvre="1">' + (c.mjRepris ? 'Reprendre le mini-jeu' : 'Jouer à un mini-jeu en attendant') + '</button>' : '');
     }
     if (st.phase === 'collect') {
       var q = st.collect, i = q ? q.inc : F.income(st, p), n = q ? q.net : F.netDe(i), dd = depuis(c, 3);
@@ -176,12 +176,12 @@
   }
   function bas(c) {
     var st = c.st, p = c.moi, cur = F.cur(st), a = st.players[c.acteur], h = '';
-    h += '<section class="a-moi" aria-label="Vous"><div class="bourse" title="Votre trésor, et ce qu’il gagne à chaque tour">' + or(p.gold) + '<small>' + revenu(c, p) + ' par tour</small></div>' + (c.tel ? buts(c, p) : '') + '<div class="troupes">' + troupes(c) + '</div></section>';
+    h += '<section class="a-moi" aria-label="Vous" data-tour="À vous de jouer"><div class="bourse" title="Votre trésor, et ce qu’il gagne à chaque tour">' + or(p.gold) + '<small>' + revenu(c, p) + ' par tour</small></div>' + (c.tel ? buts(c, p) : '') + '<div class="troupes">' + troupes(c) + '</div></section>';
     h += '<section class="centre">' + centre(c) + '</section><section class="fin">';
-    if (cur.leader === 'yusuf' && st.phase === 'recruit' && c.aMoi && !st.pending.length) h += '<button type="button" class="b2" data-yusuf="1"' + (cur.yusufUsed ? ' disabled title="Pouvoir déjà utilisé"' : ' title="Une fois par partie : 3 achats ce tour-ci"') + '>' + (cur.flags.yusuf ? 'Yusuf : 3 achats ce tour' : 'Yusuf : acheter 3 cartes') + '</button>';
-    if (cur.leader === 'edouard' && st.phase === 'collect' && c.aMoi) h += '<button type="button" class="b2" data-act="edouard"' + (cur.edouardUsed || cur.dip > F.EDOUARD_MAX || cur.gold < F.EDOUARD_COUT || cur.tyran || cur.attackedLast || cur.raidedLast ? ' disabled' : '') + '>Édouard : ' + F.EDOUARD_COUT + ' or contre 1 diplomatie</button>';
-    if (c.annulable) h += '<button type="button" class="b2" data-undo="1" title="Revenir avant votre dernière action (sauf combat, achat, défausse et Espion)">Annuler<span> la dernière action</span></button>';
-    h += '<button type="button" class="b go" data-next="1"' + (st.pending.length || st.winner || !c.aMoi ? ' disabled' : '') + '>' + (c.aMoi ? SUITE[st.phase] : 'Tour de ' + esc(a.name)) + '</button></section>';
+    if (!F.Pouvoirs && cur.leader === 'yusuf' && st.phase === 'recruit' && c.aMoi && !st.pending.length) h += '<button type="button" class="b2" data-yusuf="1"' + (cur.yusufUsed ? ' disabled title="Pouvoir déjà utilisé"' : ' title="Une fois par partie : 3 achats ce tour-ci"') + '>' + (cur.flags.yusuf ? 'Yusuf : 3 achats ce tour' : 'Yusuf : acheter 3 cartes') + '</button>';
+    if (!F.Pouvoirs && cur.leader === 'edouard' && st.phase === 'collect' && c.aMoi) h += '<button type="button" class="b2" data-act="edouard"' + (cur.edouardUsed || cur.dip > F.EDOUARD_MAX || cur.gold < F.EDOUARD_COUT || cur.tyran || cur.attackedLast || cur.raidedLast ? ' disabled' : '') + '>Édouard : ' + F.EDOUARD_COUT + ' or contre 1 diplomatie</button>';
+    if (c.annulable) h += '<button type="button" class="b2" data-undo="1" title="Revenir avant votre dernière action (sauf combat, achat, défausse et Espionne)">Annuler<span> la dernière action</span></button>';
+    h += '<button type="button" class="b go" data-next="1"' + (st.pending.length || st.winner || !c.aMoi ? ' disabled' : '') + '>' + (c.aMoi ? SUITE[st.phase] : (/^[AEIOUYHÉÈÊÂÎÔ]/i.test(a.name) ? 'Tour d’' : 'Tour de ') + esc(a.name)) + '</button></section>';
     var el = $('mat'); poser(el, h); el.style.setProperty('--c', c.color(p.id));
   }
 
@@ -191,7 +191,8 @@
     ['bar', 'left', 'right', 'mat', 'market'].forEach(function (k) { document.querySelectorAll('#game .' + k).forEach(function (e) { e.classList.remove(k); }); });
     var hd = document.querySelector('#game > header'), m = document.createElement('div'), t = document.createElement('div'), o = document.createElement('div');
     m.className = 't-menu'; m.id = 'tMenu'; t.className = 'tour'; o.className = 'outils';
-    t.append($('roundChip'), $('phases'), $('pauseLbl')); o.append($('chatBtn'), $('logBtn'), $('menuBtn'));
+    var mj = document.createElement('button'); mj.type = 'button'; mj.id = 'mjBtn'; mj.className = 'btn ghost'; mj.hidden = true; mj.setAttribute('aria-controls', 'mjFen'); mj.innerHTML = F.ic('dice', 18) + '<span class="mot" title="Jouer pendant le tour des autres">Mini-jeux</span>';
+    t.append($('roundChip'), $('phases'), $('pauseLbl')); o.append($('chatBtn'), mj, $('logBtn'), $('menuBtn'));
     ['helpBtn', 'glossBtn', 'deckBtn', 'setBtn', 'pauseBtn', 'bugBtn', 'themeBtn'].forEach(function (id) { m.append($(id)); }); m.append(hd.querySelector('.lang-btn'), $('newBtn'), $('flagBtn'));
     var lg = document.querySelector('#game .legend'); if (lg) m.append(lg);
     hd.replaceChildren(o, t, m); $('menuBtn').insertAdjacentHTML('beforeend', '<span class="mot">Menu</span>'); $('logBtn').lastChild.remove(); $('logBtn').insertAdjacentHTML('beforeend', '<span class="mot">Chronique</span>'); $('menuBtn').setAttribute('aria-controls', 'tMenu');

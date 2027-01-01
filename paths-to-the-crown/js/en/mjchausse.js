@@ -5,12 +5,13 @@
    Clic sur un chiffre entouré d'assez de bannières : sonde tous ses voisins. */
 (function (FOF) {
   'use strict';
+  var TACTILE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // au doigt, pas de clic droit : on nomme le bouton
   var NIVEAUX = {
     ecuyer:    { nom: 'Squire',    l: 9, h: 9,  pieges: 10 },
     chevalier: { nom: 'Knight', l: 9, h: 13, pieges: 20 },
     seigneur:  { nom: 'Lord',  l: 9, h: 16, pieges: 30 }
   };
-  FOF.Minijeux.enregistrer({ id: 'chausse', nom: 'Caltrops (minesweeper)', regles: '<p>The meadow hides traps. Probe every plot that has no trap.</p><p>Click: probe a plot. A number tells you how many traps touch that plot (diagonals included). Nothing around: the neighboring plots open by themselves.</p><p>Right-click, or banner mode: plant a banner where you think there’s a trap. Click a number that already has enough banners around it: probes all its other neighbors.</p><p>Probing a trap loses the game.</p>', ic: 'trap', creer: function (api) {
+  FOF.Minijeux.enregistrer({ id: 'chausse', nom: 'Caltrops (minesweeper)', regles: '<p>The meadow hides traps. Probe every plot that has no trap.</p><p>Click: probe a plot. A number tells you how many traps touch that plot (diagonals included). Nothing around: the neighboring plots open by themselves.</p><p>' + (TACTILE ? 'Tap the Banner button, then a plot' : 'Right-click, or banner mode') + ': plant a banner where you think there’s a trap. Click a number that already has enough banners around it: probes all its other neighbors.</p><p>Probing a trap loses the game.</p>', ic: 'trap', creer: function (api) {
     var niveau = api.lire('chausse-niveau', 'ecuyer'); if (!NIVEAUX[niveau]) niveau = 'ecuyer';
     var modeBanniere = false, jeu = null, chrono = api.chrono();
 
@@ -78,7 +79,7 @@
           '<select class="mj-niveau" aria-label="Difficulty">' + Object.keys(NIVEAUX).map(function (k) { return '<option value="' + k + '"' + (k === niveau ? ' selected' : '') + '>' + NIVEAUX[k].nom + '</option>'; }).join('') + '</select></div>');
         h.push('<div class="mj-barre"><span title="Banners left to plant">' + FOF.ic('flag', 13) + ' <b>' + (jeu.pieges - jeu.bannieres) + '</b></span>' +
           '<span class="mj-temps" title="Temps">' + FOF.ic('hourglass', 13) + ' <b>' + api.duree(chrono.ms()) + '</b></span>' +
-          '<button type="button" class="mj-mode' + (modeBanniere ? ' on' : '') + '" aria-pressed="' + modeBanniere + '" title="Banner mode: a click plants a banner (handy on a touchpad)">' + FOF.ic('flag', 13) + '</button>' +
+          '<button type="button" class="mj-mode' + (modeBanniere ? ' on' : '') + '" aria-pressed="' + modeBanniere + '" title="Banner mode: a click plants a banner (handy on a touchpad)">' + FOF.ic('flag', 13) + (TACTILE ? ' <span>Banner</span>' : '') + '</button>' +
           '<button type="button" class="mj-neuf" title="New meadow">' + FOF.ic('restart', 13) + '</button></div>');
         h.push('<div class="mj-grille" style="--l:' + jeu.l + '" role="grid" aria-label="Meadow, ' + jeu.l + ' by ' + jeu.h + ', ' + jeu.pieges + ' caltrops">');
         jeu.cases.forEach(function (c, i) {
@@ -91,8 +92,8 @@
         h.push('</div>');
         var pied = jeu.fini === 'gagne' ? '<b>Meadow crossed in ' + api.duree(chrono.ms()) + '.</b>' + (jeu.record ? ' New record.' : '')
           : jeu.fini === 'perdu' ? '<b>Caught in a trap.</b> Another meadow?'
-          : !jeu.pret ? 'Probe a plot to start. Right-click: banner.'
-          : rec ? 'Record (' + NIVEAUX[niveau].nom.toLowerCase() + '): ' + api.duree(rec) : 'Right-click: banner. Click a number: probe around it.';
+          : !jeu.pret ? 'Probe a plot to start.' + (TACTILE ? '' : ' Right-click: banner.')
+          : rec ? 'Record (' + NIVEAUX[niveau].nom.toLowerCase() + '): ' + api.duree(rec) : TACTILE ? (modeBanniere ? 'Banner mode: each tap plants or removes a banner.' : 'Banner button: mark a trap. Tap a number: probe around it.') : 'Right-click: banner. Click a number: probe around it.';
         h.push('<div class="mj-pied">' + pied + (jeu.fini ? ' <button type="button" class="mj-neuf mj-rejouer">Play again</button>' : '') + '</div>');
         return h.join('');
       },

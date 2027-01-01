@@ -1,4 +1,4 @@
-/* Paths to the Crown - le coin des mini-jeux (v1.9.16), sous la chronique, pendant le tour des autres.
+/* Paths to the Crown - la fenêtre des mini-jeux (v1.9.36), séparée de la chronique, pendant le tour des autres.
    Ce fichier est l'hôte : une rangée d'onglets, le jeu actif dessous. Chaque jeu vit dans son propre
    fichier (mjchausse.js, mjmoulin.js…) et s'enregistre avec FOF.Minijeux.enregistrer(def).
 
@@ -12,7 +12,7 @@
    le temps de la session ; seuls les records et le dernier jeu choisi vont dans le navigateur. */
 (function (FOF) {
   'use strict';
-  var defs = [], inst = {}, actif = null, root = null, visible = false, tic = null, aide = false;
+  var defs = [], inst = {}, actif = null, root = null, visible = false, tic = null, aide = false, fen = null, permis = false, voulu = false, commence = false;
   try { actif = localStorage.getItem('fof-mj-actif'); } catch (e) {}
 
   var api = {
@@ -77,7 +77,25 @@
     var j = inst[actif]; if (aide || !j || !j[nom]) return;
     if (j[nom](e)) rendre();
   }
+  function appliquer() {
+    var oui = permis && voulu, b = document.getElementById('mjBtn');
+    if (b) { b.hidden = !permis; b.setAttribute('aria-pressed', String(oui)); }
+    if (!root || oui === visible) return;
+    visible = oui; fen.hidden = !oui; document.getElementById('game').classList.toggle('mj-ouvert', oui);
+    if (oui) commence = true;
+    var j = courant();
+    if (j) { if (oui && !aide && j.reprise) j.reprise(); if (!oui && j.pause) j.pause(); }
+    clearInterval(tic); tic = oui ? setInterval(majTemps, 1000) : null;
+    if (oui) rendre();
+  }
+  function ouvrir(oui) { voulu = oui && permis; appliquer(); if (FOF.rerender) FOF.rerender(); }
   function brancher() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#mjBtn,[data-mjouvre],[data-mjferme]'); if (!b) return;
+      var oui = b.id === 'mjBtn' ? !visible : !!b.dataset.mjouvre; ouvrir(oui);
+      if (oui) { var c = document.querySelector('#telOnglets [data-onglet="carte"]:not([aria-current])'); if (c && document.documentElement.classList.contains('tel')) c.click(); var t = root.querySelector('.mj-onglet.on'); if (t) t.focus({ preventScroll: true }); }
+    });
+    fen.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); ouvrir(false); } });
     root.addEventListener('click', function (e) {
       var t = e.target.closest('[data-mjtab]'); if (t) { changer(t.dataset.mjtab); return; }
       if (e.target.closest('[data-mjaide]')) { aide = !aide; var ja = inst[actif]; if (ja) { if (aide && ja.pause) ja.pause(); if (!aide && ja.reprise) ja.reprise(); } rendre(); return; }
@@ -105,16 +123,9 @@
   };
   // interface attendue par ui.js
   FOF.Minijeu = {
-    monter: function (el) { if (root === el) return; root = el; brancher(); },
-    afficher: function (oui) {
-      if (!root) return;
-      oui = !!oui;
-      if (oui === visible) return;
-      visible = oui; root.hidden = !oui;
-      var j = courant();
-      if (j) { if (oui && j.reprise) j.reprise(); if (!oui && j.pause) j.pause(); }
-      clearInterval(tic); tic = oui ? setInterval(majTemps, 1000) : null;
-      if (oui) rendre();
-    }
+    monter: function (el) { if (root === el) return; root = el; fen = el.closest('#mjFen') || el; brancher(); },
+    get ouvert() { return visible; }, get commence() { return commence; }, get hauteur() { return visible ? fen.offsetHeight : 0; },
+    // oui : la fenêtre a le droit d'être là ; garde : on la retrouvera après une simple réponse
+    afficher: function (oui, garde) { permis = !!oui; if (!permis && !garde) voulu = false; appliquer(); }
   };
 })(window.FOF = window.FOF || {});

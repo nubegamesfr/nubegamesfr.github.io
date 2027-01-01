@@ -643,6 +643,7 @@
       res.dipBilan = { att: p.tyran ? null : p.dip - dipAvant, def: d.tyran ? null : d.dip - dipDef };
     }
     st.lastCombat = res;
+    st.nCombats = res.id = (st.nCombats || 0) + 1; st.combats = (st.combats || []).concat(res).slice(-3);   // v1.9.36 : gardés pour l'écran, même si le tour finit avant qu'on les ait vus
     log(st, p.name + ' launches an assault on ' + d.name + ' at ' + FOF.locName(st, loc) + (auto ? ': their special units are defeated without a fight.' : ': ' + (pv.A + ra) + ' against ' + (pv.D + rd) + ' - ' + (win ? 'the attackers prevail' : 'the defenders hold firm') + '.'), p.id, win ? 'attackwin' : 'attacklose');
     checkWin(st);
   }
@@ -881,9 +882,10 @@
         break;
       }
       case 'edouard':
+        // v1.9.36 : à tout moment de son tour, comme le dit sa carte, tant qu'il n'a pas attaqué (demandé le 01/01/2027)
         // v1.9.24 : tant qu'il a 5 de diplomatie ou moins (avant : 3), créateur 08/10/2026
-        if (p.leader !== 'edouard' || st.phase !== 'collect' || p.edouardUsed || p.dip > FOF.EDOUARD_MAX || p.gold < FOF.EDOUARD_COUT || p.tyran) throw new Error('Power unavailable.');
-        if (p.attackedLast || p.raidedLast) throw new Error('The foreign courts close their doors.');
+        if (p.leader !== 'edouard' || p.edouardUsed || p.dip > FOF.EDOUARD_MAX || p.gold < FOF.EDOUARD_COUT || p.tyran) throw new Error('Power unavailable.');
+        if (p.attackedLast || p.raidedLast || p.attackedNow || p.raidedNow) throw new Error('The foreign courts close their doors.');
         p.gold -= FOF.EDOUARD_COUT; p.flags.edouard = true; p.edouardUsed = true; gainDip(st, p, 1, 'Édouard the Wise'); checkWin(st); break;
       /* v1.9.24 - Yusuf le Marchand (créateur, 08/10/2026) : une fois par partie, pendant son recrutement,
          il peut acheter jusqu'à 3 cartes au lieu d'1, au prix normal, plafonds d'armée maintenus
