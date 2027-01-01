@@ -5,7 +5,7 @@ const [,,SRC,OUT]=process.argv;if(!SRC||!OUT||path.resolve(SRC)===path.resolve(O
 const J=path.join,lire=f=>fs.readFileSync(f,'utf8'),H=s=>crypto.createHash('sha256').update(s),court=s=>H(s).digest('hex').slice(0,10);
 // les fichiers .md cités par une page (crédits, sources des images) restent publics : les licences l'exigent
 const CITES=new Set();(function va(d){for(const e of fs.readdirSync(J(SRC,d),{withFileTypes:true})){const r=path.posix.join(d,e.name);if(e.name[0]==='.')continue;if(e.isDirectory())va(r);else if(/\.html$/.test(r))for(const m of lire(J(SRC,r)).matchAll(/href="(?!https?:)([^"#?]+\.md)"/g))CITES.add(m[1][0]==='/'?m[1].slice(1):path.posix.join(path.posix.dirname(r),m[1]))}})('');
-const PRIVE=/(^|\/)(\.git|\.github|node_modules|outils|_docs)(\/|$)|\.(md|map|sql|ps1|py)$|(^|\/)(bugs\.html|package(-lock)?\.json|\.gitignore)$/i;
+const PRIVE=/(^|\/)(\.git|\.github|node_modules|outils|_docs|functions)(\/|$)|\.(md|map|sql|ps1|py)$|(^|\/)(bugs\.html|package(-lock)?\.json|\.gitignore)$/i;
 const TIERS=/(^|\/)lib\//;                       // three.js (MIT) : copié tel quel, avec sa licence
 const HOTES='nubegames.fr www.nubegames.fr localhost 127.0.0.1 '+(process.env.HOTES_EN_PLUS||'');
 const GARDE=`(function(){var h=location.hostname;if(${JSON.stringify(HOTES.trim().split(/\s+/))}.indexOf(h)<0){location.replace('https://nubegames.fr'+location.pathname);return}
@@ -28,11 +28,14 @@ const textes=files.filter(f=>/\.(js|html)$/.test(f)).map(f=>[f,lire(J(SRC,f))]);
 const ecrit=(f,c)=>{fs.mkdirSync(path.dirname(J(OUT,f)),{recursive:true});fs.writeFileSync(J(OUT,f),c)};
 const inline=new Set();
 for(const [f,s0] of Object.entries(pages)){let s=s0;for(const b of Object.values(bundles))s=s.split(b.cle).join('/'+b.nom);
- for(const m of s.matchAll(/<script(?![^>]*(?:src=|ld\+json))[^>]*>([\s\S]*?)<\/script>/g))inline.add(`'sha256-${H(m[1]).digest('base64')}'`);ecrit(f,s)}
+ for(const m of s.matchAll(/<script(?![^>]*(?:src=|ld\+json))[^>]*>([\s\S]*?)<\/script>/g))inline.add(`'sha256-${H(m[1]).digest('base64')}'`);
+ // Cloudflare sert les pages sans .html : on aligne les liens internes, canonical, hreflang et og:url
+ s=s.replace(/((?:href|content)=")((?:https:\/\/nubegames\.fr)?\/[^"?#:]*?)\.html((?:#[^"]*)?")/g,'$1$2$3');ecrit(f,s)}
 for(const b of Object.values(bundles))ecrit(b.nom,b.code);
 for(const f of files){if(f.endsWith('.html'))continue;const a=J(SRC,f);
  if(f.endsWith('.js')&&!TIERS.test(f)){if(!seuls.has(f)){if(servis.has(f))continue;const n=path.basename(f);if(!textes.some(([g,t])=>g!==f&&t.includes(n))){inutiles.push(f);continue}}const c=lire(a),mod=/(^|\n|;)\s*(import|export)[\s{*'"]/.test(c);ecrit(f,mod?(await minify(c,{...T,module:true,mangle:{toplevel:true}})).code:await classique(c))}
  else if(f.endsWith('.css'))ecrit(f,transform({filename:f,code:fs.readFileSync(a),minify:true}).code);
+ else if(f==='sitemap.xml')ecrit(f,lire(a).replace(/(<loc>https:\/\/nubegames\.fr\/[^<]*?)\.html<\/loc>/g,'$1</loc>'));
  else{fs.mkdirSync(path.dirname(J(OUT,f)),{recursive:true});fs.copyFileSync(a,J(OUT,f))}}
 // en-têtes de sécurité (lus par Cloudflare Pages, sans effet sur GitHub Pages)
 const csp=`default-src 'self'; script-src 'self' ${[...inline].join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self' https://wucrnsmogswphekitodw.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
