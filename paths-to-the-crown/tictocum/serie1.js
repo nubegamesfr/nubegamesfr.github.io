@@ -34,7 +34,6 @@ J('m82r','coupes',[[50,50,104],[38,55,330]],{qui:'course_partagee',leg:'il a pri
 J('lapinchien','coupes',[[50,50,104],[82,44,320]],{qui:'reconversion_pro',leg:'ticket resto et tout',t:['- t\'es pas censé le chasser ?','- il paye bien']},{qui:'career_change',leg:'dental plan and everything',t:['- arent you supposed to hunt him','- he pays well']});
 J('c_morungen','coupes',[[45,62,150],[28,48,560]],{qui:'grasse_mat_royale',leg:'on a perdu la guerre vers midi',t:['encore 5 minutes','t\'as raté 4 ROIS']},{qui:'royal_lie_in',leg:'lost the war around lunch',t:['5 more minutes','YOU SLEPT THROUGH 4 KINGS']});
 J('c_neidhart','coupes',[[50,60,120],[46,36,480]],{qui:'enquete_de_voisinage',leg:'il a avoué. il était même fier',t:['QUI A PÉTÉ','LUI']},{qui:'neighbourhood_watch',leg:'he confessed. he was proud of it',t:['WHO FARTED','HIM']});
-J('kepha','coupes',[[50,42,104],[20,33,380],[80,40,380]],{qui:'sans_contact',leg:'le réseau est nul sans cou',t:['appel vidéo','- tu me vois là ?','- lève-moi un peu']},{qui:'heads_up_hr',leg:'signal is terrible without a neck',t:['video call','- can you see me','- hold me higher']});
 
 /* ---------- seul : gros texte haut et bas ---------- */
 J('m71r','seul',[[50,42,150,52]],{qui:'mauvaise_idee',leg:'ça fait 3 heures',haut:'pov : t\'as demandé « ça va ? »',bas:'IL RACONTE'},{qui:'big_mistake',leg:'its been 3 hours',haut:'pov: you asked how hes doing',bas:'HE IS TELLING YOU'});
@@ -87,9 +86,6 @@ J('m148r','quiz',[[78,55,210,26]],{qui:'gestes_qui_sauvent',leg:'',q:'des abeill
 J('c_haigerloch','captcha',[[50,62,100]],{qui:'verification',leg:'',q:'Cochez toutes les cases avec un chevalier vivant',b:'Valider',apres:'Faux. Il y en avait 0.'},{qui:'verification',leg:'',q:'Select all squares with a living knight',b:'Verify',apres:'Wrong. There were 0.'});
 
 /* ---------- appel ---------- */
-J('m200r','appel',[[39,28,330,48]],{qui:'famille',leg:'',nom:'Mamie (1212-1298)',sous:'appel vidéo',oui:'« t\'as mangé ? »',non:'elle rappelle. elle a tout son temps'},{qui:'family',leg:'',nom:'Nan (1212-1298)',sous:'video call',oui:'"have you eaten"',non:'shes calling back. shes got all day'});
-J('m65r','appel',[[81,42,330,46]],{qui:'mauvais_reseau',leg:'',nom:'Le coq',sous:'appelle depuis le renard',oui:'« ça capte mal ici »',non:'bon bah salut michel'},{qui:'bad_signal',leg:'',nom:'The chicken',sous:'calling from inside the fox',oui:'"signal is awful in here"',non:'ok bye keith'});
-J('m151r','appel',[[50,48,380,46]],{qui:'inconnu',leg:'',nom:'Numéro masqué',sous:'il est dans ta cuisine',oui:'« elle est où la moutarde »',non:'il a trouvé la moutarde'},{qui:'unknown',leg:'',nom:'No caller ID',sous:'he is in your kitchen',oui:'"where do you keep the mustard"',non:'he found the mustard'});
 
 /* ---------- erreur ---------- */
 
@@ -112,7 +108,6 @@ J('m101v','profil',[[68,35,210,32]],{qui:'rencontres_1340',leg:'',nom:'Les Cédr
 J('renard','profil',[[80,35,260,32]],{qui:'rencontres_1340',leg:'',nom:'Renard, 34 ans',km:'déjà dans le jardin',bio:'J\'adore les poules. En ami. Je cuisine beaucoup.',non:'non',oui:'cot',apres:'il apporte la sauce'},{qui:'dating_1340',leg:'',nom:'Fox, 34',km:'already in your garden',bio:'love chickens. as friends. i cook a lot',non:'no',oui:'cluck',apres:'he is bringing the sauce'});
 
 /* ---------- vocal ---------- */
-J('m36r','vocal',[[50,50,112,38]],{qui:'tonton_trompe',leg:'',dur:'4:37',txt:'« ouais salut... attends... non... si si... c\'était pour te dire... non j\'ai oublié... attends je te rappelle pas »'},{qui:'uncle_trunk',leg:'',dur:'4:37',txt:'"yeah hi... hang on... no... yes... i was calling to say... no its gone... anyway dont call me back"'});
 
 /* ---------- tier : classement ---------- */
 

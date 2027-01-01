@@ -22,7 +22,7 @@ F.NIVEAUX={ultra:'haute',normal:'basse',potato:'2d'};
 F.qualiteChoisie=function(){var v=null;try{v=localStorage.getItem('fof-qualite')}catch(e){}for(var n in F.NIVEAUX)if(F.NIVEAUX[n]===v)return n;return null};
 F.qualiteConseillee=function(){if(!F.webgl||F.lent)return 'potato';return matchMedia('(pointer: coarse)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4?'normal':'ultra'};
 // la 3D ne se télécharge qu'une fois le niveau choisi, ou au lancement d'une partie si personne n'a choisi
-var demande=null;F.charger3D=function(){if(!F.p3d||demande)return;document.documentElement.classList.add('carte-attend');demande=import('./plateau3d.js?v=beta-1.9.36').then(function(){document.documentElement.classList.remove('carte-attend')},function(e){demande=null;document.documentElement.classList.remove('carte-attend');F.repli2D(e)})};
+var demande=null;F.charger3D=function(){if(!F.p3d||demande)return;document.documentElement.classList.add('carte-attend');demande=import('./plateau3d.js?v=beta-1.9.37').then(function(){document.documentElement.classList.remove('carte-attend')},function(e){demande=null;document.documentElement.classList.remove('carte-attend');F.repli2D(e)})};
 F.repli2D=function(m){if(!F.p3d)return;if(window.console)console.info('Plateau à plat',m||'');F.p3d=false;document.documentElement.classList.remove('p3d');if(F.replateau)F.replateau();if(m!=='choix du joueur')avis('panne')};
 if(!vu&&!u){if(!F.webgl)avis('absent');else if(q==='2d')avis('plat');else if(F.lent)avis('lent')}})();
 /* Changement de qualité pendant la partie, sans toucher à l'état du jeu */

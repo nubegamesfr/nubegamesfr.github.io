@@ -1,0 +1,97 @@
+/* Mini-jeux peints. Tout est rangé sous .mlp : rien d'autre dans le jeu n'est touché. */
+.mlp{display:flex;flex-direction:column;gap:10px;background:#17102b;color:#ffe9d2;padding:14px 16px;font:400 18px/1.25 Grenze,serif;font-variant-numeric:lining-nums}
+#minijeu:has(.mlp){background:#17102b;border:0;border-radius:0;box-shadow:none;padding:8px 0 0}
+#minijeu .mlp{margin:0}
+.mlp-tete,.mlp-pied{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mlp-tete{padding-bottom:9px;background:url(../assets/charte/r_trait.webp) 0 100%/190px 7px no-repeat}
+#minijeu .mlp .mj-titre{font:600 32px/1 'Grenze Gotisch',Grenze,serif;color:#ffe9d2;letter-spacing:0;text-transform:none}
+#minijeu .mlp select.mj-niveau{min-height:44px;padding:0 8px;background:#2c1d4f;color:#ffe9d2;border:0;border-radius:0;font:600 17px Grenze,serif}
+.mlp-etat{margin:0;min-height:23px}.mlp-etat b{font-weight:600;color:#fff}
+.mlp-plateau{display:block;width:100%;max-width:min(100%,62vh);align-self:center;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;outline:0}
+.mlp-plateau:focus-visible{outline:3px solid #ffe9d2;outline-offset:2px}
+.mlp-zone{fill:transparent}.mlp-pt.actif{cursor:pointer}
+.mlp-cible{fill:#ffe9d2}.mlp-cible.petite{opacity:.75}
+.mlp-anneau{fill:none;stroke:#ffe9d2;stroke-width:8}.mlp-anneau.dernier{stroke-width:4;opacity:.7;animation:mlp-anneau .25s .3s backwards}
+.mlp-curseur{fill:none;stroke:#ffe9d2;stroke-width:6;stroke-dasharray:34 60;stroke-dashoffset:17}
+@media (hover:hover){.mlp-pt.actif:hover .mlp-cible{r:26px;opacity:1}}
+#minijeu .mlp-pied button{min-height:44px;padding:0 2px;background:none;border:0;border-radius:0;box-shadow:none;color:#ffe9d2;font:600 18px Grenze,serif;text-decoration:underline #e02234 3px;text-underline-offset:6px;cursor:pointer;width:auto}
+#minijeu .mlp :is(button,select):focus-visible{outline:3px solid #ffe9d2;outline-offset:2px}
+.mlp-glisse{animation:mlp-glisse .34s cubic-bezier(.3,.1,.25,1)}.mlp-pose{animation:mlp-pose .24s ease-out;transform-box:fill-box;transform-origin:50% 50%}
+.mlp-pris{animation:mlp-pris .5s .12s ease-in both;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes mlp-glisse{from{transform:translate(var(--dx),var(--dy))}}
+@keyframes mlp-anneau{from{opacity:0}}
+@keyframes mlp-pose{from{transform:translateY(-34px) scale(1.16);opacity:0}}
+@keyframes mlp-pris{to{transform:translateY(-46px) scale(1.12);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mlp-glisse,.mlp-pose,.mlp-anneau.dernier{animation:none}.mlp-pris{display:none}}
+/* Tir à l'arc et Trésor */
+.mlp-pied{min-height:44px}
+.mlp-arc{aspect-ratio:1;touch-action:none;cursor:crosshair}
+.trp{position:relative;aspect-ratio:1;touch-action:none;cursor:grab;overflow:hidden;background:url(../assets/minijeux/tresor-plateau.webp) 0 0/100% 100%}
+.trp-p{position:absolute;aspect-ratio:1;background:url(../assets/minijeux/tresor-pieces.webp) 0 0/400% 400% no-repeat;pointer-events:none}
+.trp-p.va{animation:trp-va .15s cubic-bezier(.3,.1,.3,1)}
+.trp-p.part{animation:trp-va .15s cubic-bezier(.3,.1,.3,1) both,trp-fin 1ms .15s both}
+.trp-p.unie{animation:trp-unie .2s .14s ease-out backwards}.trp-p.neuve{animation:trp-neuve .18s .13s ease-out backwards}
+@keyframes trp-va{from{transform:translate(var(--dx,0),var(--dy,0))}}
+@keyframes trp-fin{to{visibility:hidden}}
+@keyframes trp-unie{from{transform:scale(.9);opacity:0}1%{opacity:1}55%{transform:scale(1.13)}}
+@keyframes trp-neuve{from{transform:translateY(-14%) scale(1.15);opacity:0}}
+#minijeu .trp-bord{position:absolute;padding:0;margin:0;min-height:0;min-width:0;background:none;border:0;border-radius:0;box-shadow:none;cursor:pointer}
+#minijeu .trp-bord:focus-visible{outline-offset:-4px}
+#minijeu .trp-bord.g{left:0;top:12%;width:11%;height:76%}#minijeu .trp-bord.d{right:0;top:12%;width:11%;height:76%}#minijeu .trp-bord.h{top:0;left:0;width:100%;height:11%}#minijeu .trp-bord.b{bottom:0;left:0;width:100%;height:11%}
+.trp-actions{display:flex;gap:18px}#minijeu .mlp-pied button:disabled{opacity:.45;cursor:default;text-decoration-color:transparent}
+.trp-score b{font-weight:600;color:#fff}
+@media (prefers-reduced-motion:reduce){.trp-p{animation:none!important}.trp-p.part{display:none}}
+/* boutons à deux états */
+.mlp button,.mlp select{touch-action:manipulation}
+#minijeu .mlp-pied button[aria-pressed=true]{background:#e02234;color:#fff;padding:0 10px;text-decoration-color:#fff}
+/* Chausse-trapes */
+.chp{position:relative;aspect-ratio:1;overflow:hidden;cursor:pointer;background:url(../assets/minijeux/chausse-sol.webp) 0 0/100% 100%;touch-action:manipulation;-webkit-touch-callout:none}
+.chp i,.chp b{position:absolute;pointer-events:none;box-sizing:border-box}
+.chp-h{width:21.818%;height:24%;margin:-5.818% 0 0 -3.773%;background:url(../assets/minijeux/chausse-herbe.webp) 0 0/400% 200% no-repeat}
+.chp-h{filter:brightness(1.24) saturate(1.08)}.chp-h.imp{filter:brightness(1)}
+.chp-h.fauche{animation:chp-fauche .3s ease-in both}
+@keyframes chp-fauche{30%{transform:translateY(-3%) scale(1.03)}to{transform:translateY(14%) scale(.9,.5);opacity:0}}
+.chp-b,.chp-t{width:14.545%;height:16.364%;margin:-1.6% 0 0 .5%;background:url(../assets/minijeux/chausse-signes.webp) 0 0/200% 100% no-repeat}
+.chp-t{background-position:100% 0;margin:-.9% 0 0 -.15%}.chp-t.autre{opacity:.82}.chp-t.fatal{filter:drop-shadow(0 0 7px #ff3a3a) drop-shadow(0 0 2px #ffe9d2)}
+.chp-b.neuve{animation:chp-plante .22s ease-out}.chp-b.faux{opacity:.4}
+@keyframes chp-plante{from{transform:translateY(-38%);opacity:0}}
+.chp-n{width:14.286%;height:14.286%;display:grid;place-items:center;font:700 clamp(26px,6.4vw,38px)/1 Grenze,serif;color:#2c1436;text-shadow:0 1px 0 rgba(255,210,160,.45)}
+.chp-n.n2{color:#860d22}.chp-n.n3{color:#1d2b5c}.chp-n.n4{color:#160a1e}
+.chp-c{width:14.286%;height:14.286%;border:3px solid #ffe9d2;box-shadow:0 0 0 2px #17102b,inset 0 0 0 2px #17102b}
+/* Blasons */
+.blz{position:relative;aspect-ratio:1;touch-action:none;cursor:crosshair}
+.blz-champ{position:absolute;left:19%;top:19%;width:81%;height:81%;display:grid;grid-template-columns:repeat(9,1fr);background:url(../assets/minijeux/blasons-champ.webp) 0 0/100% 100%,var(--champ);background-blend-mode:multiply;background-color:var(--champ)}
+.blz-champ:before{content:'';position:absolute;inset:0;background:var(--champ);opacity:.42;pointer-events:none}
+.blz-champ>i,.blz-champ>u{position:relative}
+.blz-c{box-shadow:inset 1px 1px 0 rgba(23,16,43,.38);background-size:400% 400%;background-repeat:no-repeat}
+.blz-c.plein{background-image:var(--pave)}.blz-c.plein.neuf{animation:blz-pose .16s ease-out}
+.blz-c.croix:after{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#ffe9d2;box-shadow:0 0 0 2px rgba(23,16,43,.55)}
+@keyframes blz-pose{from{transform:scale(1.25);opacity:.3}}
+.blz-champ>u{position:absolute;top:0;width:0;height:100%;border-left:2px solid rgba(255,233,210,.6);margin-left:-1px;pointer-events:none}.blz-champ>u.h{left:0;width:100%;height:0;border-left:0;border-top:2px solid rgba(255,233,210,.6);margin:-1px 0 0}
+.blz-champ .chp-c{position:absolute;width:11.111%;height:11.111%;box-sizing:border-box;pointer-events:none}
+.blz-i{position:absolute;display:flex;align-items:center;justify-content:flex-end;font:600 clamp(15px,4.1vw,19px)/.9 Grenze,serif;color:#ffe9d2}
+.blz-i.col{top:0;width:9%;height:18%;flex-direction:column;gap:0}.blz-i.lig{left:0;width:18%;height:9%;gap:5px;padding-right:1%;box-sizing:border-box}
+.blz-i.col span{height:20%;display:grid;place-items:center}
+.blz-i.ok{opacity:.42}.blz.fini .blz-i{opacity:0}.blz.fini{cursor:default}
+.blz-fin{position:absolute;inset:0;display:grid;place-items:center;background:rgba(23,16,43,.84)}.blz-fin canvas{position:absolute;height:88%;width:auto}
+.blz-fin.bouge{animation:mlp-anneau .4s}.blz-fin.bouge canvas{animation:blz-fin .55s cubic-bezier(.2,.9,.3,1)}
+@keyframes blz-fin{from{transform:scale(1.16);opacity:0}}
+/* Mémoire */
+.mmp{display:grid;grid-template-columns:repeat(var(--c),1fr);aspect-ratio:var(--c)/var(--r);padding:2%;box-sizing:border-box;background:url(../assets/minijeux/table-bois.webp) 50% 50%/124% auto;overflow:hidden}
+#minijeu .mmp-c{position:relative;padding:0;margin:0;min-width:0;min-height:0;width:auto;height:auto;aspect-ratio:1;background:none;border:0;border-radius:0;box-shadow:none;cursor:pointer;perspective:600px}
+.mmp-c i{position:absolute;inset:0;background:url(../assets/minijeux/memoire-cartes.webp) 0 0/400% 400% no-repeat;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .32s cubic-bezier(.4,.1,.3,1)}
+.mmp-c .dos{background-position:0 100%}.mmp-c .obj{transform:rotateY(-180deg)}.mmp-c.face .dos{transform:rotateY(180deg)}.mmp-c.face .obj{transform:none}
+.mmp-c.gagnee{cursor:default!important}.mmp-c.gagnee .obj{animation:mmp-gagne .4s .28s ease-out}
+.mmp-c.donne .dos{animation:mmp-donne .3s var(--t) ease-out backwards}.mmp.fixe i{transition:none;animation:none!important}
+@keyframes mmp-gagne{45%{transform:scale(1.1)}}@keyframes mmp-donne{from{transform:translateY(-40%) rotate(-7deg);opacity:0}}
+/* La Tour */
+.tou{position:relative;aspect-ratio:1;overflow:hidden;background:url(../assets/minijeux/table-bois.webp) 0 0/100% 100%;container-type:inline-size;touch-action:manipulation}
+.tou-k{position:absolute;aspect-ratio:210/285;background:url(../assets/minijeux/tour-cartes.webp) 0 0/500% 100% no-repeat;font-style:normal}
+.tou-k b{position:absolute;left:12%;top:9%;font:700 calc(var(--f)*36cqw)/1 Grenze,serif;color:#1f1630}.tou-k b.c0,.tou-k b.c1{color:#a01226}
+.tou-k.libre,.tou-k.pioche{cursor:pointer}.tou-k.tas{pointer-events:none}.tou-k.va:after,.tou-k.vise:after{content:'';position:absolute;inset:4.6% 5%;border:3px solid #e02234;border-radius:6px}
+.tou-k.vise:after{border-color:#ffe9d2;box-shadow:0 0 0 2px #17102b,inset 0 0 0 2px #17102b}
+.tou-k.vole{animation:trp-va .24s cubic-bezier(.3,.1,.3,1)}.tou-k.vue{animation:tou-vue .26s ease-out}.tou-k.non{animation:tou-non .26s}.tou-k.donne{animation:mmp-donne .28s ease-out backwards}
+@keyframes tou-vue{from{transform:scaleX(.05)}}@keyframes tou-non{25%{transform:translateX(-5%)}75%{transform:translateX(5%)}}
+@media (prefers-reduced-motion:reduce){.chp-h.fauche{display:none}.chp-b,.blz-c.plein.neuf,.blz-fin,.blz-fin canvas,.tou-k{animation:none!important}.mmp-c i{transition:none;animation:none!important}}
+/* ordinateur : toute la largeur de la fenêtre sert au jeu, pour que les indices des Blasons et les phrases tiennent */
+@media (min-width:621px) and (min-height:561px){html.table #mjFen .mlp{padding:8px 0 0;gap:8px}#mjFen .blz-i.col{font-size:14px;line-height:.85}#mjFen .mlp-pied{gap:10px}#mjFen .mlp-pied>:first-child{line-height:1.05}}

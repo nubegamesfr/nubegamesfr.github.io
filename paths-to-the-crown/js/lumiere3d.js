@@ -70,7 +70,7 @@ export const SOL_COULEUR = ALLEGE ? '' : `
     } else {
       float simple = b < .5 ? .52 : .42; g2 = g * (b > .5 ? 1.30 : 1.06) * mix(1., .62 + .76 * v, simple * 1.3); g2 = mix(g2, g2 * vec3(1.18, .97, .76), smoothstep(.45, .75, t1.z) * .55); g2 = mix(g2, g2 * vec3(.80, .98, 1.12), smoothstep(.45, .22, t1.z) * .45);
       g2 = mix(g2, vec3(.30, .175, .10) * (.65 + .7 * t2.z), smoothstep(.16, .42, pente + (t1.z - .5) * .16) * .60); pt = t1.xy * .075 + t2.xy * .026;
-      if (b < .5) { vec2 z = mat2(.89, -.45, .45, .89) * mm / 1.5, c = floor(z + .3 * (texture2D(tBrosse, mm.yx * .043 + .37).b - .5)); float n1 = fract(sin(dot(c, vec2(12.99, 78.23))) * 4375.5), se = n1 > .5 ? z.x : z.y, ne = 1. - smoothstep(.02, .06, fwidth(se)); vec2 dir = n1 > .5 ? vec2(.89, .45) : vec2(-.45, .89); pt += dir * cos(se * 34.) * .26 * step(.28, fract(n1 * 7.3)) * ne * (1. - plage); }
+      if (b < .5) { float n1, se; vec2 dir; float la = champDe(mm, n1, se, dir); vec2 wm = fwidth(mm); pt += dir * cos(se * 34.) * .26 * la * (1. - smoothstep(.02, .06, max(wm.x, wm.y) / 1.5)) * (1. - plage); }
     }
     float rive = smoothstep(.535, .505, q.g); g2 = mix(g2, g2 * vec3(.52, .50, .56), rive * .8); // sable mouillé
     g = mix(g, g2, lRelief); lPente = pt * lRelief * (1. - .6 * plage); }

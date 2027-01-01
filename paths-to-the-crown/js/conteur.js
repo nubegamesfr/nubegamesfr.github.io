@@ -1,6 +1,6 @@
 /* La carte raconte (v1.9.36) : ce que font les autres joueurs s'affiche là où ça se passe, pendant leur tour.
-   Un trait de leur couleur pour un déplacement, une étiquette courte pour une action. Rien qui ne soit déjà dans la
-   chronique ou visible sur le plateau, et la caméra ne bouge jamais toute seule. Les deux langues vivent ici. */
+   Des pointillés de leur couleur pour un déplacement, une étiquette courte pour une action. Rien qui ne soit déjà dans la
+   chronique ou visible sur le plateau. La vue s'approche doucement de l'action, et rend la main dès que le joueur touche la carte. Les deux langues vivent ici. */
 (function (F) {
   'use strict';
   var EN = document.documentElement.lang === 'en'; function L(f, e) { return EN ? e : f; }
@@ -56,9 +56,9 @@
   }
   function ajouter(n) {
     if (n.serie) { var m = notes.filter(function (x) { return x.serie === n.serie; })[0]; if (m) { n.nb += m.nb; oter(m); } if (n.nb > 1) n.t = n.nb + ' ' + PLUS[n.b] + n.a; }   // trois campements d'affilée : une seule étiquette
-    var r = poser(), svg = r.firstChild; n.fin = Date.now() + DUREE;
+    var r = poser(), svg = r.firstChild; n.ne = Date.now(); n.fin = n.ne + (n.court ? 2000 : DUREE);
     n.g = document.createElementNS(NS, 'g'); n.g.style.setProperty('--tc', n.c);
-    if (n.de) { n.l1 = document.createElementNS(NS, 'path'); n.l1.setAttribute('class', 'bord'); n.l2 = document.createElementNS(NS, 'path'); n.l2.setAttribute('class', 'trait'); n.l2.setAttribute('pathLength', '1'); n.g.appendChild(n.l1); n.g.appendChild(n.l2); }
+    if (n.de) { n.l1 = document.createElementNS(NS, 'path'); n.l1.setAttribute('class', 'bord'); n.l2 = document.createElementNS(NS, 'path'); n.l2.setAttribute('class', 'trait'); n.g.appendChild(n.l1); n.g.appendChild(n.l2); }
     if (n.t) {
       n.fil = document.createElementNS(NS, 'path'); n.fil.setAttribute('class', 'fil'); n.g.appendChild(n.fil);
       n.e = document.createElement('div'); n.e.className = 'et' + (n.grave ? ' grave' : ''); n.e.style.setProperty('--tc', n.c); n.e.innerHTML = '<b>' + F.esc(n.t) + '</b><span>' + F.esc(n.s) + '</span>'; r.appendChild(n.e);
@@ -66,6 +66,17 @@
     svg.appendChild(n.g); notes.push(n);
     var dites = notes.filter(function (x) { return x.t; }); while (dites.length > MAX) oter(dites.shift());
     if (!boucle) boucle = requestAnimationFrame(suivre);
+  }
+  /* déplacement : une file de petits coups de pinceau, puis une pointe. u : part déjà peinte (0 à 1). Mêmes irrégularités à chaque image. */
+  function pointilles(x1, y1, cx, cy, x2, y2, u, tel) {
+    var pas = tel ? 19 : 25, L = tel ? 8.5 : 11, E = tel ? 2.3 : 3, T = tel ? 15 : 20, N = 24, S = [[x1, y1, 0]], i, t, d = '';
+    for (i = 1; i <= N; i++) { t = i / N; var X = (1 - t) * (1 - t) * x1 + 2 * t * (1 - t) * cx + t * t * x2, Y = (1 - t) * (1 - t) * y1 + 2 * t * (1 - t) * cy + t * t * y2, q = S[i - 1]; S.push([X, Y, q[2] + Math.hypot(X - q[0], Y - q[1])]); }
+    var total = S[N][2], k = 1, f = function (v) { return v.toFixed(1); }; function a(l) { while (k < N && S[k][2] < l) k++; var p = S[k - 1], r = S[k], w = (l - p[2]) / ((r[2] - p[2]) || 1), D = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [p[0] + (r[0] - p[0]) * w, p[1] + (r[1] - p[1]) * w, (r[0] - p[0]) / D, (r[1] - p[1]) / D]; }
+    var n = Math.max(1, Math.round((total - T) / pas)), p2 = (total - T) / n;
+    for (i = 0; i < n && (i + .5) / n <= u; i++) { var c = a((i + .5) * p2), h = Math.sin(i * 12.9898) * 43758.5453; h -= Math.floor(h); var l = L * (.42 + .14 * h), e = E * (.85 + .35 * h), b = (h - .5) * 1.6, ux = c[2], uy = c[3], x = c[0] - uy * b, y = c[1] + ux * b;
+      d += 'M' + f(x - ux * l) + ' ' + f(y - uy * l) + 'Q' + f(x - ux * l * .5 - uy * e * 1.5) + ' ' + f(y - uy * l * .5 + ux * e * 1.5) + ' ' + f(x + ux * l - uy * e * .5) + ' ' + f(y + uy * l + ux * e * .5) + 'L' + f(x + ux * l * .9 + uy * e * .7) + ' ' + f(y + uy * l * .9 - ux * e * .7) + 'Q' + f(x - ux * l * .2 + uy * e * 1.4) + ' ' + f(y - uy * l * .2 - ux * e * 1.4) + ' ' + f(x - ux * l) + ' ' + f(y - uy * l) + 'Z'; }
+    if (u >= 1) { k = N; var g = a(total), vx = g[2], vy = g[3], o = T * .5; d += 'M' + f(x2) + ' ' + f(y2) + 'L' + f(x2 - vx * T - vy * o) + ' ' + f(y2 - vy * T + vx * o) + 'Q' + f(x2 - vx * T * .55) + ' ' + f(y2 - vy * T * .55) + ' ' + f(x2 - vx * T * .94 + vy * o * .94) + ' ' + f(y2 - vy * T * .94 - vx * o * .94) + 'Z'; }
+    return d;
   }
   function oter(n) { var i = notes.indexOf(n); if (i >= 0) notes.splice(i, 1); n.g.remove(); if (n.e) n.e.remove(); }
   function vider() { notes.slice().forEach(oter); }
@@ -77,7 +88,7 @@
     notes.slice().reverse().forEach(function (n) {
       var p = point(n.loc); if (!p) return;
       if (n.de) { var o = point(n.de); if (o) {
-        var dx = p.x - o.x, dy = p.y - o.y, D = Math.hypot(dx, dy) || 1, k = Math.min(R, D * .28), ux = dx / D, uy = dy / D, x1 = o.x + ux * k, y1 = o.y + uy * k, x2 = p.x - ux * k, y2 = p.y - uy * k, d = 'M' + x1 + ' ' + y1 + 'Q' + ((x1 + x2) / 2 - uy * D * .16) + ' ' + ((y1 + y2) / 2 + ux * D * .16) + ' ' + x2 + ' ' + y2;
+        var dx = p.x - o.x, dy = p.y - o.y, D = Math.hypot(dx, dy) || 1, k = Math.min(R, D * .28), ux = dx / D, uy = dy / D, x1 = o.x + ux * k, y1 = o.y + uy * k, x2 = p.x - ux * k, y2 = p.y - uy * k, fixe = document.body.classList.contains('no-anim') || matchMedia('(prefers-reduced-motion:reduce)').matches, d = pointilles(x1, y1, (x1 + x2) / 2 - uy * D * .16, (y1 + y2) / 2 + ux * D * .16, x2, y2, fixe ? 1 : Math.min(1, (t - n.ne) / 650), tel);
         n.l1.setAttribute('d', d); n.l2.setAttribute('d', d); } }
       if (!n.e) return; var w = n.larg || (n.larg = n.e.offsetWidth), h = n.haut || (n.haut = n.e.offsetHeight), E = R + 26, choix = [[p.x - E - w, p.y - h / 2], [p.x + E, p.y - h / 2], [p.x - w / 2, p.y - E - h], [p.x - w / 2, p.y + E]], b = null;
       var dehors = p.x < c.g || p.x > c.d || p.y < c.h || p.y > c.b;
@@ -90,6 +101,22 @@
     boucle = requestAnimationFrame(suivre);
   }
 
+  /* ---------- la vue s'approche un peu de l'action ---------- */
+  var repos = 0, libre = true;   // libre : le joueur n'a pas pris la carte en main pendant ce tour
+  function fige() { return F.animOn === false || document.body.classList.contains('no-anim') || matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  function plate() { return !(F.p3d && F.Plateau && F.Plateau.visiter); }
+  function approcher(locs) {
+    if (fige() || !locs.length || !libre) return; clearTimeout(repos); repos = setTimeout(function () { revenir(false); }, 6500);
+    if (!plate()) { F.Plateau.visiter(locs); return; }
+    var b = $('board'), w = $('boardWrap'), l = locs.map(function (q) { return F.Board.anchor(q); }).filter(Boolean), v = b && F.Board.bounds(); if (!b || !v || !l.length) return;
+    var x = l.reduce(function (s, p) { return s + p.x; }, 0) / l.length, y = l.reduce(function (s, p) { return s + p.y; }, 0) / l.length, f = .13;
+    w.classList.add('approche'); b.style.scale = 1 + f; b.style.translate = (-(x - v.x - v.w / 2) / v.w * f * 100).toFixed(2) + '% ' + (-(y - v.y - v.h / 2) / v.h * f * 100).toFixed(2) + '%';
+  }
+  function revenir(fini) {
+    clearTimeout(repos); if (fini) libre = true; if (F.Plateau && F.Plateau.rentrer) F.Plateau.rentrer(fini); var b = $('board'); if (b && b.style.scale) b.style.scale = b.style.translate = '';
+  }
+  ['pointerdown', 'wheel'].forEach(function (n) { document.addEventListener(n, function (e) { if (plate() && e.target.closest && e.target.closest('#boardWrap') && $('board').style.scale) { revenir(false); libre = false; } }, { capture: true, passive: true }); });
+
   /* ---------- comparer deux états ---------- */
   function photo(st) {
     var u = {}; st.units.forEach(function (x) { u[x.uid] = { p: x.pos, o: x.owner }; }); st.players.forEach(function (p) { if (p.lpos) u['L' + p.id] = { p: p.lpos, o: p.id }; });
@@ -97,15 +124,18 @@
   }
   // appelé après chaque action ; c : { moi, aMoi, color }. Renvoie les lignes de chronique dites sur la carte, pour ne pas les répéter en bulle
   function voir(st, c) {
-    var v = avant, neuf = photo(st), dites = []; if (c.aMoi || st.winner) vider();
+    var v = avant, neuf = photo(st), dites = []; if (c.aMoi && !(v && v.aMoi) || st.winner) { vider(); revenir(true); } neuf.aMoi = c.aMoi;
     if (v && v.cle === neuf.cle && neuf.n >= v.n && !st.winner && voitCarte() && !c.aMoi) {
       var faits = [], trajets = {};
       Object.keys(neuf.u).forEach(function (k) { var a = v.u[k], b = neuf.u[k]; if (!a || a.p === b.p || b.o === c.moi) return; var cle = b.o + a.p + b.p; if (!trajets[cle]) trajets[cle] = { de: a.p, loc: b.p, c: c.color(b.o) }; });
       (neuf.n > v.n ? st.log.slice(-Math.min(6, neuf.n - v.n)) : []).forEach(function (l) { if (l.p === c.moi) return; var d = dire(st, l); if (d) { dites.push(l); if (d.serie && faits.some(function (x) { return x.serie === d.serie; })) return; faits.push({ loc: d.loc, t: d.t, s: d.s, c: c.color(l.p), grave: d.g, serie: d.serie, nb: d.nb, a: d.a, b: d.b }); } });
       Object.keys(trajets).forEach(function (k) { var t = trajets[k], f = faits.filter(function (x) { return x.loc === t.loc && !x.de; })[0]; if (f) f.de = t.de; else ajouter(t); });
       faits.slice(-MAX).forEach(ajouter);
+      var D = faits.length ? [faits[faits.length - 1]] : Object.keys(trajets).slice(-1).map(function (k) { return trajets[k]; }); approcher(D.reduce(function (l, f) { return l.concat(f.loc, f.de || []); }, []));
     }
+    // vos propres déplacements : le même trait, plus court
+    if (v && v.cle === neuf.cle && c.aMoi && v.aMoi && !st.winner && voitCarte()) { var miens = {}; Object.keys(neuf.u).forEach(function (k) { var a = v.u[k], b = neuf.u[k]; if (a && a.p !== b.p && b.o === c.moi && !miens[a.p + b.p]) { miens[a.p + b.p] = 1; ajouter({ de: a.p, loc: b.p, c: c.color(b.o), court: 1 }); } }); }
     avant = neuf; return dites;
   }
-  F.Conteur = { voir: voir, point: point, vider: vider, reset: function () { avant = null; vider(); }, get nb() { return notes.length; } };
+  F.Conteur = { voir: voir, point: point, vider: vider, reset: function () { avant = null; vider(); revenir(true); }, get nb() { return notes.length; } };
 })(window.FOF = window.FOF || {});

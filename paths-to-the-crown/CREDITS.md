@@ -6,10 +6,6 @@
 bâtiments appartiennent à Nube Games.** Elles ont été produites pour le jeu, nous en détenons tous
 les droits d'usage, et **personne n'est à créditer**.
 
-**Illustrations provisoires (v1.9.21).** Les illustrations générées par IA sont des images de
-remplacement le temps de la beta. Elles ne seront pas reprises dans la version finale, qui aura ses
-propres illustrations d'artistes. Mention affichée sur l'accueil du jeu et dans `notes.html`.
-
 Cela vaut pour les 40 illustrations d'unités (`assets/units/`, dont la Garde varègue, v1.9.17, le Chroniqueur, v1.9.20, et le Cartographe, v1.9.24), les 10 portraits de dirigeants (dont Yusuf le Marchand, v1.9.19, et Zaynab la Vagabonde, v1.9.24)
 (`assets/heroes/`), les icônes de bâtiments `bld-*`, les quatre icônes de terrain `biome-*`,
 l'icône de diplomatie `dip` et l'icône de territoires `terr` (`assets/icons/`), chacune dans ses
@@ -119,7 +115,7 @@ Modèles repris, retaillés, repeints et réanimés pour le jeu. Chacun vient de
 | Mouettes | Flying seagull, 6Tpj_vcWP3f | Poly by Google | CC BY 3.0 |
 | Corbeaux | Flying Raven, p4puYPVor6 | Google Data Arts Team | CC BY 3.0 |
 | Aigle | Flying Eagle, Ug45M2A4Vv | Google Data Arts Team | CC BY 3.0 |
-| Chevaux, cerf et biches, moutons, grenouilles, dauphins, baleine | qvTrSG9pZF, T6Cs7tmMHJ, C39AUXUUes, 9Z2V8fpazF, 3LzFgI3GLO, JGFwp6xWgk | Quaternius | CC0 1.0 |
+| Chevaux, cerf et biches, moutons, grenouilles, dauphins | qvTrSG9pZF, T6Cs7tmMHJ, C39AUXUUes, 9Z2V8fpazF, 3LzFgI3GLO | Quaternius | CC0 1.0 |
 
 CC BY 3.0 : https://creativecommons.org/licenses/by/3.0/ . Usage commercial permis, auteur à citer.
 
@@ -198,4 +194,4 @@ Chaque nom couvre aussi ses variantes -2 et -3. Nos montages seulement, aucun fi
 | etape-d | Sonic Bat - Music Boxes, Sonniss GDC 2026 |
 | malheur-d, tyran-a | The Noisery - Moaning Metal, Sonniss GDC 2026 |
 
-Licence Sonniss : https://sonniss.com/gdc-bundle-license/ . Usage commercial permis, sans crédit. Interdit de revendre les sons tels quels ou d'entraîner une IA avec.
+Licence Sonniss : https://sonniss.com/gdc-bundle-license/ . Usage commercial permis, sans crédit. Interdit de revendre les sons tels quels ; les autres conditions sont sur cette page.

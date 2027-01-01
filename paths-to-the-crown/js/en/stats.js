@@ -2,11 +2,11 @@
 
    v1.9.8 - SEULES LES PARTIES 100 % HUMAINES SONT ENREGISTRÉES.
    Les bots suivent une stratégie simple et régulière : leurs parties durent cinq à six fois plus
-   longtemps que celles de vrais joueurs et ne disent rien de l'équilibrage réel. Une seule IA à la
+   longtemps que celles de vrais joueurs et ne disent rien de l'équilibrage réel. Un seul robot à la
    table suffit donc à écarter la partie : rien n'est envoyé, ni en cours de jeu, ni à l'abandon. */
 (function (FOF) {
   'use strict';
-  /* v1.9.18 - décision du 04/10/2026 (Awen) : une partie compte dès qu'au moins un humain est à la
+  /* v1.9.18 - décision du 04/10/2026 : une partie compte dès qu'au moins un humain est à la
      table ; seules les parties 100 % bots sont écartées. Chaque joueur porte désormais « bot » dans
      players, pour pouvoir séparer les tables mixtes à l'analyse. Et une partie de moins de 5 minutes
      n'est jamais envoyée (ni en cours, ni à la fin, ni à l'abandon). */

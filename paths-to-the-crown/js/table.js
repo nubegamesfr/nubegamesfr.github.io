@@ -145,7 +145,7 @@
     if (c.err) h += '<p class="alerte" role="alert">' + F.ic('warn', 18) + esc(c.err) + '</p>';
     if (!c.aMoi) {
       var a = st.players[c.acteur], d = depuis(c, 3);
-      return h + '<p class="dit">' + blason(c, a.id, 22) + '<span><b>' + esc(a.name) + '</b> ' + c.faire[st.phase] + '</span></p>' + (d ? '<ul class="depuis">' + d + '</ul>' : '') + (c.minijeu ? '<button type="button" class="b2" data-ttouvre="1">TicTocum</button><button type="button" class="b2" data-mjouvre="1">' + (c.mjRepris ? 'Reprendre le mini-jeu' : 'Jouer à un mini-jeu en attendant') + '</button>' : '');
+      return h + '<p class="dit">' + blason(c, a.id, 22) + '<span><b>' + esc(a.name) + '</b> ' + c.faire[st.phase] + '</span></p>' + (d ? '<ul class="depuis">' + d + '</ul>' : '') + (c.minijeu ? '<button type="button" class="b2 tt" data-ttouvre="1">' + F.ic('scroll', 34) + 'TicTocum</button><button type="button" class="b2" data-mjouvre="1">' + (c.mjRepris ? 'Reprendre le mini-jeu' : 'Jouer à un mini-jeu en attendant') + '</button>' : '');
     }
     if (st.phase === 'collect') {
       var q = st.collect, i = q ? q.inc : F.income(st, p), n = q ? q.net : F.netDe(i), dd = depuis(c, 3);

@@ -1,6 +1,6 @@
 # TicTocum - sources des images
 
-62 images médiévales. Licence lue sur la page Wikimedia Commons de chacune le 1er janvier 2027 : domaine public (Public Domain Mark), sauf "rose" en CC0. Aucune image générée par IA.
+62 images médiévales. Licence lue sur la page Wikimedia Commons de chacune le 1er janvier 2027 : domaine public (Public Domain Mark), sauf "rose" en CC0.
 Modifications : recadrage, éclaircissement ; "os" est abîmée exprès ; "cul" est coupée pour ne montrer que les fesses.
 
 | Image | Manuscrit | Page |

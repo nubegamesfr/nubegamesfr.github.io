@@ -2,7 +2,7 @@
    k : forme. 'coupes' plans secs qui s'enchaînent ; 'live' ; 'com' commentaires ; 'sondage' ; 'mp' messages privés ; 'morts' journal des morts ; 'avis' ; 'perso' ; 'large' image écrasée ; 'seul'.
    Un plan = [x %, y % du point de l'image mis au centre, largeur de l'image en % de l'écran, hauteur du point à l'écran en %, durée en ms, étirement]. */
 (window.FOF = window.FOF || {}).TTM_MEMES = {
-ordre: ['queck','m65r-coupes','m151r-perso','c_hamle-annonce','grylle-coupes','live-bourreau','m200r-appel','m190v-mp','m76r-coupes','c_haigerloch-captcha','m58r-profil','large','m51r-facture','c_hawart-coupes','m221v-erreur'],
+ordre: ['queck','m65r-coupes','m151r-perso','c_hamle-annonce','grylle-coupes','live-bourreau','m190v-mp','m76r-coupes','c_haigerloch-captcha','m58r-profil','large','m51r-facture','c_hawart-coupes','m221v-erreur'],
 oeuvres: {
   ma: { fr: 'Livre d\'heures de Maastricht, v. 1300-1325', en: 'Maastricht Hours, c. 1300-1325' },
   go: { fr: 'Psautier de Gorleston, v. 1310-1324', en: 'Gorleston Psalter, c. 1310-1324' },

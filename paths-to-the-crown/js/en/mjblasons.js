@@ -1,91 +1,107 @@
-/* Paths to the Crown - mini-jeu « Blasons » (picross / nonogramme, v1.9.16).
-   Les chiffres au bout de chaque ligne et de chaque colonne donnent, dans l'ordre, la longueur des
-   suites de cases pleines. On noircit les cases (clic, ou glisser pour en peindre plusieurs), on
-   marque d'une croix celles qu'on sait vides (clic droit, ou mode croix). Une fois toutes les lignes
-   justes, le dessin apparaît : ce sont les icônes du jeu. Les grilles ont été générées à partir des
-   icônes et vérifiées : chacune se résout par la seule logique des lignes, sans deviner. */
+/* Paths to the Crown - mini-jeu « Blasons » (picross), version peinte.
+   Les armes, ou le signe, des douze vraies dynasties du jeu, dans leurs couleurs. Les chiffres au bout de chaque ligne et de
+   chaque colonne donnent la longueur des suites de cases peintes. Toutes les grilles ont été vérifiées (mini-jeux/sources/grilles.js) :
+   chacune se résout par la seule logique ; quelques-unes ont une case offerte au départ. À la fin, le vrai blason du jeu apparaît. */
 (function (FOF) {
   'use strict';
-  var TACTILE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // au doigt, pas de clic droit : on nomme le bouton
-  var GRILLES = [{"nom":"The Tower","src":"bld-F","n":10,"g":"0011111100001111110000100001000011000100001011010000100001000010000100001000010000100001000011111100"},{"nom":"The Anchor","src":"bld-P","n":10,"g":"0000110000000111000000011110000011111100000011000001001100100110110110011111111000110111000000110000"},{"nom":"The Tent","src":"bld-C","n":10,"g":"0000000000000011000000011110000011111100001111111001111111100110110110011111111011111111110000000000"},{"nom":"The House","src":"bld-Ci","n":10,"g":"0000000000111111111110010010011111001111111100111111110011111111111111010011001000001100000000000000"},{"nom":"The Church","src":"bld-T","n":10,"g":"0000110000000011000000011110000001111000000111100000110011000111001110011111111001111111100111111110"},{"nom":"The Embassy","src":"bld-A","n":10,"g":"0000000000111111111110010010011111001111110100101111111111111111111111111011011111011110110000000000"},{"nom":"The Seal","src":"dip","n":10,"g":"0000001111000000100100000100010001111011001111110001111111001100111100111111100011110000001110000000"},{"nom":"The Banner","src":"terr","n":10,"g":"0000111101000011111100001100110000111111000011001000001100000001111000011100111011000000111000000001"},{"nom":"The Oak","src":"biome-F","n":10,"g":"0001111000001100110001100001100110110110010111101001011110100110110110001111110000001100000001111000"},{"nom":"The Marsh","src":"biome-Ma","n":10,"g":"0000000000011000000011110000001111000110111100011101111111101111000111111000000111110011110011111100"},{"nom":"The Fields","src":"biome-P","n":10,"g":"0000000000111100011100001100001111100001111111111111111111111111111111111111111110010010010000000000"},{"nom":"The Crown","src":"crown","n":10,"g":"0000000000000010000000101101001100110011110111101111111111111111111111111111111111000000110000000000"},{"nom":"The Tower","src":"bld-F","n":12,"g":"001111111100001111111100001100001100000100001100000101101000000101101000001101101100001100001100001100001100001100001100001100001100001111111100"},{"nom":"The Anchor","src":"bld-P","n":12,"g":"000011110000000011110000000011110000000111111000000111111000000001100000011001100110011101101110011101101110011111111110001111111100000011110000"},{"nom":"The Tent","src":"bld-C","n":12,"g":"000000000000000001100000000011100000000011110000001111111100001111111100001111111100011111101110011111111110111111111110111111111111000000000000"},{"nom":"The House","src":"bld-Ci","n":12,"g":"000000000000011111111110100010010001100110011001111100001111111100001111111100001111111111111111111111111111010001100010010001100010000000000000"},{"nom":"The Church","src":"bld-T","n":12,"g":"000001100000000001100000000001100000000011110000000111111000000011110000000110011000011100011110011101101110010111111010010111111010011111111110"},{"nom":"The Embassy","src":"bld-A","n":12,"g":"000000000000011111111110100010010001100110011001111100001111101010010101111011110111111011110111111111111111111101101111110100101011000000000000"},{"nom":"The Seal","src":"dip","n":12,"g":"000000001111000000011011000000110001000001100011000011111110000111111100001111111100111001111100111001111000111111010000111110000000111100000000"},{"nom":"The Oak","src":"biome-F","n":12,"g":"000011110000001110011100001100001100011001100110011001100110010111111010010011110010011001110110001111111100000111111000000011110000000111111000"},{"nom":"The Marsh","src":"biome-Ma","n":12,"g":"000000000000001100000000111110000000111110000000111110000110111110001111011111111110111100001111111100000111110000000011011111111110000011110000"},{"nom":"The Fields","src":"biome-P","n":12,"g":"000000000000111000000111000111111000110001100000111111101111111111111111111111111111111111111111111111111110111111111101000000000000000000000000"},{"nom":"The Crown","src":"crown","n":12,"g":"000000000000000000000000000001100000011001100110111001100111111101101111111111111111111111111111111111111111111001100111010000000010000000000000"}];
+  var T = {
+    n1: 'Squire', n2: 'Knight', n3: 'Lord', difficulte: 'Difficulty', rejouer: 'Play again', recommencer: 'Start over',
+    nom: 'Crests (picross)', titre: 'Crests', choix: 'Choose a crest', grille: 'Nine by nine grid. Arrow keys to move, Enter to paint, X to mark an empty square.', blason: function (n) { return 'Crest ' + n; },
+    but: 'Uncover the arms of a real dynasty.', marquer: 'Tap the squares that stay empty.', vide: 'Empty square', effacer: 'Clear', suivant: 'Next', trouves: function (a, b) { return a + ' of ' + b + ' found'; },
+    'case': function (r, c, v) { return 'Row ' + r + ', column ' + c + ': ' + ['open', 'painted', 'empty'][v] + '.'; },
+    regles: '<p>A crest is hidden in the grid. The numbers tell how many painted squares follow each other, in order. For example “3 1”: three painted squares, at least one empty, then one painted.</p><p>Press to paint a square, drag to paint several. The Empty square button, or a right click, puts a dot on those that stay empty.</p><p>Start with the big numbers. Every grid can be solved without guessing, and the real crest appears at the end.</p>'
+  };
+  // d : rang de la dynastie dans FOF.Blason ; f et c : couleur du champ et du dessin ; o : cases offertes
+  var GRILLES = [
+    { d: 2, f: '#a82c36', c: '#ecd9bd', o: [], g: '001000100001111100001000100001111100001000100001111100001000100001111100001000100' },
+    { d: 11, f: '#704832', c: '#ecd9bd', o: [], g: '000000000111111111111111111011000110011000110011000110011000110011000110111000111' },
+    { d: 3, f: '#3b5f94', c: '#e0ab46', o: [], g: '111111111110101011101010101110101011101010101110101011101010101110101011111111111' },
+    { d: 9, f: '#6b4a86', c: '#e0ab46', o: [], g: '000110000011111101110111111011111101000000000101111110111111011101111110000011000' },
+    { d: 8, f: '#3a2f46', c: '#ecd9bd', o: [40], g: '000010000000101000001000100011111110000010000000101000001101100010010010111111111' },
+    { d: 4, f: '#a82c36', c: '#ecd9bd', o: [], g: '011001001111100110011100010111100110011111110001111110011100110010101101110101011' },
+    { d: 1, f: '#e0cba8', c: '#b0303a', o: [], g: '001100001011110010110110001011110011110111111011111110111100110010100101110110101' },
+    { d: 5, f: '#3f659a', c: '#ecd9bd', o: [], g: '111000111011100011001110001100111000110011100111001110011100111001110011100111001' },
+    { d: 6, f: '#22797d', c: '#ecd9bd', o: [45], g: '000010000001111100001111100001111100000010000100010001110010011011111110001111100' },
+    { d: 10, f: '#35704a', c: '#e0ab46', o: [5], g: '001111000011111100011011000011110011001100001000111011000001110011100110000111110' },
+    { d: 0, f: '#3f659a', c: '#ecd9bd', o: [0], g: '111000000101100000110110000011011000001101100000110110000011011000001101000000111' },
+    { d: 7, f: '#a82c36', c: '#ecd9bd', o: [0], g: '111000000111100000011110000001111000000111000000111100000011110000001111000000111' }];
+  var N = 9, MARGE = 19, IMG = 'assets/minijeux/';
   function indices(l) { var o = [], n = 0; l.forEach(function (v) { if (v === 1) n++; else if (n) { o.push(n); n = 0; } }); if (n) o.push(n); return o.length ? o : [0]; }
-  function egal(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
-  FOF.Minijeux.enregistrer({ id: 'blasons', nom: 'Crests (picross)', regles: '<p>Find the picture hidden in the grid.</p><p>The numbers at the end of each row (left) and each column (top) tell you how many filled squares follow one another, in order. For example “3 1”: a block of 3 filled squares, at least one empty square, then 1 filled square.</p><p>Click: fill in a square (drag to paint several). ' + (TACTILE ? 'Cross button, then a square' : 'Right-click, or the cross button') + ': mark a square you know is empty.</p><p>Tip: start with the rows that have big numbers. Every grid can be solved by logic alone, no guessing. When everything is right, the crest appears.</p>', ic: 'blason', creer: function (api) {
-    var faits = api.lire('blasons-faits', []), num = api.lire('blasons-num', 0), g, lignes, colonnes, fini, croix = false, peinture = null, chrono = api.chrono();
-    if (!GRILLES[num]) num = 0;
-    function charger(k) {
-      num = k; api.ecrire('blasons-num', k);
-      var P = GRILLES[k], n = P.n; g = new Array(n * n).fill(0); fini = false; peinture = null;
-      lignes = []; colonnes = [];
-      for (var r = 0; r < n; r++) lignes.push(indices(P.g.slice(r * n, r * n + n).split('').map(Number)));
-      for (var c = 0; c < n; c++) { var col = []; for (var r2 = 0; r2 < n; r2++) col.push(+P.g[r2 * n + c]); colonnes.push(indices(col)); }
-      chrono.remise();
+  // les pavés peints prennent la couleur de la dynastie
+  var teintes = {}, pave = null;
+  function teinter(c, suite) {
+    if (teintes[c]) return teintes[c]; if (!pave) { pave = new Image(); pave.src = IMG + 'blasons-email.webp'; }
+    if (!pave.complete || !pave.naturalWidth) { pave.addEventListener('load', suite, { once: true }); return ''; }
+    try { var t = document.createElement('canvas'), x = t.getContext('2d'); t.width = t.height = 512; x.drawImage(pave, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = c; x.fillRect(0, 0, 512, 512); x.globalAlpha = 0.5; x.globalCompositeOperation = 'screen'; x.fillRect(0, 0, 512, 512); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(pave, 0, 0); teintes[c] = 'url(' + t.toDataURL() + ')'; } catch (e) { teintes[c] = 'url(' + IMG + 'blasons-email.webp)'; }
+    return teintes[c];
+  }
+  FOF.Minijeux.enregistrer({ id: 'blasons', nom: T.nom, regles: T.regles, ic: 'blason', creer: function (api) {
+    var faits = api.lire('armes-faits', []), num = api.lire('armes-num', 0), g, lignes, colonnes, fini, vide = false, trait = null, curseur = 40, clavier = false;
+    if (!Array.isArray(faits)) faits = []; faits = faits.filter(function (k) { return GRILLES[k]; }); if (!GRILLES[num]) num = 0;
+    function ligne(r) { return g.slice(r * N, r * N + N); } function colonne(c) { var o = []; for (var r = 0; r < N; r++) o.push(g[r * N + c]); return o; }
+    function offerte(i) { return GRILLES[num].o.indexOf(i) >= 0; }
+    function charger(k, neuf) {
+      num = k; api.ecrire('armes-num', k); fini = false; trait = null; vide = false; var s = GRILLES[k].g.split('').map(Number); lignes = []; colonnes = []; g = s;
+      for (var i = 0; i < N; i++) { lignes.push(indices(ligne(i))); colonnes.push(indices(colonne(i))); }
+      g = new Array(N * N).fill(0); GRILLES[k].o.forEach(function (i) { g[i] = 1; });
+      for (i = 0; i < N * N; i++) if (!lignes[Math.floor(i / N)][0] || !colonnes[i % N][0]) g[i] = 2;
+      var v = neuf ? null : api.lire('armes-partie', null); if (v && v.k === k && typeof v.g === 'string' && /^[012]{81}$/.test(v.g)) { g = v.g.split('').map(Number); GRILLES[k].o.forEach(function (i) { g[i] = 1; }); }
+      garder();
     }
-    function ligneOk(r) { var n = GRILLES[num].n; return egal(indices(g.slice(r * n, r * n + n)), lignes[r]); }
-    function colonneOk(c) { var n = GRILLES[num].n, col = []; for (var r = 0; r < n; r++) col.push(g[r * n + c]); return egal(indices(col), colonnes[c]); }
-    function verifier() {
-      var n = GRILLES[num].n;
-      for (var i = 0; i < n; i++) if (!ligneOk(i) || !colonneOk(i)) return;
-      fini = true; chrono.arreter();
-      if (faits.indexOf(num) < 0) { faits.push(num); api.ecrire('blasons-faits', faits); }
-      fini = { record: api.record('blasons-' + num, chrono.ms(), true) };
-      api.son('flag');
+    function garder() { api.ecrire('armes-partie', fini ? null : { k: num, g: g.join('') }); }
+    function ok(a, b) { return indices(a).join() === b.join(); }
+    function verifier() { for (var i = 0; i < N; i++) if (!ok(ligne(i), lignes[i]) || !ok(colonne(i), colonnes[i])) return false; fini = true; if (faits.indexOf(num) < 0) { faits.push(num); api.ecrire('armes-faits', faits); } garder(); api.son('flag'); return true; }
+    // pendant le glissé on ne touche qu'aux cases concernées : le doigt garde la main sur l'image
+    function peindre(i) {
+      if (fini || offerte(i) || g[i] === trait.v || (trait.v === 2 && g[i] === 1) || (trait.v === 1 && g[i] === 2 && trait.glisse) || (!trait.v && g[i] !== trait.de)) return;
+      g[i] = trait.v; var z = document.querySelector('.blz'); if (z) { var c = z.querySelector('[data-bl="' + i + '"]'), r = Math.floor(i / N), k = i % N; c.className = classe(i) + (g[i] === 1 ? ' neuf' : ''); z.querySelector('[data-bll="' + r + '"]').classList.toggle('ok', ok(ligne(r), lignes[r])); z.querySelector('[data-blc="' + k + '"]').classList.toggle('ok', ok(colonne(k), colonnes[k])); }
+      if (trait.v === 1 && !trait.son) { trait.son = true; api.son('tap'); }
+      if (verifier()) { trait = null; api.rendre(); } else garder();
     }
-    function peindre(i, v) {
-      if (fini || g[i] === v) return false;
-      if (!chrono.marche) chrono.demarrer();
-      g[i] = v; verifier(); return true;
-    }
+    function classe(i) { return 'blz-c' + (g[i] === 1 ? ' plein' : g[i] === 2 ? ' croix' : ''); }
+    function debuter(i, droit) { var m = droit || vide ? 2 : 1; trait = { v: g[i] === m ? 0 : m, de: g[i], dernier: i }; if (!droit && !vide && g[i] === 2) trait = { v: 0, de: 2, dernier: i }; peindre(i); if (trait) trait.glisse = true; }
+    document.addEventListener('pointermove', function (e) {
+      if (!trait || !api.visible()) return; if (e.pointerType === 'mouse' && !(e.buttons & 3)) { trait = null; return; }
+      var t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest && t.closest('[data-bl]'); if (!b) return; var i = +b.dataset.bl; if (i === trait.dernier) return;
+      // un geste rapide saute des cases : on les complète
+      var a = trait.dernier, n = Math.max(Math.abs(i % N - a % N), Math.abs(Math.floor(i / N) - Math.floor(a / N))); trait.dernier = i;
+      for (var k = 1; k <= n && trait; k++) peindre(Math.round(Math.floor(a / N) + (Math.floor(i / N) - Math.floor(a / N)) * k / n) * N + Math.round(a % N + (i % N - a % N) * k / n));
+    });
+    ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function () { trait = null; }); });
+    // le navigateur ne doit pas prendre un glissé rapide pour un défilement : il avalerait l'appui suivant
+    document.addEventListener('touchstart', function (e) { if (e.target.closest && e.target.closest('.blz') && e.cancelable) e.preventDefault(); }, { passive: false });
     charger(num);
+    function apres() {
+      var z = document.querySelector('.blz'); if (!z) return; var G = GRILLES[num], f = teinter(G.c, apres); if (f) z.style.setProperty('--pave', f);
+      var c = z.querySelector('canvas'); if (c && FOF.Blason) FOF.Blason.quandPret(function () { FOF.Blason.rendre(c, FOF.Blason.MODELES[G.d], '#ffe9d2'); });
+    }
     return {
-      temps: function () { return chrono.ms(); },
-      pause: function () { chrono.pause(); peinture = null; },
-      reprise: function () { chrono.reprise(); },
+      pause: function () { trait = null; },
       html: function () {
-        var P = GRILLES[num], n = P.n, maxL = Math.max.apply(null, lignes.map(function (l) { return l.length; })), maxC = Math.max.apply(null, colonnes.map(function (l) { return l.length; }));
-        var h = '<div class="mj-tete"><div class="mj-titre">Crests</div><select class="mj-niveau bl-choix" aria-label="Grid">' +
-          GRILLES.map(function (x, k) { var ok = faits.indexOf(k) >= 0; return '<option value="' + k + '"' + (k === num ? ' selected' : '') + '>' + (k + 1) + '. ' + (ok ? x.nom + ' ✓' : 'Crest ' + x.n + '×' + x.n) + '</option>'; }).join('') + '</select></div>';
-        h += '<div class="mj-barre"><span class="mj-temps" title="Temps">' + FOF.ic('hourglass', 13) + ' <b>' + api.duree(chrono.ms()) + '</b></span><span title="Grids solved">' + FOF.ic('check', 13) + ' <b>' + faits.length + '/' + GRILLES.length + '</b></span>' +
-          '<button type="button" class="mj-mode' + (croix ? ' on' : '') + '" aria-pressed="' + croix + '" title="Cross mode: a click marks an empty square">' + FOF.ic('close', 13) + ' <span>Cross</span></button>' +
-          '<button type="button" class="mj-neuf" title="Clear the grid">' + FOF.ic('restart', 13) + '</button></div>';
-        // v1.9.28 : une seule grille CSS pour les indices et les cases, pour que chaque chiffre tombe en face de sa ligne
-        h += '<div class="bl-jeu' + (fini ? ' fini' : '') + '" style="--n:' + n + '"><div class="bl-coin">' + (fini ? (FOF.ic(P.src.replace(/-or$/, ''), 34) || '') : '') + '</div>';
-        colonnes.forEach(function (cl, c) { h += '<div class="bl-ci' + (colonneOk(c) ? ' ok' : '') + (c % 2 ? ' imp' : '') + (c % 5 === 4 && c < n - 1 ? ' bd' : '') + '" data-blc="' + c + '">' + cl.map(function (x) { return '<span' + (x ? '' : ' class="z"') + '>' + x + '</span>'; }).join('') + '</div>'; });
-        for (var r = 0; r < n; r++) {
-          h += '<div class="bl-li' + (ligneOk(r) ? ' ok' : '') + (r % 2 ? ' imp' : '') + (r % 5 === 4 && r < n - 1 ? ' bb' : '') + '" data-bll="' + r + '">' + lignes[r].map(function (x) { return '<span' + (x ? '' : ' class="z"') + '>' + x + '</span>'; }).join('') + '</div>';
-          for (var x = 0; x < n; x++) {
-            var i = r * n + x, v = g[i];
-            h += '<button type="button" class="bl-c' + (v === 1 ? ' plein' : v === 2 ? ' croix' : '') + (x % 5 === 4 && x < n - 1 ? ' bd' : '') + (r % 5 === 4 && r < n - 1 ? ' bb' : '') + '" data-bl="' + i + '" aria-label="square ' + (r + 1) + ', ' + (x + 1) + '"></button>';
-          }
-        }
-        h += '</div><div class="mj-pied">' + (fini ? '<b>' + P.nom + '</b>, en ' + api.duree(chrono.ms()) + '.' + (fini.record ? ' Record.' : '') + ' <button type="button" class="mj-neuf mj-suivant">Suivant</button>'
-          : (croix ? 'Cross mode: each tap marks an empty square.' : 'Tap: fill in (drag to paint). ' + (TACTILE ? '“Cross” button' : 'Right-click or “Cross”') + ': empty square.')) + '</div>';
-        return h;
+        var G = GRILLES[num], D = FOF.Blason && FOF.Blason.DYNASTIES[G.d] || ['', ''], h = '', bouge = FOF.animOn !== false, ici = document.activeElement, avait = ici && ici.classList && ici.classList.contains('blz');
+        Promise.resolve().then(function () { apres(); if (avait) { var z = document.querySelector('.blz'); if (z) z.focus({ preventScroll: true }); } });
+        colonnes.forEach(function (l, c) { h += '<div class="blz-i col' + (ok(colonne(c), l) ? ' ok' : '') + '" data-blc="' + c + '" style="left:' + (MARGE + c * 9) + '%">' + l.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; });
+        lignes.forEach(function (l, r) { h += '<div class="blz-i lig' + (ok(ligne(r), l) ? ' ok' : '') + '" data-bll="' + r + '" style="top:' + (MARGE + r * 9) + '%">' + l.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; });
+        h += '<div class="blz-champ" style="--champ:' + G.f + '">'; g.forEach(function (v, i) { h += '<i class="' + classe(i) + '" data-bl="' + i + '" style="background-position:' + ((i * 7 + Math.floor(i / N)) % 4 * 100 / 3) + '% ' + ((i * 3 + Math.floor(i / N) * 5) % 4 * 100 / 3) + '%"></i>'; });
+        h += '<u style="left:33.33%"></u><u style="left:66.66%"></u><u class="h" style="top:33.33%"></u><u class="h" style="top:66.66%"></u>' + (clavier && !fini ? '<i class="chp-c" style="left:' + curseur % N * 100 / N + '%;top:' + Math.floor(curseur / N) * 100 / N + '%"></i>' : '') + '</div>';
+        if (fini) h += '<div class="blz-fin' + (bouge ? ' bouge' : '') + '"><canvas width="500" height="566"></canvas></div>';
+        return '<div class="mlp"><div class="mlp-tete"><div class="mj-titre">' + T.titre + '</div><select class="mj-niveau blz-choix" aria-label="' + T.choix + '">' + GRILLES.map(function (x, k) { var o = faits.indexOf(k) >= 0 && FOF.Blason; return '<option value="' + k + '"' + (k === num ? ' selected' : '') + '>' + (o ? FOF.Blason.DYNASTIES[x.d][0] + ' ✓' : T.blason(k + 1)) + '</option>'; }).join('') + '</select></div>' +
+          '<p class="mlp-etat" aria-live="polite">' + (fini ? '<b>' + D[0] + '</b>, ' + D[1] + '.' : vide ? T.marquer : clavier ? T.case(Math.floor(curseur / N) + 1, curseur % N + 1, g[curseur]) : T.but) + '</p><div class="mlp-plateau blz' + (fini ? ' fini' : '') + '" tabindex="0" role="application" aria-label="' + T.grille + '">' + h + '</div>' +
+          '<div class="mlp-pied"><span>' + T.trouves(faits.length, GRILLES.length) + '</span><span class="trp-actions">' + (fini ? '<button type="button" class="blz-suivant">' + T.suivant + '</button>' : '<button type="button" class="blz-vide" aria-pressed="' + vide + '">' + T.vide + '</button><button type="button" class="mj-neuf">' + T.effacer + '</button>') + '</span></div></div>';
       },
-      appui: function (e) {
-        var b = e.target.closest('[data-bl]'); if (!b || fini) return false;
-        var i = +b.dataset.bl, droit = e.button === 2, mode = droit || croix ? 2 : 1;
-        peinture = { v: g[i] === mode ? 0 : mode };
-        return peindre(i, peinture.v);
-      },
-      survol: function (e) {
-        var b = e.target.closest('[data-bl]'), jeu = e.target.closest('.bl-jeu');
-        if (jeu) {
-          jeu.querySelectorAll('.vise').forEach(function (v) { v.classList.remove('vise'); });
-          if (b) { var n = GRILLES[num].n, k = +b.dataset.bl, a = jeu.querySelector('[data-bll="' + Math.floor(k / n) + '"]'), c = jeu.querySelector('[data-blc="' + (k % n) + '"]'); if (a) a.classList.add('vise'); if (c) c.classList.add('vise'); }
-        }
-        if (!peinture || !(e.buttons & 3)) { peinture = null; return false; }
-        return b ? peindre(+b.dataset.bl, peinture.v) : false;
-      },
-      relache: function () { peinture = null; return false; },
+      appui: function (e) { var b = e.target.closest('[data-bl]'); if (!b || fini || (e.button !== 0 && e.button !== 2)) return false; if (e.target.releasePointerCapture && e.pointerId !== undefined) try { e.target.releasePointerCapture(e.pointerId); } catch (x) {} var k = clavier; clavier = false; curseur = +b.dataset.bl; if (k) { var c = document.querySelector('.blz .chp-c'); if (c) c.remove(); } debuter(curseur, e.button === 2); return false; },
       clicDroit: function () { return false; },
       clic: function (e) {
-        if (e.target.closest('.mj-suivant')) { var k = num; for (var t = 1; t <= GRILLES.length; t++) { var c = (num + t) % GRILLES.length; if (faits.indexOf(c) < 0) { k = c; break; } } charger(k === num ? (num + 1) % GRILLES.length : k); return true; }
-        if (e.target.closest('.mj-neuf')) { charger(num); return true; }
-        if (e.target.closest('.mj-mode')) { croix = !croix; return true; }
-        return false;
+        if (e.target.closest('.blz-suivant')) { var k = (num + 1) % GRILLES.length; for (var t = 1; t <= GRILLES.length; t++) { var c = (num + t) % GRILLES.length; if (faits.indexOf(c) < 0) { k = c; break; } } charger(k, true); return true; }
+        if (e.target.closest('.mj-neuf')) { charger(num, true); return true; } if (e.target.closest('.blz-vide')) { vide = !vide; return true; } return false;
       },
-      change: function (e) { if (!e.target.classList.contains('bl-choix')) return false; charger(+e.target.value); return true; }
+      touche: function (e) {
+        var a = document.activeElement; if (!a || !a.classList.contains('blz') || e.ctrlKey || e.altKey || e.metaKey || fini) return false;
+        var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (d) { e.preventDefault(); if (clavier) curseur = Math.max(0, Math.min(N - 1, Math.floor(curseur / N) + d[1])) * N + Math.max(0, Math.min(N - 1, curseur % N + d[0])); clavier = true; return true; }
+        if ((e.key === 'Enter' || e.key === ' ' || e.key === 'x' || e.key === 'X') && clavier) { e.preventDefault(); debuter(curseur, e.key === 'x' || e.key === 'X'); trait = null; return true; } return false;
+      },
+      change: function (e) { if (!e.target.classList.contains('blz-choix')) return false; charger(+e.target.value, true); return true; }
     };
   } });
 })(window.FOF = window.FOF || {});

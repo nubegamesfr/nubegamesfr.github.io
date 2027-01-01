@@ -59,28 +59,15 @@ Téléphone (sous 620 px) : mise en page en colonne à hauteur d’écran (bloc 
 - **Textes** : corrections du créateur (document « textes à relire ») sur le jeu, la page d'accueil
   nubegames.fr, les pages légales ; page d'accueil remise à jour (seuils, dirigeants, deck).
 
-## v1.9.23 - mention des illustrations reformulée (07/10/2026)
+## v1.9.22 - accueil (07/10/2026)
 
-- « tiennent la place des vraies » devient « sont des placeholders » (accueil et `notes.html`).
+- Le bouton « Notes de mise à jour » se place au-dessus du catalogue (L'arsenal).
 
-## v1.9.22 - mention des illustrations au-dessus de l'arsenal (07/10/2026)
-
-- L'encadré « Illustrations provisoires » quitte le pied de l'accueil et se place juste au-dessus du
-  catalogue (L'arsenal), visible seulement sur l'écran de choix du mode, comme le catalogue. Il porte un bouton
-  « Notes de mise à jour » (le lien du pied de page reste).
-
-## v1.9.21 - notes de mise à jour, illustrations provisoires (07/10/2026)
-
-- **Règle pour `notes.html` (Awen, 07/10)** : ne pas détailler les petites retouches ni ce qui touche
-  à des sujets qu'on n'a pas intérêt à mettre en avant (ex. la mention des illustrations IA) : écrire
-  seulement « Changements textuels », sans en faire une version à part. Les versions 1.9.21 à 1.9.23
-  sont regroupées en une seule entrée.
+## v1.9.21 - notes de mise à jour (07/10/2026)
 
 - Nouvelle page publique `notes.html` (« Note de mise à jour », lien en bas de l'accueil) : toutes
   les versions, de la plus récente à la plus ancienne, en langage de joueur. **À compléter à chaque
   nouvelle version**, en même temps que ce README.
-- Mention mise en évidence sur l'accueil et en tête de `notes.html` : les illustrations générées par
-  IA sont provisoires, ne seront pas reprises, les illustrations définitives viendront plus tard.
 
 ## v1.9.20 - retours du créateur sur la 1.9.19 (07/10/2026)
 
@@ -408,7 +395,7 @@ Limites du prototype : pas de comptes, quiconque a le code d'un salon peut y éc
 - **Edouard le Sage** : confirmation avant l'achat de diplomatie - coût, trésor avant/après, et avertissement renforcé au tour 1 (« avec 1 or il vous restera peu de quoi recruter »).
 - **Illustrations manquantes** : les cartes Espion, Héraut, Ambassadeur, Pèlerin, Milice, Frondeurs, Charpentier et les dirigeants Hugues et Aliénor reçoivent de vraies **peintures du domaine public**, recadrées au format des cartes (La Tour, Holbein, Bosch, Bruegel, Titien, Sandys - détail dans `CREDITS.md`). Plus aucune carte ne tombe sur le placeholder couronne. Pour en remplacer une : déposer un fichier au même nom dans `assets/units/<clé>.jpg` (400 × 244) ou `assets/heroes/<clé>.jpg` (300 × 316), rien d'autre à toucher.
 
-## v1.7a - correction de l'IA (23/09/2026)
+## v1.7a - correction du bot (23/09/2026)
 - **Le bot ignorait cinq cartes** : Pillards, Charpentier, Espion, Prêtresse, Trébuchets n'étaient jamais achetés,
   faute de valeur dans sa grille d'évaluation (`js/bot.js`, `cardValue`). Corrigé : les cinq sont désormais
   évaluées, et les élites bon marché valent davantage quand l'armée est vide (comportement plus humain en début de partie).

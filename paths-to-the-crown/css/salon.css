@@ -39,7 +39,7 @@ html.salon #setup .join-row{grid-column:1/3;display:grid;grid-template-columns:1
 html.salon #setup .offline .mode-card{grid-template-columns:1fr}html.salon #setup .offline .mode-card>:not(b){display:none}html.salon #setup #onlineNote{background:#17102be0;padding:0 18px 14px;margin:0;color:inherit;font-size:18px}
 html.salon #setup .err{color:#ffb8a8;font-weight:600}
 html.salon #setup #stepMode>footer{grid-column:1/3;margin:90px -64px 0;padding:34px 64px 10px;border:0;background:linear-gradient(#17102b00,#17102b 60px);max-width:none;color:#ffe9d2d9;font-size:16px;line-height:1.45}html.salon #setup footer p{max-width:900px;margin-bottom:6px;font-size:16px;color:inherit}html.salon #setup footer a{color:inherit;text-underline-offset:3px}
-html.salon[data-theme] #setup .ia-note{max-width:none;margin:0;padding:12px 64px 24px;border:0;border-radius:0;background:var(--nuit);color:#ffe9d2d9;font-size:16px}html.salon #setup .ia-note b{color:inherit}
+html.salon[data-theme] #setup .art-note{max-width:none;margin:0;padding:12px 64px 24px;border:0;border-radius:0;background:var(--nuit);color:#ffe9d2d9;font-size:16px}html.salon #setup .art-note b{color:inherit}
 /* ---- arsenal ---- */
 html.salon[data-theme] #setup .catalog{max-width:none;margin:0;padding:20px 64px 70px;border:0;border-radius:0;background:var(--nuit);box-shadow:none}
 html.salon[data-theme] #setup .catalog h2,html.salon[data-theme] #setup .setup-form h2{font:600 64px/.9 var(--titre);color:var(--parchemin);background:none;-webkit-text-fill-color:currentColor;letter-spacing:0;text-transform:none;text-shadow:none}html.salon #setup :is(h2,.cat-head)::after{display:none}
@@ -82,7 +82,7 @@ html.salon[data-theme] #setup .setup-music{display:none}html.salon[data-theme] #
 html.salon #setup #stepMode{display:block;padding:calc(300px + env(safe-area-inset-top)) 18px 0}
 html.salon #setup h1{font-size:84px;text-align:left;margin:0 0 12px}html.salon #setup .lead{font-size:18px}
 html.salon[data-theme] #setup .a-jouer .peint{width:100%}html.salon #setup .a-jouer{margin-top:14px}
-html.salon #setup #stepMode>footer{margin:40px -18px 0;padding:30px 18px 6px}html.salon[data-theme] #setup .ia-note{padding:10px 18px 20px}html.salon[data-theme] #setup .catalog{padding:16px 18px 40px}
+html.salon #setup #stepMode>footer{margin:40px -18px 0;padding:30px 18px 6px}html.salon[data-theme] #setup .art-note{padding:10px 18px 20px}html.salon[data-theme] #setup .catalog{padding:16px 18px 40px}
 html.salon #setup .cat-grid.heroes{grid-template-columns:minmax(0,1fr)}
 html.salon #setup #stepLocal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:10px;min-height:100dvh;align-content:start;padding:calc(10px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));background:#17102be6}
 html.salon #setup #stepLocal>#rows{grid-column:1;grid-row:auto;align-self:start}html.salon[data-theme] #setup .setup-form h2{font-size:46px}
@@ -144,7 +144,7 @@ html.salon:lang(en) #setup .hero .arrow::before{content:"Movement\00a0"}
 html.salon :is(#setup,.gen-map) .ic-accent,html.salon #bugModal .ic-accent{fill:var(--accent,#e02234)}
 html.salon #setup .hero .portrait{image-rendering:auto}
 .seg,.onglets-jeu{display:none}
-html.salon[data-theme] #setup #iaNote .btn.ia-maj{display:inline-flex;align-items:center;min-height:44px!important}html.salon #setup .sal-envoi{display:none}html.salon.partage #setup .sal-envoi{display:inline-flex}
+html.salon[data-theme] #setup #artNote .btn.art-maj{display:inline-flex;align-items:center;min-height:44px!important}html.salon #setup .sal-envoi{display:none}html.salon.partage #setup .sal-envoi{display:inline-flex}
 html.salon #setup .setup-bug .ic{width:24px;height:24px}html.salon[data-theme] #setup .setup-bug{min-width:44px;min-height:44px;text-decoration:none}
 html.salon[data-theme] #setup .lang-flag{min-height:44px}
 html.salon[data-theme] #setup .music .btn{text-decoration:none;min-width:32px;padding:0 4px;display:inline-grid;place-items:center}html.salon #setup .music input[type=range]{accent-color:var(--rouge)}
@@ -175,7 +175,7 @@ html.salon #setup:has(:is(#myName,#joinCode):focus) .onglets-jeu{position:static
 /* un onglet = un écran */
 html.salon #setup #stepMode{min-height:calc(100dvh - var(--barre));box-sizing:border-box;padding:0 18px 28px;display:flex;flex-direction:column}html.salon #setup #stepMode[hidden]{display:none}
 html.salon #setup[data-onglet=solo] #stepMode{justify-content:flex-end}
-html.salon #setup:not([data-onglet=solo]) #stepMode>:is(h1,.lead,.a-jouer),html.salon #setup:not([data-onglet=solo],[data-onglet=ligne]) #resumeBox,html.salon #setup:not([data-onglet=ligne]) .mode-grid,html.salon #setup:not([data-onglet=ligne]) #onlineNote,html.salon #setup:not([data-onglet=arsenal]) #catalog,html.salon #setup:not([data-onglet=infos]) :is(#stepMode>footer,#iaNote){display:none}
+html.salon #setup:not([data-onglet=solo]) #stepMode>:is(h1,.lead,.a-jouer),html.salon #setup:not([data-onglet=solo],[data-onglet=ligne]) #resumeBox,html.salon #setup:not([data-onglet=ligne]) .mode-grid,html.salon #setup:not([data-onglet=ligne]) #onlineNote,html.salon #setup:not([data-onglet=arsenal]) #catalog,html.salon #setup:not([data-onglet=infos]) :is(#stepMode>footer,#artNote){display:none}
 html.salon #setup[data-onglet=arsenal] #stepMode{display:none}
 html.salon #setup[data-etape=mode]:is([data-onglet=arsenal],[data-onglet=infos]){background:var(--nuit)}
 html.salon #setup h1{font-size:min(84px,21.5vw);margin-bottom:10px}
@@ -193,7 +193,7 @@ html.salon[data-theme] #setup .catalog{padding:18px 14px calc(var(--barre) + 34p
 /* infos */
 html.salon #setup[data-onglet=infos] #stepMode{min-height:0;padding-top:70px}html.salon #setup[data-onglet=infos] #stepMode>footer{margin:0;padding:0;background:none;font-size:17px}html.salon #setup[data-onglet=infos] footer p{font-size:18px;margin-bottom:14px}
 html.salon #setup .setup-legal a{display:inline-block;padding:9px 0}
-html.salon[data-theme] #setup .ia-note{margin:0;padding:0 18px calc(var(--barre) + 40px);display:block}html.salon #setup .ia-note p{font-size:18px}
+html.salon[data-theme] #setup .art-note{margin:0;padding:0 18px calc(var(--barre) + 40px);display:block}html.salon #setup .art-note p{font-size:18px}
 html.salon[data-theme] #setup[data-onglet=infos][data-etape=mode] .setup-bug{display:block;position:absolute;top:8px;left:12px;right:auto;bottom:auto}
 html.salon[data-theme] #setup[data-onglet=infos][data-etape=mode] .setup-music{display:block;position:absolute;top:8px;left:62px;right:auto;max-width:210px;overflow:hidden;background:none;padding:0}html.salon #setup .mtitle{display:none}
 /* deux vues : les joueurs, puis la carte */

@@ -844,6 +844,10 @@
   }
 
   /* ---------- point d'entrée unique ---------- */
+  // v1.9.37 : la carte regardée par l'Espionne est-elle encore sur le dessus ? Lu par la règle et par le bouton.
+  FOF.carteVueEnPlace = function (st, vu) { return st.deck.length === vu.n && st.deck[st.deck.length - 1] === vu.key; };
+  // pourquoi le moteur refuserait cette action maintenant ; vide s'il l'accepte. Essai sur une copie, la partie ne change pas
+  FOF.refus = function (st, a) { try { FOF.act(JSON.parse(JSON.stringify(st)), a); return ''; } catch (e) { return e.message; } };
   FOF.act = function (st, a) {
     if (st.winner) throw new Error('The game is over.');
     st.tLast = Date.now();
@@ -926,7 +930,7 @@
         if (!vu) throw new Error('No card looked at.');
         delete st.spies[sd.id];
         // la carte a pu être piochée entre-temps : la décision ne vaut que si elle est toujours dessus
-        var encore = st.deck.length === vu.n && st.deck[st.deck.length - 1] === vu.key;
+        var encore = FOF.carteVueEnPlace(st, vu);
         // v1.9.24 : la carte défaussée est nommée (elle est de toute façon visible dans la défausse)
         if (a.discard && encore) { var kSpy = st.deck.pop(); st.discard.push(kSpy); log(st, sd.name + ' discards “' + FOF.unitDef(kSpy).name + '”, the top card of the deck.', sd.id, 'card'); }
         break;

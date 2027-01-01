@@ -81,7 +81,7 @@
   var exclu = false;   // v1.9.26 : ce joueur a été exclu par l'hôte (message montré une fois)
   var defSel = null;   // v1.9.19 : pièces sélectionnées dans la fenêtre de trésor à découvert
   function sig(c) { return c ? JSON.stringify([c.loc, c.att, c.def, c.rolls, c.n]) : ''; }
-  var combatVu = 0, aVoir = [], roulT = null;
+  var combatVu = 0, aVoir = [], roulT = null, dernierBati = -1e9;
   function concerne(c) { return [c.att, c.def].some(function (i) { var q = st.players[i]; return q && (net ? net.seatIndex() === i : !q.bot); }); }
   function combatActuel() { return modal && modal.kind === 'combat' ? modal.c || st.lastCombat : null; }
   function actor() { var pd = st.pending[0]; return pd ? pd.pid : st.cur; }
@@ -346,7 +346,8 @@
     var vu = st.spies && st.spies[p.id];
     if (vu) return '<button class="btn small gold spy-btn" data-spyview="' + p.id + '">' + FOF.ic('cards', 13) + ' Spied card</button>';
     if (!FOF.army(st, p.id).some(function (u) { return u.key === 'espion'; })) return '';
-    return '<button class="btn small gold spy-btn" data-spy="' + p.id + '" ' + (p.gold < 1 ? 'disabled title="You need 1 gold"' : 'title="Single use: 1 gold, you look at the top card of the deck"') + '>' + FOF.ic('cards', 13) + ' Spy · 1 gold</button>';
+    var nonE = FOF.refus(st, { type: 'spy', pid: p.id });
+    return '<button class="btn small gold spy-btn" data-spy="' + p.id + '" ' + (nonE ? 'disabled title="' + esc(nonE) + '"' : 'title="Usage unique : 1 or, vous regardez la carte du dessus du deck"') + '>' + FOF.ic('cards', 13) + ' Envoyer l’Espionne · 1 or</button>';
   }
   /* v1.9.17 - « à tout moment » : quand une fenêtre est ouverte (début de tour, bataille, décision en
      attente...), son voile recouvrait le panneau des joueurs et le bouton de l'Espion ne répondait
@@ -862,7 +863,8 @@
     var KR = st.map.hist ? 1.2 : 1;   // v1.9.19 : infobulles agrandies avec les pions sur la carte historique
     el.classList.toggle('grand', KR !== 1);
     var n = items.length, R = (window.innerWidth <= 620 ? 54 : 78) * KR * (n > 6 ? 1 + (n - 6) * 0.12 : 1);
-    el.innerHTML = items.map(function (h, i) { var ang = -Math.PI / 2 + i * 2 * Math.PI / n; return h.replace('class="rbtn', 'style="left:' + Math.round(Math.cos(ang) * R) + 'px;top:' + Math.round(Math.sin(ang) * R) + 'px" class="rbtn'); }).join('') + '<div class="rhint">' + esc(titre) + '</div>';
+    var hr = items.map(function (h, i) { var ang = -Math.PI / 2 + i * 2 * Math.PI / n; return h.replace('class="rbtn', 'style="left:' + Math.round(Math.cos(ang) * R) + 'px;top:' + Math.round(Math.sin(ang) * R) + 'px" class="rbtn'); }).join('') + '<div class="rhint">' + esc(titre) + '</div>';
+    if (el.ecrit !== hr || !el.firstChild) el.innerHTML = el.ecrit = hr;   // même raison que la fiche : pas de bouton remplacé sous le doigt
     // v1.9.19 - le menu ne déborde plus du plateau : on rapproche son centre du milieu si besoin
     var wrapR = $('boardWrap'), mx = R + 40 * KR, rx = (radial.x - b.x) * sc, ry = (radial.y - b.y) * sc;
     rx = Math.max(mx, Math.min(wrapR.clientWidth - mx, rx)); ry = Math.max(mx + 30, Math.min(wrapR.clientHeight - mx, ry));
@@ -876,7 +878,9 @@
     if (!pop || st.pending.length || modal) { el.hidden = true; return; }
     var html = popContent(pop.loc);
     if (!html) { el.hidden = true; return; }
-    el.innerHTML = '<button class="x" data-closepop="1" aria-label="Close">×</button>' + html + '<div class="err">' + esc(err) + '</div>';
+    // la fiche n'est réécrite que si elle change : en 3D elle suit la caméra à chaque image, et la réécrire pendant le film d'un chantier faisait perdre les clics
+    html = '<button class="x" data-closepop="1" aria-label="Close">×</button>' + html + '<div class="err">' + esc(err) + '</div>';
+    if (el.ecrit !== html || !el.firstChild) { var hautF = el.lieu === pop.loc ? el.scrollTop : 0; el.innerHTML = el.ecrit = html; el.lieu = pop.loc; if (hautF) el.scrollTop = hautF; }
     el.hidden = false;
     el.classList.toggle('grand', !!st.map.hist);   // v1.9.19 : 20 % plus grand sur la carte historique
     // v1.9.28 - sur téléphone, la fiche s'ouvre en bas de l'écran ; ailleurs elle reste dans la partie
@@ -990,7 +994,7 @@
         return '<button class="bbtn" data-replace="' + b + '" data-idx="' + x[1] + '" data-tid="' + t.id + '" ' + (bad ? 'disabled' : '') + '>' + bIconOr(b) + '<span>' + FOF.BUILDINGS[b].name + '</span><span class="price">' + FOF.bldCost(st, p, b) + '<span class="coin"></span></span><small>' + esc(bad ? pq : efr) + '</small></button>';
       }).join('') + '</div></details>');
     });
-    if (t.id !== p.capital) h.push('<div style="margin-top:10px"><button class="btn small gold" data-capital="' + t.id + '" ' + (p.gold < 8 ? 'disabled' : '') + '>Move capital here · 8 gold</button></div>');
+    if (t.id !== p.capital) h.push('<div style="margin-top:10px"><button class="btn small gold" data-capital="' + t.id + '" ' + (p.gold < 8 ? 'disabled title="' + (8 - p.gold) + ' more gold needed"' : '') + '>Move capital here · 8 gold</button></div>');
     return h.join('');
   }
 
@@ -1170,6 +1174,7 @@
       (FOF.webgl ? chx('setqual', 'haute', ql, 'Ultra') + chx('setqual', 'basse', ql, 'Normal') : '') + chx('setqual', '2d', ql, 'Potato') + '</div></div>';
     return '<div class="modal settings"><h2>' + FOF.ic('gear', 20) + ' Settings</h2>' + qual +
       (FOF.p3d ? '' : '<div class="set-row"><div class="set-lbl"><b>Map style</b><small>How the board looks.</small></div><div class="set-opts">' + styles + '</div></div>') +
+      (avecBots && (!net || net.isHost()) ? '<div class="set-row"><div class="set-lbl"><b>Bot level</b><small>How strong they are. You can change it during a game.</small></div><div class="set-opts">' + Object.keys(FOF.botNiveaux).map(function (k) { return chx('setbot', k, FOF.botNiveau(), ({ facile: 'Easy', normal: 'Normal', difficile: 'Hard' })[k]); }).join('') + '</div></div>' : '') +
       (avecBots ? '<div class="set-row"><div class="set-lbl"><b>Bot speed</b><small>Delay between their moves.</small></div><div class="set-opts">' + vit + '</div></div>' : '') +
       '<div class="set-row"><div class="set-lbl"><b>Sound</b><small>Tavern music and sound effects.</small></div><div class="set-opts"><div class="set-audio" data-music-slot></div></div></div>' +
       '<div class="set-row"><div class="set-lbl"><b>Animations</b><small>Movement, banners and effects.</small></div><div class="set-opts">' +
@@ -1194,7 +1199,8 @@
       h = vs ? '<div class="modal edouardc spy-modal"><h2>' + FOF.ic('cards', 20) + ' Your Spy’s report</h2>' +
         '<p>' + esc(st.players[modal.pid].name) + ', here’s the top card of the deck. Only you can see it.</p>' +
         '<div class="spy-card">' + FOF.cardHTML(vs.key) + '</div>' +
-        '<div class="actions"><button class="btn" data-spydecide="0">Leave it on the deck</button><button class="btn gold" data-spydecide="1">Discard it</button></div></div>'
+        (FOF.carteVueEnPlace(st, vs) ? '' : '<p class="warn-line">This card is no longer on top of the deck: too late to discard it.</p>') +
+        '<div class="actions"><button class="btn" data-spydecide="0">' + (FOF.carteVueEnPlace(st, vs) ? 'Leave it on the deck' : 'Close the report') + '</button><button class="btn gold" data-spydecide="1"' + (FOF.carteVueEnPlace(st, vs) ? '' : ' disabled') + '>Discard it</button></div></div>'
         : '<div class="modal"><p>No spied card.</p><div class="actions"><button class="btn primary" data-close="1">Close</button></div></div>';
     } else if (modal && modal.kind === 'combat' && combatActuel()) h = combatHTML(combatActuel());
     else if (pd && net && net.seatIndex() !== pd.pid && (pd.type === 'conquest' || pd.type === 'deficit' || pd.type === 'razeSlot')) h = '<div class="modal"><h2>Waiting</h2><p><b>' + esc(st.players[pd.pid].name) + '</b> is making a decision…</p></div>';
@@ -1376,7 +1382,11 @@
   }
   var cleModale = '', avantModale = null;
   // début de tour et défausse : Échap ou un clic à côté referment sans rien faire
-  function passer() { if (!modal || (modal.kind !== 'turn' && modal.kind !== 'discardc')) return false; modal = modal.avant || null; render(); return true; }
+  function passer() {
+    if (modal && (modal.kind === 'turn' || modal.kind === 'discardc')) { modal = modal.avant || null; render(); return true; }
+    // v1.9.37 : toute fenêtre qui a son bouton Fermer, Annuler ou Retour se ferme aussi ainsi ; jamais un choix obligatoire ni un combat
+    var b = modal && modal.kind !== 'combat' && document.querySelector('#modal [data-close]:not(:disabled),#modal [data-closestats],#modal [data-closeproche]'); if (!b) return false; b.click(); return true;
+  }
   document.addEventListener('click', function (e) { if (e.target.matches && (e.target.matches('#modal .modal-bg') || e.target.closest('#modal [data-passer]'))) passer(); });
   document.addEventListener('keydown', function (e) {
     var el = $('modal'); if (!el || el.hidden) return;
@@ -1654,12 +1664,12 @@
     if (!st) return;
     if (radial && !e.target.closest('#radial')) radial = null;
     if (e.target.closest('#boardWrap') && !e.target.closest('#popover') && !e.target.closest('#radial')) { if (p3() ? !p3().aGlisse : !dragMoved) boardClick(e); return; }
-    var el = e.target.closest('[data-capitalgo],[data-replacego],[data-setstyle],[data-setspeed],[data-setanim],[data-setdes],[data-setqual],[data-pause],[data-resume],[data-surrender],[data-endstats],[data-closestats],[data-closeradial],[data-rpick],[data-rpop],[data-act],[data-buy],[data-reserve],[data-vreserve],[data-resrecrut],[data-resdrop],[data-discard],[data-defausseok],[data-move],[data-conquer],[data-pacify],[data-effect],[data-build],[data-replace],[data-capital],[data-cede],[data-attack],[data-close],[data-resolve],[data-dcoin],[data-defgo],[data-tsel],[data-go],[data-next],[data-closepop],[data-cancel],[data-mini],[data-hidemarket],[data-showmarket],[data-heroinfo],[data-collectgo],[data-undo],[data-release],[data-killgo],[data-stack],[data-backphase],[data-spy],[data-spyview],[data-spydecide],[data-reroll],[data-yusuf],[data-yusufgo],[data-closeproche],[data-kick],[data-kickgo],[data-collecte]');
+    var el = e.target.closest('[data-capitalgo],[data-replacego],[data-setstyle],[data-setspeed],[data-setbot],[data-setanim],[data-setdes],[data-setqual],[data-pause],[data-resume],[data-surrender],[data-endstats],[data-closestats],[data-closeradial],[data-rpick],[data-rpop],[data-act],[data-buy],[data-reserve],[data-vreserve],[data-resrecrut],[data-resdrop],[data-discard],[data-defausseok],[data-move],[data-conquer],[data-pacify],[data-effect],[data-build],[data-replace],[data-capital],[data-cede],[data-attack],[data-close],[data-resolve],[data-dcoin],[data-defgo],[data-tsel],[data-go],[data-next],[data-closepop],[data-cancel],[data-mini],[data-hidemarket],[data-showmarket],[data-heroinfo],[data-collectgo],[data-undo],[data-release],[data-killgo],[data-stack],[data-backphase],[data-spy],[data-spyview],[data-spydecide],[data-reroll],[data-yusuf],[data-yusufgo],[data-closeproche],[data-kick],[data-kickgo],[data-collecte]');
     if (!el) return;
     var ds = el.dataset, p = FOF.cur(st);
     if (ds.closeproche) { if (procheT) { clearTimeout(procheT); procheT = null; } modal = null; return render(); }
     if (ds.reroll) { var frR = combatActuel() && combatFrames(combatActuel())[modal.f || 0]; if (frR && frR.wait && peutCliquer(frR.wait.pid)) relancer(); return; }
-    var VIEW = ds.undo || ds.release || ds.stack || ds.capital || ds.capitalgo || ds.setstyle !== undefined || ds.setspeed !== undefined || ds.setanim !== undefined || ds.setdes !== undefined || ds.setqual !== undefined || ds.pause || ds.resume || ds.surrender || ds.closeradial || ds.closepop || ds.vreserve || ds.cancel || ds.hidemarket || ds.showmarket || ds.close || ds.heroinfo || ds.endstats || ds.closestats || ds.act === 'newgame';
+    var VIEW = ds.undo || ds.release || ds.stack || ds.capital || ds.capitalgo || ds.setstyle !== undefined || ds.setspeed !== undefined || ds.setbot !== undefined || ds.setanim !== undefined || ds.setdes !== undefined || ds.setqual !== undefined || ds.pause || ds.resume || ds.surrender || ds.closeradial || ds.closepop || ds.vreserve || ds.cancel || ds.hidemarket || ds.showmarket || ds.close || ds.heroinfo || ds.endstats || ds.closestats || ds.act === 'newgame';
     if (FOF.sfx) FOF.sfx(clickSound(ds));
     if (ds.kick !== undefined) { modal = { kind: 'kickc', pid: +ds.kick }; return render(); }
     if (ds.kickgo !== undefined) { modal = null; if (net && net.isHost()) espionEnLigne({ type: 'exclure', pid: +ds.kickgo }); return render(); }
@@ -1702,6 +1712,7 @@
       if (st) FOF.Board.prepare(st, $('baseCv'), function () { render(); });
       return render();
     }
+    if (ds.setbot !== undefined) { FOF.botNiveau(ds.setbot); return render(); }
     if (ds.setspeed !== undefined) {
       botSpeed = ds.setspeed; try { localStorage.setItem('fof-botspeed', botSpeed); } catch (e2) {}
       return render();
@@ -1744,6 +1755,7 @@
     if (ds.conquer) return dispatch({ type: 'conquer' });
     if (ds.pacify) return dispatch({ type: 'pacify', uid: +ds.pacify, tid: +sel.slice(1) }, true);
     if (ds.effect) return dispatch({ type: 'effect', uid: +ds.effect, arg: ds.arg !== undefined ? +ds.arg : undefined }, true);
+    if (ds.build) { var tb = performance.now(); if (tb - dernierBati < 350) return; dernierBati = tb; }   // un double clic ne bâtit qu'une fois
     if (ds.build) return dispatch({ type: 'build', tid: +ds.tid, btype: ds.build }, true);
     // v1.9.9 - un remplacement rase un aménagement payé : on demande confirmation.
     if (ds.replace) return openOver('replacec', { tid: +ds.tid, idx: +ds.idx, btype: ds.replace });
