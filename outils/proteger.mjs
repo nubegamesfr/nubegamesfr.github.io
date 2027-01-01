@@ -28,9 +28,13 @@ const textes=files.filter(f=>/\.(js|html)$/.test(f)).map(f=>[f,lire(J(SRC,f))]);
 const ecrit=(f,c)=>{fs.mkdirSync(path.dirname(J(OUT,f)),{recursive:true});fs.writeFileSync(J(OUT,f),c)};
 const inline=new Set();
 for(const [f,s0] of Object.entries(pages)){let s=s0;for(const b of Object.values(bundles))s=s.split(b.cle).join('/'+b.nom);
- for(const m of s.matchAll(/<script(?![^>]*(?:src=|ld\+json))[^>]*>([\s\S]*?)<\/script>/g))inline.add(`'sha256-${H(m[1]).digest('base64')}'`);
  // Cloudflare sert les pages sans .html : on aligne les liens internes, canonical, hreflang et og:url
- s=s.replace(/((?:href|content)=")((?:https:\/\/nubegames\.fr)?\/[^"?#:]*?)\.html((?:#[^"]*)?")/g,'$1$2$3');ecrit(f,s)}
+ s=s.replace(/((?:href|content)=")((?:https:\/\/nubegames\.fr)?\/[^"?#:]*?)\.html((?:#[^"]*)?")/g,'$1$2$3');
+ // empreintes des scripts inline (apres toute transformation) pour _headers, + garde-fou : une page dont le meta CSP cite l'empreinte de son propre script ne doit jamais etre cassee par la construction
+ const dedans=new Set();for(const m of s.matchAll(/<script(?![^>]*(?:src=|ld\+json))[^>]*>([\s\S]*?)<\/script>/g)){const h=`'sha256-${H(m[1]).digest('base64')}'`;inline.add(h);dedans.add(h)}
+ const meta=(s.match(/http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"/i)||[])[1];
+ if(meta)for(const h of meta.match(/'sha256-[^']*'/g)||[])if(!dedans.has(h))throw Error('Construction interrompue : '+f+' contient dans son meta CSP l\'empreinte '+h+' qui ne correspond plus a aucun script inline apres transformation. Ce fichier ne doit pas etre modifie par la construction.');
+ ecrit(f,s)}
 for(const b of Object.values(bundles))ecrit(b.nom,b.code);
 for(const f of files){if(f.endsWith('.html'))continue;const a=J(SRC,f);
  if(f.endsWith('.js')&&!TIERS.test(f)){if(!seuls.has(f)){if(servis.has(f))continue;const n=path.basename(f);if(!textes.some(([g,t])=>g!==f&&t.includes(n))){inutiles.push(f);continue}}const c=lire(a),mod=/(^|\n|;)\s*(import|export)[\s{*'"]/.test(c);ecrit(f,mod?(await minify(c,{...T,module:true,mangle:{toplevel:true}})).code:await classique(c))}
