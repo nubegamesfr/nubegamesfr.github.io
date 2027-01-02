@@ -38,7 +38,7 @@
   function fixe() { return calme.matches || FOF.animOn === false; }
 
   FOF.Minijeux.enregistrer({ id: 'arc', nom: T.nom, regles: T.regles, ic: 'arc', creer: function (api) {
-    var tirs, vent, fini, phase = 'repos', vise = [-0.55, 0.5], but = vise.slice(), t0 = 0, leve = 0, vol = null, touche = null, doigt = null, clavier = false, ferme = false, boucle = 0, avant = 0, tissu = null, message = '';
+    var tirs, vent, fini, phase = 'repos', vise = [-0.55, 0.5], but = vise.slice(), t0 = 0, leve = 0, vol = null, touche = null, doigt = null, clavier = false, ferme = false, boucle = 0, avant = 0, tissu = null, message = '', arrete = 0;
     function garder() { api.ecrire('arc-partie', fini ? null : { f: tirs, v: vent }); }
     function retrouver() {
       var v = api.lire('arc-partie', null);
@@ -46,7 +46,7 @@
       if (!v.f.every(function (a) { return Array.isArray(a) && a.length === 3 && isFinite(a[0]) && isFinite(a[1]) && a[2] === R.points(a[0], a[1]); })) return false;
       tirs = v.f; vent = v.v; fini = false; return true;
     }
-    function nouveau() { tirs = []; vent = R.vent(vent); fini = false; phase = 'repos'; vol = null; touche = null; message = ''; placer(); garder(); }
+    function nouveau() { tirs = []; vent = R.vent(vent); fini = false; phase = 'repos'; vol = null; touche = null; message = ''; placer(); garder(); api.debut('arc'); }
     function placer() { var a = Math.random() * 6.283; but = [Math.cos(a) * 0.72, Math.sin(a) * 0.6]; vise = but.slice(); }
     function toileIci() { return document.querySelector('.mlp-arc'); }
     function dire() { var e = document.querySelector('.mlp-etat-arc'); if (e) e.innerHTML = etat(); }
@@ -61,8 +61,8 @@
       var k = R.souffle((t - t0) / 1000), s = (t - t0) / 1000;
       return [vise[0] + k * (Math.sin(s * 2.3) + 0.6 * Math.sin(s * 4.1 + 1)) * 0.75, vise[1] + k * (Math.sin(s * 1.9 + 2) + 0.6 * Math.sin(s * 3.7)) * 0.75, k];
     }
-    function bander() { if (phase !== 'repos' || fini) return false; phase = 'tendu'; ferme = false; t0 = performance.now(); dire(); tourner(); return true; }
-    function baisser() { if (phase !== 'tendu') return; phase = 'repos'; ferme = false; doigt = null; dire(); }
+    function bander() { if (phase !== 'repos' || fini) return false; phase = 'tendu'; ferme = false; t0 = performance.now(); api.son('bander'); dire(); tourner(); return true; }
+    function baisser() { if (phase !== 'tendu') return; phase = 'repos'; ferme = false; doigt = null; api.son('relacher'); dire(); }
     function lacher() {
       if (phase !== 'tendu') return;
       var m = mire(performance.now()), x = m[0] + R.derive(vent), y = m[1]; x = Math.round(x * 1000) / 1000; y = Math.round(y * 1000) / 1000;
@@ -72,7 +72,7 @@
     }
     function arriver() {
       var v = vol; vol = null; phase = 'repos'; touche = v.p ? { i: tirs.length - 1, t: performance.now() } : null; message = T.points(v.p); placer();
-      if (v.p) api.son('mallet'); if (v.p === 10) api.son('flag'); if (fini && v.p !== 10) api.son('page');
+      if (v.p) api.son('mallet'); if (v.p === 10) api.son('flag'); if (fini && v.p !== 10) api.son('page'); if (fini) api.finie('arc', { score: R.total(tirs), record: fini.rec });
       api.rendre();
     }
     /* ---------- dessin ---------- */
@@ -137,7 +137,7 @@
       dessiner(t); if (actif || !fixe()) boucle = requestAnimationFrame(image);
     }
     function tourner() { if (!boucle) { avant = performance.now() - 16; boucle = requestAnimationFrame(image); } }
-    redessiner = function () { if (api.visible() && toileIci()) { dessiner(performance.now()); tourner(); } };
+    redessiner = function () { if (api.montre() && toileIci()) { dessiner(arrete || performance.now()); if (api.visible()) tourner(); } };
     function bouger(x, y) { var d = Math.hypot(x, y); but = d > 1.15 ? [x / d * 1.15, y / d * 1.15] : [x, y]; }
     // le doigt peut sortir de l'image sans perdre la visée
     document.addEventListener('pointermove', function (e) {
@@ -189,8 +189,10 @@
         if (e.key === 'Escape' && phase === 'tendu') { e.preventDefault(); baisser(); }
         return false;
       },
-      pause: function () { if (phase === 'tendu') baisser(); if (vol) { vol = null; phase = 'repos'; message = T.points(tirs[tirs.length - 1][2]); } leve = 0; cancelAnimationFrame(boucle); boucle = 0; },
-      reprise: function () { Promise.resolve().then(function () { redessiner(); }); }
+      encours: function () { return phase !== 'repos' || (!fini && tirs.length > 0); },
+      // l'arc bandé se baisse (aucune flèche perdue) ; une flèche en vol s'arrête et repart d'où elle était
+      pause: function () { if (phase === 'tendu') baisser(); arrete = arrete || performance.now(); cancelAnimationFrame(boucle); boucle = 0; },
+      reprise: function () { if (arrete) { var d = performance.now() - arrete; arrete = 0; if (vol) vol.t += d; if (touche) touche.t += d; } Promise.resolve().then(function () { redessiner(); }); }
     };
   } });
 })(window.FOF = window.FOF || {});

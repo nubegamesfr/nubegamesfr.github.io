@@ -103,3 +103,5 @@ html.au-lobby #setup:has(.lb.part:not(.mer)) .setup-music{visibility:hidden}
 #lobby .lb .lb-carte .lb-niv{position:absolute;left:100%;top:0;margin-left:30px;width:max-content}#lobby .lb:not([data-mode=pc]) .lb-niv{display:none}#lobby .lb[data-mode=pc] .lb-niv-b{display:none}
 #lobby .lb[data-mode=plat] .lb-carte:has(.lb-niv-b){display:grid;justify-items:start;max-width:none}#setup #lobby .lb[data-mode=plat] .lb-carte:has(.lb-niv-b) button{min-height:30px;padding-block:2px}
 @media(max-width:760px){#setup #lobby .lb[data-mode=plat] .lb-agir p{display:none}#lobby .lb[data-mode=plat]:has(.lb-niv-b) :is(.lb-gestes,.lb-solo){left:166px;right:auto;translate:none;transform:none}}
+/* le message de version, en haut au milieu : il recouvrait les reglages de graphismes */
+#setup #lobby .lb[data-mode=pc] .lb-regles{left:460px;right:440px;top:50px;bottom:auto;width:fit-content;max-width:none;margin-inline:auto;text-align:center;z-index:3}

@@ -2,10 +2,10 @@
 // Un seul dessin par espece (instances) : les poses sont lues dans une texture, comme pour le renard. Modeles et auteurs : CREDITS.md.
 // Rares et discrets. Coupes avec les animations. Moins nombreux en Normal ; en Potato la 3D n'est jamais chargee.
 import * as THREE from '../lib/three/three.module.js';
-import { lire, SOL } from './faune3d.js?v=1.0.0';
-import * as LU from './lumiere3d.js?v=1.0.0';
-import { prendre, OS, PEINT, matiereOmbre, plan, tache, ecartMurs, relireMurs } from './animaux-ultra.js?v=1.0.0';
-import { declarer, heurte, place, passage, voisine, autour } from './voisins3d.js?v=1.0.0';
+import { lire, SOL } from './faune3d.js?v=1.0.1';
+import * as LU from './lumiere3d.js?v=1.0.1';
+import { prendre, OS, PEINT, matiereOmbre, plan, tache, ecartMurs, relireMurs } from './animaux-ultra.js?v=1.0.1';
+import { declarer, heurte, place, passage, voisine, autour } from './voisins3d.js?v=1.0.1';
 export const CONTACT = { houle: 1, sillage: 1, gerbe: 1, pattes: 1, ronds: 1 };
 const V3 = THREE.Vector3, PI2 = Math.PI * 2, R = Math.random, borne = (v, a, b) => Math.max(a, Math.min(b, v)), lisse = (a, b, v) => { const t = borne((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, tour = e => Math.atan2(Math.sin(e), Math.cos(e)), entre = (a, b) => a + R() * (b - a);
 const melange = l => { for (let i = l.length; i-- > 1;) { const j = R() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } return l; };

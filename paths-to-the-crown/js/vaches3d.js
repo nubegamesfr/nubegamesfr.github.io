@@ -1,9 +1,9 @@
 // Vie de la carte : un petit troupeau dans un pre, sans jamais marcher dans le ble.
 // Elles broutent, relevent la tete, font quelques pas, se couchent et ruminent. Modele Quaternius (CC0), poses de animaux/vache.py.
 import * as THREE from '../lib/three/three.module.js';
-import { prendre, PEINT, matiereOmbre, plan, ecartMurs, relireMurs } from './animaux-ultra.js?v=1.0.0';
-import { declarer, heurte, place, passage } from './voisins3d.js?v=1.0.0';
-import { lire, SOL, auSol } from './faune3d.js?v=1.0.0';
+import { prendre, PEINT, matiereOmbre, plan, ecartMurs, relireMurs } from './animaux-ultra.js?v=1.0.1';
+import { declarer, heurte, place, passage } from './voisins3d.js?v=1.0.1';
+import { lire, SOL, auSol } from './faune3d.js?v=1.0.1';
 const V3 = THREE.Vector3, LONG = .50, DUREE = { Broute: 4.6, Leve: 4.2, Couche: 4.8 };
 // races anciennes : robe, taches, part de taches
 const ROBES = [['#ddd3bf', '#4a2a1c', .46], ['#ddd3bf', '#8a4a26', .47], ['#ddd3bf', '#33211b', .52]]; // normandes : fond blanc, taches brunes, blondes ou bringees

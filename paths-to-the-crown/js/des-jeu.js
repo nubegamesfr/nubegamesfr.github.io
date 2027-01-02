@@ -42,8 +42,13 @@
     // la fenêtre du combat : x = { titre, a, d, fr, c, m, cote(camp, valeur), verdict, suite }
     html: function (x) {
       var m = x.m, n = x.fr.length, i = Math.min(m.f || 0, n - 1), f = x.fr[i], fin = !!m.fini, r = !fin && m.roule !== false, w = !r && !fin && f.wait, e = F.esc;
-      var mot = w ? (w.side === 'both' ? L('Égalité ! On relance.', 'A tie! Roll again.') : L('Prêtresse : ' + e(w.nom) + ' relance son dé.', 'Priestess: ' + e(w.nom) + ' rolls again.')) : '';
-      return '<div class="modal battle des3 ' + (fin ? (x.c.win ? 'awin' : 'dwin') : 'pending') + (i || fin || !r ? ' pose' : '') + '"><h2>' + x.titre + '</h2><div class="duel">' + x.cote('a', r && f.moved !== 'd' ? 0 : f.a) + '<div class="des-mil"><div class="des-ici"></div>' +
+      var mot = w ? (w.side === 'both' ? L('Égalité ! On relance.', 'A tie! Roll again.') : w.egal ? L('Égalité ! ' + e(w.nom) + ' relance son dé.', 'A tie! ' + e(w.nom) + ' rolls again.') : L('Prêtresse : ' + e(w.nom) + ' relance son dé.', 'Priestess: ' + e(w.nom) + ' rolls again.')) : '';
+      var cl = (fin ? (x.c.win ? 'awin' : 'dwin') : 'pending') + (i || fin || !r ? ' pose' : '');
+      if (F.Combat && x.vu) {   // 1.0.1 : la fenêtre peinte (combat.js). Le total de chacun n'apparaît que quand son dé est posé
+        var v = x.vu; v.A.total = r && f.moved !== 'd' ? null : v.A.force + f.a; v.D.total = r && f.moved !== 'a' ? null : v.D.force + f.d;
+        return '<div class="modal battle cbm ' + cl + '">' + F.Combat.html({ titre: x.titre, biome: v.bio, nomBiome: v.nomBio, A: v.A, D: v.D, fini: fin, gagne: fin ? (x.c.win ? 0 : 1) : null, verdict: fin ? x.verdict : '', bas: fin ? x.suite : '<p class="des-dit">' + mot + '</p>' }) + '</div>';
+      }
+      return '<div class="modal battle des3 ' + cl + '"><h2>' + x.titre + '</h2><div class="duel">' + x.cote('a', r && f.moved !== 'd' ? 0 : f.a) + '<div class="des-mil"><div class="des-ici"></div>' +
         (fin ? '<div class="verdict">' + x.verdict + '</div>' + x.suite : '<p class="des-dit" aria-live="polite">' + mot + '</p>') + '</div>' + x.cote('d', r && f.moved !== 'a' ? 0 : f.d) + '</div>' + '</div>';
     }
   };

@@ -110,8 +110,9 @@
   function loc(st, n) { var nT = st.map.terr.length; return n < nT ? 't' + n : 's' + (n - nT); }
 
   /* ---------- chances d'un combat, relances des Prêtresses comprises ---------- */
-  var WP = {};
+  var WP = {}, attSeul = false;   // attSeul : la règle de la partie lue par lire()
   function chance(delta, aPr, dPr) {
+    if (attSeul) return FOF.chanceAttSeul(delta, aPr, dPr);
     delta = Math.round(delta); delta = Math.max(-6, Math.min(6, delta)); aPr = Math.min(3, aPr || 0); dPr = Math.min(3, dPr || 0);
     var k = delta + '|' + aPr + '|' + dPr; if (WP[k] !== undefined) return WP[k];
     var w = 0, l = 0;   // les égalités se rejouent ; on compte les relances comme disponibles à chaque jet
@@ -125,6 +126,7 @@
   /* ---------- lecture d'une position ---------- */
   var MSG = { corbeau: 1, emissaire: 2, emnef: 2 };
   function lire(st) {
+    attSeul = !!st.attSeul;
     var terr = st.map.terr, nT = terr.length, P = st.players.map(function (p) {
       return { p: p, terr: [], T: 0, Ci: 0, A: 0, P: 0, F: 0, C: 0, place: 0, el: [], sp: [], dipPlus: 0, terrPlus: 0, tempPlus: 0, orPlus: 0, her: 0, inc: 0 }; });
     terr.forEach(function (t) {

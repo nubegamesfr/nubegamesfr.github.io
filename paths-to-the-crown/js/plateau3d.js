@@ -1,14 +1,15 @@
 /* Paths to the Crown - plateau 3D (three.js r188). Remplace le dessin à plat de board.js.
    Les règles et l'interface ne changent pas : ce module lit l'état de partie, il ne le modifie jamais.
    Repère : x vers l'est, z vers le sud, y vers le haut. Une case moyenne fait environ 5,6 unités de large. */
-import { creerLimites, teintesDeMer } from './limites3d.js?v=1.0.0';
+import { creerLimites, teintesDeMer } from './limites3d.js?v=1.0.1';
 import * as THREE from '../lib/three/three.module.js';
-import { creerFaune } from './faune3d.js?v=1.0.0';
-import { creerVaches } from './vaches3d.js?v=1.0.0';
-import { creerAnimaux } from './animaux3d.js?v=1.0.0';
-import { creerVie } from './vie3d.js?v=1.0.0';
-import * as LU from './lumiere3d.js?v=1.0.0';
-import { decorer } from './salle3d.js?v=1.0.0';
+import { creerFaune } from './faune3d.js?v=1.0.1';
+import { creerVaches } from './vaches3d.js?v=1.0.1';
+import { creerAnimaux } from './animaux3d.js?v=1.0.1';
+import { creerVie } from './vie3d.js?v=1.0.1';
+import { creerCapitales } from './capitale3d.js?v=1.0.1';
+import * as LU from './lumiere3d.js?v=1.0.1';
+import { decorer } from './salle3d.js?v=1.0.1';
 import { mergeGeometries } from '../lib/three/addons/utils/BufferGeometryUtils.js';
 
 const FOF = window.FOF, V3 = THREE.Vector3;
@@ -394,13 +395,14 @@ const matSol = () => greffer(new THREE.MeshStandardMaterial({ roughness: .95, al
   if (n > -.5) {
     vec4 e = lireEtat(n, 0.), f = lireEtat(n, 1.); if (n2 > -.5 && part > .001) { vec4 e2 = lireEtat(n2, 0.); e.rgb = mix(e.rgb, e2.rgb, e.a > 0. ? part * step(.001, e2.a) : 1.); e.a = mix(e.a, e2.a, part); f.rga = mix(f.rga, lireEtat(n2, 1.).rga, part); }
     d += gTon * .16; e.rgb *= 1. + gTon * 1.5;
-    float larg = f.b > 1.5 ? .66 : f.b > .5 ? .48 : .29;
-    float bande = smoothstep(larg, larg - .1, d) * e.a;
-    g = mix(g, e.rgb, e.a * (f.b > 1.5 ? .34 : .07)); // la couleur du joueur reste sur le contour
+    float larg = f.b > 1.5 ? .66 : f.b > .5 ? .48 : .38;
+    float bande = smoothstep(larg, larg - .07, d) * e.a, eclat = 1. - uGris * (1. - f.r) * .9;
+    g = mix(g, e.rgb, e.a * (f.b > 1.5 ? .34 : .20)); // la couleur du joueur reste sur le contour
     float bordure = e.a * smoothstep(larg + .11, larg + .04, d) * smoothstep(larg - .05, larg, d); g = mix(g, vec3(.030, .018, .050), bordure * .80); // lisere sombre : le jaune reste lisible sur le ble
-    g = mix(g, e.rgb, bande * .92);
+    vec3 trait = e.rgb * 1.15; if (f.b > .5 && f.b < 1.5) { // capitale : le meme contour, strie de blanc en biais, comme peint a la main. De tres loin les stries se fondent au lieu de scintiller
+      float s = (vMonde.x + vMonde.z) * .68 + sin(vMonde.x * 3.1 + vMonde.z * .9) * .045 + sin(vMonde.z * 4.7 - vMonde.x * 1.3) * .03 + sin((vMonde.x - vMonde.z) * 9.) * .008, l = max(fwidth(s) * 2., .012), x = abs(fract(s) - .5) * 2.; trait = mix(e.rgb * 1.25, vec3(1.22, 1.17, 1.06) * (1. + clamp(gTon, -.3, .3) * .35), mix(smoothstep(.76 - l, .76 + l, x), .24, smoothstep(.45, 1.1, l))); }
+    g = mix(g, trait, bande * .92); totalEmissiveRadiance += (trait * bande * (f.b > .5 ? .17 : .24) + e.rgb * e.a * .035) * eclat; // un peu de clarte propre : la capitale se repere aussi du cote a l'ombre
     if (f.b > 1.5) { float ray = smoothstep(-.12, .12, sin((vMonde.x + vMonde.z) * 5.2)); g = mix(g, mix(e.rgb, vec3(.92, .80, .62), ray), smoothstep(.56, .50, d) * smoothstep(.16, .22, d)); g = mix(g, vec3(.90, .62, .16), smoothstep(.96, .88, d) * smoothstep(.72, .80, d)); } // capitale B : lisere raye, double d'or
-    else if (f.b > .5) { g = mix(g, g * vec3(1.55, 1.22, .74) + vec3(.040, .022, 0.), .55 * smoothstep(.6, 1.1, d)); g = mix(g, vec3(.05, .025, .02), smoothstep(1.26 + uLoin * .6, 1.18 + uLoin * .6, d) * smoothstep(.54, .60, d) * .75); g = mix(g, vec3(2.3, 1.55, .42), smoothstep(1.14 + uLoin * .6, 1.08 + uLoin * .6, d) * smoothstep(.60, .66, d)); } // capitale : la terre chaude, comme éclairée, et un large filet d'or
     g = mix(g, vec3(dot(g, vec3(.30, .55, .15))) * vec3(.50, .48, .58), uGris * (1. - f.r) * .78); // déploiement : ce qui n'est pas possible s'efface
     g = mix(g, vec3(.05), smoothstep(.09, .03, d) * .8);
     ${SURBRILLANCE}
@@ -789,7 +791,7 @@ function ombrerPions() {
 let choix = null, vientDeBouger = false;
 function jetons() {
   geosJeton(); const st = etat, vus = new Set(), gr = FOF.groupesPions = groupes(st), rs = monde.rs, V = derniereVue, moi = V.moi === undefined ? st.cur : V.moi, pj = st.players[st.cur], mil = st.phase === 'military' && !st.pending.length && !st.winner;
-  const peut = o => o.leader ? !(pj.lConq || pj.lFought || pj.lMovesLeft <= 0) : !(o.fought || o.pacif || o.movesLeft <= 0);
+  const peut = o => o.leader ? !(pj.lConq || pj.lFought || !(pj.lMovesLeft > 0)) : !(o.fought || o.pacif || !(o.movesLeft > 0));
   vientDeBouger = false;
   for (const loc in gr) {
     const a = monde.ancres[loc]; if (!a) continue; const n = gr[loc].length, mer = loc[0] === 's' && FOF.placeMer, base = mer ? a : monde.places[+loc.slice(1)] ? monde.places[+loc.slice(1)].pion : a;
@@ -892,7 +894,7 @@ function maj(st, v, couleur) {
   st.map.terr.forEach(t => t.blds.forEach(b => chargerModele(b.t)));
   if (!monde) return; derniereVue = v; if (etat && etat.t0 !== st.t0) { premier = true; } etat = st; couleurDe = couleur;
   const E = monde.etat; E.fill(0); monde.st.map.terr.forEach((t, i) => { E[(256 + i) * 4 + 3] = MOTIF[t.biome]; }); /* ligne 2 : le type de terrain */ const mettre = (n, l, c, x) => { E[(l * 128 + n) * 4 + c] = x; };
-  st.map.terr.forEach(t => { if (t.ctrl === null) return; cLin.set(couleur(t.ctrl)); [cLin.r, cLin.g, cLin.b, 1].forEach((x, k) => mettre(t.id, 0, k, x)); const q = st.players[t.ctrl]; if (q.alive && q.capital === t.id) mettre(t.id, 1, 2, repere === 'B' ? 2 : 1); }); monde.gris = v.gris ? 1 : 0; sale = true;
+  st.map.terr.forEach(t => { if (t.ctrl === null) return; cLin.set(FOF.couleurSol(couleur(t.ctrl))); [cLin.r, cLin.g, cLin.b, 1].forEach((x, k) => mettre(t.id, 0, k, x)); const q = st.players[t.ctrl]; if (q.alive && q.capital === t.id) mettre(t.id, 1, 2, repere === 'B' ? 2 : 1); }); monde.gris = v.gris ? 1 : 0; sale = true;
   const marque = (loc, k) => mettre(+loc.slice(1), loc[0] === 't' ? 1 : 3, k, 1);
   Object.keys(v.reach || {}).forEach(l => marque(l, 0)); (v.picks || []).forEach(t => marque('t' + t, 0)); if (v.sel) marque(v.sel, 1); if (survol) marque(survol, 3);
   monde.pulse = !!(v.reach || (v.picks && v.picks.length)); U.tEtat.value.needsUpdate = true; choix = v.piece === undefined ? null : v.piece;
@@ -977,13 +979,14 @@ function royal(i) {
   g.name = 'royal' + i; return g;
 }
 function geoToile() { if (GE.t) return GE.t; const g = geoEtendard().clone(), u = g.attributes.uv, n = [...Array(u.count).keys()].filter(i => u.getX(i) > -.5), h = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) { const q = g.attributes[a], T = new Float32Array(n.length * q.itemSize); n.forEach((i, k) => { for (let c = 0; c < q.itemSize; c++) T[k * q.itemSize + c] = q.array[i * q.itemSize + c]; }); h.setAttribute(a, new THREE.BufferAttribute(T, q.itemSize)); } h.userData = { partage: true }; return GE.t = h; }
+let CAPS = {}; const capitales3D = () => CAPS[qualite] || (CAPS[qualite] = creerCapitales({ THREE, uVent: U.uVent, basse: qualite === 'basse', pret: () => ombres() })); // la bannière de toile, capitale3d.js
 function dresser(l) {
   const R = monde.royaux = monde.royaux || {}; for (const i in R) if (!l.some(q => q.i === +i && R[i].userData.col === couleurDe(q.i))) { monde.racine.remove(R[i]); delete R[i]; }
-  l.forEach(q => { const g = R[q.i] || (R[q.i] = royal(q.i)); if (!g.parent) monde.racine.add(g); g.userData.col = couleurDe(q.i); g.userData.loc = 't' + q.t; g.position.set(q.x, hauteur(q.x, q.z), q.z); }); grandirRoyaux();
+  l.forEach(q => { const g = R[q.i] || (R[q.i] = capitales3D().royal(q.i, couleurDe(q.i))); if (!g.parent) monde.racine.add(g); g.userData.col = couleurDe(q.i); g.userData.loc = 't' + q.t; capitales3D().toile(q.i, couleurDe(q.i)); g.position.set(q.x, hauteur(q.x, q.z), q.z); }); grandirRoyaux();
 }
 // de loin, l'étendard se penche vers le joueur pour rester lisible
-let grosRoyal = 1; function grandirRoyaux() { const R = monde && monde.royaux; if (R) for (const i in R) { const g = R[i], loin = borne((grosRoyal - 1) / .5, 0, 1); let k = .62 * (1 + (Math.min(grosRoyal, 1.6) - 1) * 1.35); g.rotation.y = vue.cap; g.userData.haut.rotation.x = -.34 * vue.inc * loin;
-  if (loin > 0 && larg) { const p = g.position, a = projeter(p.x, p.y, p.z), inc = .34 * vue.inc * loin, H = 6.9 * k, h = projeter(p.x - Math.sin(vue.cap) * Math.sin(inc) * H, p.y + Math.cos(inc) * H, p.z - Math.cos(vue.cap) * Math.sin(inc) * H), lim = (FOF.reglesTel ? 64 : Math.min(hautBut, 88)) + 4; if (h.y < lim && a.y > lim + 20) k *= Math.max(.66, 1 - loin * (1 - (a.y - lim) / (a.y - h.y))); } // tout en haut de l'écran : il se tasse un peu plutôt que de passer sous les panneaux
+const TAILLE_BANNIERE = .5; let grosRoyal = 1; function grandirRoyaux() { const R = monde && monde.royaux; if (R) for (const i in R) { const g = R[i], loin = borne((grosRoyal - 1) / .5, 0, 1); let k = .62 * 1.25 * TAILLE_BANNIERE * (1 + (Math.min(grosRoyal, 1.6) - 1) * 1.35); g.rotation.y = vue.cap; g.userData.haut.rotation.x = -.34 * vue.inc * loin;
+  if (loin > 0 && larg) { const p = g.position, a = projeter(p.x, p.y, p.z), inc = .34 * vue.inc * loin, H = 5.5 * k, h = projeter(p.x - Math.sin(vue.cap) * Math.sin(inc) * H, p.y + Math.cos(inc) * H, p.z - Math.cos(vue.cap) * Math.sin(inc) * H), lim = (FOF.reglesTel ? 64 : Math.min(hautBut, 88)) + 4; if (h.y < lim && a.y > lim + 20) k *= Math.max(.66, 1 - loin * (1 - (a.y - lim) / (a.y - h.y))); } // tout en haut de l'écran : il se tasse un peu plutôt que de passer sous les panneaux
   g.scale.setScalar(k); } }
 let mMarteau = null; const lMarteaux = [];
 function marteaux() {
@@ -1062,7 +1065,7 @@ function toucher(cx, cy) { // ce qui est sous le pointeur : un jeton d'abord, si
   if (best !== devant) { devant = best; sale = true; }
   if (best) { const s = projeter(best.g.position.x, best.g.position.y + best.hTete, best.g.position.z); return { loc: best.loc, tk: { piece: best.piece, own: best.owner, x: s.x, y: s.y, r: larg ? rayonPx(best) : 20 } }; }
   for (const s of lMarteaux) if (s.visible && r.distanceSqToPoint(s.position) < .4) return { loc: s.userData.loc, marteau: true };
-  if (monde.royaux) for (const i in monde.royaux) { const g = monde.royaux[i], e = g.scale.x; for (const [y, R] of [[.3, .7], [2.6, .95], [4, 1.05], [6, 1]]) { c.copy(g.position); c.y += y * e; if (r.distanceSqToPoint(c) < (R * e) ** 2) return { loc: g.userData.loc }; } } // le signe de la capitale désigne sa case
+  if (monde.royaux) for (const i in monde.royaux) { const g = monde.royaux[i], e = g.scale.x; for (const [y, R] of [[.3, .7], [1.8, 1], [3.3, 1.25], [4.8, .9]]) { c.copy(g.position); c.y += y * e; if (r.distanceSqToPoint(c) < (R * e) ** 2) return { loc: g.userData.loc }; } } // le signe de la capitale désigne sa case
   const p = auSol(r); return { loc: p ? lieuEn(p.x, p.z) : null };
 }
 let survol = null;

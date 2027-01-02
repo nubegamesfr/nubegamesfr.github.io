@@ -138,7 +138,7 @@
       var hex = colorHex(r.color);
       return '<div class="prow"><button type="button" class="swatch" data-swatch="' + i + '" style="background:' + hex + '" aria-label="Change colour"></button>' +
         '<div class="pname-box"><input id="pname' + i + '" data-name="' + i + '" value="' + FOF.escBrut(r.name) + '" maxlength="16" aria-label="Name of player ' + (i + 1) + '">' +
-        '<button type="button" class="btn small bot-toggle' + (r.bot ? ' on' : '') + '" data-bot="' + i + '" aria-pressed="' + !!r.bot + '" title="Joueur humain ou ordinateur">' + (r.bot ? FOF.icS('helm', 14) + ' Ordinateur' : FOF.icS('person', 14) + ' Humain') + '</button></div>' +
+        '<button type="button" class="btn small bot-toggle' + (r.bot ? ' on' : '') + '" data-bot="' + i + '" aria-pressed="' + !!r.bot + '" title="Human player or computer">' + (r.bot ? FOF.icS('helm', 14) + ' Ordinateur' : FOF.icS('person', 14) + ' Humain') + '</button></div>' +
         FOF.heroHTML(r.leader, { button: true, attrs: 'type="button" data-pickhero="' + i + '" title="Change lord"', note: TRIAL.indexOf(r.leader) >= 0 ? 'trial · change' : 'change' }) + '</div>';
     }).join('');
     $('mapPick').innerHTML = mapPickHTML(carte, true);

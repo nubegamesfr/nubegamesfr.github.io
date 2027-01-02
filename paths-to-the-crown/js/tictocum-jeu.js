@@ -14,7 +14,7 @@
   // un meme voyage par le tchat du salon : rien de nouveau n'est demande au serveur. Le reglage de chacun est respecte chez lui.
   function envoyer(ids, meme) { var n = partie(); return n && F.chatSend ? F.chatSend(n, '§ttm:' + [].concat(ids).join(',') + ':' + meme) : Promise.reject(new Error('hors ligne')); }
   function bouton() { document.documentElement.classList.toggle('sans-ttm', !T.reglages().fil); } // coupe dans les reglages : le bouton disparait
-  function monter() { if (pret) return; pret = true; T.monter({ base: 'tictocum/', langue: en ? 'en' : 'fr', occupe: occupe, joueurs: joueurs, envoyer: envoyer, surRegler: bouton, surFermer: function () { if (F.rerender && F.myTurn && F.myTurn()) F.rerender(); }, age: F.Acces.age }); } // les j'aime de tous passent par tictocum/votes.js
+  function monter() { if (pret) return; pret = true; T.monter({ base: 'tictocum/', langue: en ? 'en' : 'fr', occupe: occupe, joueurs: joueurs, envoyer: envoyer, surRegler: bouton, surTour: function (h) { return !!F.AppelTour && F.AppelTour.voir('ttm', h); }, finTour: function () { var o = !!F.AppelTour && F.AppelTour.ouvert; if (o) F.AppelTour.retirer('ttm'); return o; }, surFermer: function () { if (F.AppelTour) F.AppelTour.retirer('ttm'); if (F.rerender && F.myTurn && F.myTurn()) F.rerender(); }, age: F.Acces.age }); } // les j'aime de tous passent par tictocum/votes.js
   // vrai : ce message est un meme, le tchat ne l'affiche pas. Les vieux messages relus en arrivant dans la partie ne se rejouent pas
   F.memeDuTchat = function (r, n) {
     var m = F.memeEnvoye(r.msg); if (!m) return false;

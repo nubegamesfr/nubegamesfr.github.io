@@ -17,6 +17,7 @@
     else st.map = FOF.generateMap(st, st.n);
     st.noms = 2;
     if ((cfg.regles || FOF.REGLES) >= 2) st.regles = 2;
+    if (FOF.REGLES >= 4 && (cfg.regles || FOF.REGLES) >= 4) st.attSeul = true;
     st.players = cfg.players.map(function (p, i) {
       return { id: i, name: p.name, color: p.color, leader: p.leader, bot: !!p.bot, mod: FOF.LEADERS[p.leader].mod, gold: 3, dip: 2, tyran: false, tyranStamp: null,
         alive: true, capital: null, lpos: null, lArr: 0, lMoved: false, lConq: false, lFought: false, pact: null,
@@ -93,7 +94,21 @@
   /* Version des règles : 2 = avec réservation. Elle est écrite dans la partie à sa création (st.regles) et chaque
      navigateur s'y tient. En ligne, la partie n'est créée en 2 que si tous les humains assis ont ce jeu-ci ; sinon,
      ou si elle a commencé avant, elle se joue sans réservation pour tout le monde. */
-  FOF.REGLES = 3;   // 3 : l'ordre de jeu tiré aux dés
+  FOF.REGLES = 4;   // 3 : l’ordre de jeu tiré aux dés ; 4 : à égalité, seul l’attaquant relance (1.0.1). Remettre 3 suffit pour retirer cette règle partout
+  // chances de l’attaquant quand lui seul relance à égalité (st.attSeul). x, y : Prêtresses qui restent à l’attaquant et au défenseur, chacune ne relance que le dé de son camp
+  var PC = {};
+  FOF.chanceAttSeul = function (delta, x, y) {
+    delta = Math.max(-6, Math.min(6, Math.round(delta))); x = Math.min(3, x || 0); y = Math.min(3, y || 0);
+    function v(b, x, y) {
+      var k = delta + '|' + b + '|' + x + '|' + y; if (PC[k] !== undefined) return PC[k];
+      var g = 0, boucle = 0, a, c;
+      function fin(a, b2, x2, y2, p) { if (a + delta > b2) g += p; else if (a + delta === b2) { if (b2 === b && x2 === x && y2 === y) boucle += p; else g += p * v(b2, x2, y2); } }
+      function def(a, x2, p) { if (y && b < a + delta) for (var d = 1; d <= 6; d++) fin(a, d, x2, y - 1, p / 6); else fin(a, b, x2, y, p); }
+      for (a = 1; a <= 6; a++) if (x && a + delta < b) for (c = 1; c <= 6; c++) def(c, x - 1, 1 / 36); else def(a, x, 1 / 6);
+      return (PC[k] = g / (1 - boucle));
+    }
+    var s = 0; for (var b = 1; b <= 6; b++) s += v(b, x, y) / 6; return s;
+  };
   FOF.avecReserve = function (st) { return st.regles >= 2; };
   FOF.reservesDe = function (st, pid) { return (st.reserves && st.reserves[pid]) || []; };
   function reserveDe(st, pid, uid) { return FOF.reservesDe(st, pid).filter(function (r) { return r.uid === uid; })[0] || null; }
@@ -621,10 +636,11 @@
     var dPr = pv.du.filter(function (u) { return u.key === 'pretresse'; }).length;
     var rolls = [], ra = 0, rd = 0;
     for (; !auto;) {
-      ra = d6(st); rd = d6(st);
+      // 1.0.1 : à égalité, seul l’attaquant relance ; le défenseur garde son dé (créateur, 01/01/2027)
+      var garde = st.attSeul && rolls.length > 0; ra = d6(st); if (!garde) rd = d6(st);
       // v1.9.24 : a0 / d0 gardent le premier jet, pa / pd disent qui a relancé grâce à une Prêtresse
       // (l'interface montre chaque relance au clic sur le dé). Le tirage lui-même ne change pas.
-      var r = { a: ra, d: rd, a0: ra, d0: rd, notes: [] };
+      var r = { a: ra, d: rd, a0: ra, d0: rd, notes: [] }; if (garde) r.g = 1;
       if (pv.A + ra < pv.D + rd && aPr > 0) { aPr--; ra = d6(st); r.notes.push('Priestess: the attacker rerolls (' + ra + ')'); r.a = ra; r.pa = 1; }
       if (pv.D + rd < pv.A + ra && dPr > 0) { dPr--; rd = d6(st); r.notes.push('Priestess: the defender rerolls (' + rd + ')'); r.d = rd; r.pd = 1; }
       rolls.push(r);

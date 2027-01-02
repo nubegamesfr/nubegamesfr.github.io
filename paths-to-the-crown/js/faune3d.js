@@ -1,8 +1,8 @@
 // Vie de la carte : le renard. Rare, discret, jamais deux fois de suite dans la meme foret, coupe avec les animations.
 // Modele PixelMannen (CC0), animation tomkranis (CC BY 4.0). Les poses sont lues dans une texture, sans squelette.
 import * as THREE from '../lib/three/three.module.js';
-import { prendre, PEINT, matiereOmbre, plan, ecartMurs } from './animaux-ultra.js?v=1.0.0';
-import { declarer, heurte, libreEn } from './voisins3d.js?v=1.0.0';
+import { prendre, PEINT, matiereOmbre, plan, ecartMurs } from './animaux-ultra.js?v=1.0.1';
+import { declarer, heurte, libreEn } from './voisins3d.js?v=1.0.1';
 const V3 = THREE.Vector3, LONG = .46; // longueur du museau a la queue, en unites de carte
 let modele = null;
 // Chaque patte touche le vrai sol. Le corps suit la pente (avant-arriere et cote), puis une petite grille de hauteurs

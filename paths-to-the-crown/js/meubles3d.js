@@ -1,6 +1,6 @@
 /* Les meubles et objets de la salle, réunis en UN seul dessin, et leurs ombres au sol en un second.
    Chaque point porte sa teinte, sa matière et le meuble qui peut s'effacer. Les objets ajoutés ici (écus, lances, tonneaux, chandeliers) sont construits en code, lumière peinte dans les points. */
-import { SOL, GRAIN } from './murs3d.js?v=1.0.0';
+import { SOL, GRAIN } from './murs3d.js?v=1.0.1';
 const AUTO = 0, BOIS = 2, TISSU = 3, METAL = 4, FEU = 5;
 export function meubles({ THREE, v, grain, doses }) {
   const V = THREE.Vector3, U = { tGrain: grain, dObjets: doses.objets, dFondu: v(new V(1, 1, 1)), dBougies: v([new V(), new V(), new V(), new V()]), dFlamme: v(new V(1.05, .46, .15)), tOmbres: v(null), tAtlas: v(null) };

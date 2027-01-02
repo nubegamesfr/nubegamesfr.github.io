@@ -65,7 +65,7 @@
     var e, phase, temps = 0, force = 0, angle = 0, bras = -0.75, lance = 0, cam = { x: 0, z: 1, y: 0 }, tour = 0, grains = [], mots = [], boucle = 0, avant = 0, finT = 0, fini = null, mot = '', dernier = 0, secousse = 0, reste = 0;
     function dist() { return R.pas(e); }
     function garder() { api.ecrire('bouffon-partie', phase === 'vol' ? { g: e.g, x: e.x, y: e.y, vx: e.porte ? 1100 : e.vx, vy: e.porte ? 700 : e.vy, p: e.p } : null); }
-    function nouveau() { e = R.neuf(Math.random() * 1e9 | 0); R.semer(e, 4000); phase = 'force'; temps = 0; bras = -0.75; lance = 0; cam = { x: 0, z: 1, y: 0 }; tour = 0; grains = []; mots = []; fini = null; mot = ''; dernier = 0; secousse = 0; reste = 0; garder(); }
+    function nouveau() { e = R.neuf(Math.random() * 1e9 | 0); R.semer(e, 4000); phase = 'force'; temps = 0; bras = -0.75; lance = 0; cam = { x: 0, z: 1, y: 0 }; tour = 0; grains = []; mots = []; fini = null; mot = ''; dernier = 0; secousse = 0; reste = 0; garder(); api.debut('bouffon'); }
     function retrouver() {
       var v = api.lire('bouffon-partie', null); if (!v || ['g', 'x', 'y', 'vx', 'vy', 'p'].some(function (k) { return typeof v[k] !== 'number' || !isFinite(v[k]); }) || v.x < 0 || v.x > 1e6 || v.y < 0 || v.y > 2e4) return false;
       e = R.neuf(v.g); R.semer(e, v.x + 4200); e.o = e.o.filter(function (q) { return q.x > v.x - 900; }); e.o.forEach(function (q) { if (q.x < v.x + 120) q.pris = -9; }); e.x = v.x; e.y = v.y; e.vx = Math.max(0, Math.min(2600, v.vx)); e.vy = Math.max(-3000, Math.min(2500, v.vy)); e.p = Math.max(0, Math.min(2, v.p | 0)); phase = 'vol'; bras = 1.1; lance = 1; fini = null; dernier = Math.floor(dist() / 100); cadrer(1); return true;
@@ -79,17 +79,17 @@
       if (phase === 'fini') { if (finT > 0.6) { nouveau(); api.rendre(); } return; }
       if (phase === 'force') { force = jauge(); phase = 'angle'; temps = 0; api.son('tap'); dire(); }
       else if (phase === 'angle') { angle = visee(); phase = 'part'; temps = 0; api.son('mallet'); mot = ''; dire(); }
-      else if (phase === 'vol' && R.prout(e)) { api.son('tap'); crier('prout'); nuage(e.x - 50, e.y + 20, 12, '#e6d08a', -1); dire(); }
+      else if (phase === 'vol' && R.prout(e)) { api.son('vent'); crier('prout'); nuage(e.x - 50, e.y + 20, 12, '#e6d08a', -1); dire(); }
       tourner();
     }
     function crier(k) { var l = T.cris[k]; if (!l) return; mots.push({ t: 0, s: l[Math.random() * l.length | 0], x: e.x, y: e.y + 215 }); mots = mots.slice(-3); }
     function nuage(x, y, k, c, sens) { if (fixe()) return; for (var i = 0; i < k; i++) grains.push({ x: x + (Math.random() - 0.5) * 60, y: y + Math.random() * 20, vx: (Math.random() - 0.5) * 320 + (sens || 0) * 260, vy: 60 + Math.random() * 260, t: 0, r: 8 + Math.random() * 16, c: c }); }
     var BRUIT = { foin: 'drape', tente: 'drape', vache: 'vaches', tonneau: 'mallet', cochon: 'chevaux', boue: 'dip', corbeaux: 'corbeau' }, POUSSE = { foin: '#f4cf84', tente: '#e6c9a6', vache: '#e8b896', tonneau: '#e0a070', cochon: '#e8b896', boue: '#6a4238', corbeaux: '#3a2a5a', sol: '#c9a68a' };
     function arrive(q) {
-      if (BRUIT[q]) api.son(BRUIT[q]); crier(q); if (POUSSE[q]) nuage(e.x, e.y, q === 'boue' ? 26 : q === 'sol' ? 7 : 14, POUSSE[q]); if (q && q !== 'sol' && q !== 'corbeaux' && q !== 'lache') secousse = 1;
+      api.son(q); crier(q); if (POUSSE[q]) nuage(e.x, e.y, q === 'boue' ? 26 : q === 'sol' ? 7 : 14, POUSSE[q]); if (q && q !== 'sol' && q !== 'corbeaux' && q !== 'lache') secousse = 1;
       if (e.fin) finir(); else garder();
     }
-    function finir() { var d = dist(), l = e.fin === 'boue' ? T.boue : T.sol; fini = { d: d, rec: d > 0 && api.record('bouffon', d, false), mot: l[Math.random() * l.length | 0] }; phase = 'fini'; finT = 0; if (fini.rec && d > 40) api.son('flag'); garder(); setTimeout(function () { if (fini && api.visible()) api.rendre(); }, 60); }
+    function finir() { var d = dist(), l = e.fin === 'boue' ? T.boue : T.sol; fini = { d: d, rec: d > 0 && api.record('bouffon', d, false), mot: l[Math.random() * l.length | 0] }; phase = 'fini'; finT = 0; api.son('fin'); if (fini.rec && d > 40) api.son('flag'); garder(); api.finie('bouffon', { score: d, record: fini.rec }); setTimeout(function () { if (fini && api.visible()) api.rendre(); }, 60); }
     function cadrer(k) { var z = Math.max(0.5, Math.min(1, 900 / (e.y + 420))), h = Math.max(0, e.y * cam.z - 560); cam.z += (z - cam.z) * (k === 1 ? 1 : fini ? k : k * 0.5); cam.y += (h - cam.y) * (k === 1 ? 1 : Math.min(1, k * 2)); cam.x = phase === 'vol' || phase === 'fini' ? e.x : 0; }
 
     /* ---------- dessin ---------- */
@@ -157,7 +157,7 @@
     }
     function tourner() { if (!boucle) { avant = performance.now() - 16; boucle = requestAnimationFrame(image); } }
     R.etat = function () { return { phase: phase, force: jauge(), angle: visee(), e: e, d: dist() }; };   // pour les essais automatiques
-    redessiner = function () { if (api.visible() && toile()) { dessiner(performance.now() / 1000); tourner(); } };
+    redessiner = function () { if (api.montre() && toile()) { dessiner(performance.now() / 1000); if (api.visible()) tourner(); } };
     document.addEventListener('touchstart', function (ev) { var w = ev.target.closest && ev.target.closest('.mlp-bouffon'); if (w && ev.cancelable) ev.preventDefault(); }, { passive: false });
     if (!retrouver()) nouveau();
     return {
@@ -169,6 +169,7 @@
       clic: function (ev) { if (ev.target.closest('.bfn-rejouer')) { nouveau(); return true; } return false; },
       appui: function (ev) { if (ev.target.closest('.mlp-bouffon') && !(ev.button > 0)) geste(); return false; },
       touche: function (ev) { var a = document.activeElement; if (!a || !a.classList.contains('mlp-bouffon') || ev.ctrlKey || ev.altKey || ev.metaKey || (ev.key !== ' ' && ev.key !== 'Enter')) return false; ev.preventDefault(); if (!ev.repeat) geste(); return false; },
+      encours: function () { return phase === 'angle' || phase === 'part' || phase === 'vol'; },
       pause: function () { cancelAnimationFrame(boucle); boucle = 0; garder(); },
       reprise: function () { Promise.resolve().then(function () { redessiner(); }); }
     };

@@ -17,7 +17,7 @@
   var memo = { key: null, moved: {}, failed: {}, plan: null };
   function mem(st) {
     // identifiant stable : st.seed change à chaque tirage au sort (dés, pioche)
-    var k = st.t0 + ':' + st.turnNo + ':' + st.phase;
+    attSeul = !!st.attSeul; var k = st.t0 + ':' + st.turnNo + ':' + st.phase;
     if (memo.key !== k) memo = { key: k, moved: {}, failed: {}, plan: null, attackTried: {} };
     return memo;
   }
@@ -29,7 +29,9 @@
   function tid(loc) { return loc && loc[0] === 't' ? +loc.slice(1) : null; }
   function bi(b) { return FOF.BIOMES.indexOf(b); }
   var WP = {};
+  var attSeul = false;
   function winProb(delta) {
+    if (attSeul) return FOF.chanceAttSeul(delta);
     delta = Math.max(-12, Math.min(12, delta));
     if (WP[delta] !== undefined) return WP[delta];
     var w = 0, l = 0; for (var a = 1; a <= 6; a++) for (var b = 1; b <= 6; b++) { if (a + delta > b) w++; else if (a + delta < b) l++; }

@@ -72,15 +72,15 @@
       var v = api.lire('tresor-partie', null); if (!v || !grilleOk(v.g) || !(v.s >= 0) || R.bloque(v.g)) return false;
       g = v.g; score = +v.s; couronne = !!v.c; fini = false; avant = v.a && grilleOk(v.a.g) && v.a.s >= 0 ? { g: v.a.g, s: +v.a.s, c: !!v.a.c } : null; return true;
     }
-    function nouveau() { g = R.poser(R.poser(new Array(N * N).fill(0))); score = 0; fini = false; couronne = false; avant = null; anime = null; garder(); }
+    function nouveau() { g = R.poser(R.poser(new Array(N * N).fill(0))); score = 0; fini = false; couronne = false; avant = null; anime = null; garder(); api.debut('tresor'); }
     function pousser(d) {
       if (fini) return false;
       var r = R.pousser(g, d); if (!r.bouge) return false;
       anime = { t: R.trajets(g, d), neuve: -1 }; avant = { g: g, s: score, c: couronne };
       g = R.poser(r.g); score += r.pts; g.forEach(function (v, i) { if (v && !r.g[i]) anime.neuve = i; });
       if (!couronne && g.some(function (v) { return v >= 11; })) { couronne = true; api.son('flag'); }
-      if (R.bloque(g)) { fini = true; api.record('tresor-score', score, false); api.record('tresor-piece', Math.max.apply(null, g), false); api.son('page'); }
-      else if (r.pts) api.son('coin');
+      if (R.bloque(g)) { fini = true; api.record('tresor-score', score, false); api.record('tresor-piece', Math.max.apply(null, g), false); api.son('page'); api.finie('tresor', { score: score }); }
+      else api.son(!r.pts ? 'glisser' : r.pts >= 128 ? 'gros' : 'fondre');
       garder(); return true;
     }
     function annuler() { if (!avant) return false; g = avant.g; score = avant.s; couronne = avant.c; avant = null; fini = false; anime = null; api.son('tap'); garder(); return true; }

@@ -823,10 +823,10 @@
     var b = rs.box[loc]; if (!b) return null;
     var w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, c = document.createElement('canvas'); c.width = w; c.height = h;
     var cx = c.getContext('2d'), im = cx.createImageData(w, h), dd = im.data;
-    var kk = loc[0] === 't' ? 1 : 2, v = +loc.slice(1), band = 3.2 * rs.S;
+    var kk = loc[0] === 't' ? 1 : 2, v = +loc.slice(1), band = 4.2 * rs.S;
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       var i = (b.y0 + y) * rs.gw + b.x0 + x; if (rs.kind[i] !== kk || rs.id[i] !== v) continue;
-      var a = type === 'fill' ? 255 : (rs.dist[i] <= band ? 255 : 0);
+      var a = type === 'fill' ? 255 : Math.round(255 * Math.max(0, Math.min(1, band - rs.dist[i] + .5)));
       dd[(y * w + x) * 4 + 3] = a;
     }
     cx.putImageData(im, 0, 0);
@@ -846,10 +846,10 @@
     if (rayCache[col]) return cx.createPattern(rayCache[col], 'repeat');
     var s2 = 16, tuile = document.createElement('canvas'); tuile.width = tuile.height = s2;
     var t2 = tuile.getContext('2d');
-    t2.fillStyle = '#ffffff'; t2.fillRect(0, 0, s2, s2);
-    t2.fillStyle = col;
-    t2.beginPath(); t2.moveTo(0, 0); t2.lineTo(s2 / 2, 0); t2.lineTo(0, s2 / 2); t2.closePath(); t2.fill();
-    t2.beginPath(); t2.moveTo(s2, 0); t2.lineTo(s2, s2 / 2); t2.lineTo(s2 / 2, s2); t2.lineTo(0, s2); t2.closePath(); t2.fill();
+    t2.fillStyle = col; t2.fillRect(0, 0, s2, s2);
+    t2.fillStyle = '#fffaf0'; // un trait blanc fin, un quart du motif : la couleur du joueur domine
+    t2.beginPath(); t2.moveTo(s2 * .75, 0); t2.lineTo(s2, 0); t2.lineTo(0, s2); t2.lineTo(0, s2 * .75); t2.closePath(); t2.fill();
+    t2.beginPath(); t2.moveTo(s2, s2 * .75); t2.lineTo(s2, s2); t2.lineTo(s2 * .75, s2); t2.closePath(); t2.fill();
     rayCache[col] = tuile;
     return cx.createPattern(tuile, 'repeat');
   }
@@ -1204,19 +1204,11 @@
       var ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, rs.gw, rs.gh);
       st.map.terr.forEach(function (t) {
         if (t.ctrl === null) return;
-        var col = colorOf(t.ctrl);
-        paint(ctx, rs, 't' + t.id, 'fill', col, 0.3);
-        paint(ctx, rs, 't' + t.id, 'band', col, 0.95);
-        // v1.9.2 - la capitale se repère au premier coup d'œil : sa case vire à l'or et son
-        // liseré est doublé d'un trait doré.
-        var pl = st.players[t.ctrl];
-        if (pl && pl.alive && pl.capital === t.id) {
-          // la case vire à l'or pour signaler la capitale, mais son liseré reste à la couleur du
-          // joueur : on le repose par-dessus l'or, sinon toutes les capitales semblaient brunes.
-          paint(ctx, rs, 't' + t.id, 'fill', '#e8b73a', 0.34);
-          paintRay(ctx, rs, 't' + t.id, 'band', col, 1);
-          paintRay(ctx, rs, 't' + t.id, 'band', col, 1);
-        }
+        var col = FOF.couleurSol(colorOf(t.ctrl));
+        paint(ctx, rs, 't' + t.id, 'fill', col, 0.4);
+        paint(ctx, rs, 't' + t.id, 'band', col, 1);
+        // la capitale : même contour que les autres cases, strié de blanc en biais. Sa bannière fait le reste.
+        var pl = st.players[t.ctrl]; if (pl && pl.alive && pl.capital === t.id) paintRay(ctx, rs, 't' + t.id, 'band', col, 1);
       });
       (view.picks || []).forEach(function (tid) { paint(ctx, rs, 't' + tid, 'fill', '#46c46e', 0.45); paint(ctx, rs, 't' + tid, 'band', '#2fa857', 1); });
       if (view.sel) paint(ctx, rs, view.sel, 'band', '#ffffff', 1);

@@ -87,6 +87,8 @@
     zaynab:  { name: 'Zaynab the Wanderer', mod: 3, text: 'All her special units move 1 extra tile.' }   // v1.9.24
   };
 
+  // sur la carte, le vert et le bleu sont eclaircis : sinon ils se perdent dans les forets et dans la mer
+  FOF.couleurSol = function (c) { return { '#3a9a63': '#37bb6b', '#3d7fc4': '#4c9af2' }[String(c).toLowerCase()] || c; };
   FOF.PLAYER_COLORS = [
     { id: 'crimson', name: 'Scarlet', hex: '#c8413a' },
     { id: 'azure',   name: 'Azure',     hex: '#3d7fc4' },

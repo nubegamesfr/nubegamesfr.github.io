@@ -1,7 +1,7 @@
 // Animaux de la qualité Ultra : squelette, pelage peint, et une vraie ombre portée dans le sens du soleil.
 // Rien de ce fichier ne télécharge quoi que ce soit en Normal.
 import * as THREE from '../lib/three/three.module.js';
-import * as LU from './lumiere3d.js?v=1.0.0';
+import * as LU from './lumiere3d.js?v=1.0.1';
 const V3 = THREE.Vector3, borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- lecture : une matrice par os et par image. Fichier « PTCO » + image .webp du même nom ---------- */

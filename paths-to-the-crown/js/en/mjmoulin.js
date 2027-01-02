@@ -130,16 +130,16 @@
       enAttente = m; retrait = rs; return true;
     }
     function vider() { clearTimeout(pensee); pensee = null; sel = -1; enAttente = null; retrait = null; dernier = null; pris = null; anime = false; }
-    function nouveau() { vider(); s = R.neuf(); garder(); }
+    function nouveau() { vider(); s = R.neuf(); garder(); api.debut('moulin'); }
     function finPartie() {
       if (!s.fini) return;
       var v = api.lire('moulin-bilan', {}), k = niveau; v[k] = v[k] || [0, 0, 0];
       v[k][s.fini === 1 ? 0 : s.fini === 2 ? 1 : 2]++; api.ecrire('moulin-bilan', v);
-      api.son(s.fini === 1 ? 'flag' : s.fini === 2 ? 'bad' : 'page');
+      api.son(s.fini === 1 ? 'flag' : s.fini === 2 ? 'bad' : 'page'); api.finie('moulin', { score: s.fini === 1 ? 1 : 0, gagne: s.fini === 1, nulle: s.fini === 'nulle', niveau: niveau });
     }
     function appliquer(c, p, dejaPose) {
       s = R.jouer(s, c); dernier = { de: c.de, vers: c.vers, p: p, pose: dejaPose }; pris = c.ret >= 0 ? { i: c.ret, p: 3 - p } : null; anime = true;
-      if (!dejaPose || c.ret >= 0) api.son('mallet'); finPartie(); garder();
+      if (!dejaPose || c.ret >= 0) api.son(c.ret >= 0 ? 'prendre' : 'poser'); finPartie(); garder();
     }
     function tourOrdi() {
       if (s.fini || s.trait !== 2 || pensee) return;

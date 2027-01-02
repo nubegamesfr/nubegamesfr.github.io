@@ -10,7 +10,8 @@
      instance.pause() / reprise() -> facultatif : appelés quand le jeu est caché ou montré
      instance.encours()         -> facultatif (jeux d'adresse) : vrai si une partie court ; un compte à rebours précède alors la reprise
    Pause : l'hôte fige le jeu (api.visible() devient faux, api.montre() reste vrai : on peut encore le dessiner).
-     Il ne s'arrête jamais parce que c'est au joueur : un petit bandeau le dit, en bas de la fenêtre.
+     Quand vient le tour du joueur, il se met en pause et un grand panneau le dit (appel-tour.js). S'il choisit de finir,
+     le jeu reprend après un compte à rebours, et un bandeau reste en bas de la fenêtre pour y aller.
    Fin d'une partie : chaque jeu appelle api.finie(id, { score, ... }) ; l'hôte envoie sur document l'événement
      'fof-minijeu-fini', detail = { jeu, score, ms (temps hors pause), record, ... }. Rien d'autre ne l'écoute ici.
    Les jeux ne lisent ni ne modifient l'état de la partie. Leurs parties en cours restent en mémoire
@@ -18,7 +19,7 @@
 (function (FOF) {
   'use strict';
   var defs = [], inst = {}, actif = null, root = null, visible = false, tic = null, aide = false, fen = null, permis = false, voulu = false, commence = false;
-  var gele = '', tour = false, reporte = false, barre = null, voile = null, guet = null, rebours = null, depuis = 0, en = document.documentElement.lang === 'en';   // gele : '', 'pause', 'fenetre', 'aide', 'compte'
+  var gele = '', tour = false, reporte = false, barre = null, voile = null, guet = null, rebours = null, depuis = 0, en = document.documentElement.lang === 'en';   // gele : '', 'pause', 'fenetre', 'aide', 'compte', 'tour'
   function L(f, e) { return en ? e : f; }
   try { actif = localStorage.getItem('fof-mj-actif'); } catch (e) {}
 
@@ -134,6 +135,12 @@
   function ouvrir(oui) { voulu = oui && permis; reporte = false; appliquer(); if (FOF.rerender) FOF.rerender(); }
   // on passe à son tour : la partie en cours attend, et reviendra en pause quand le tour sera fini
   function ceder() { var j = inst[actif]; fige('pause'); reporte = !!j && (!j.encours || j.encours()); voulu = reporte; permis = false; appliquer(); if (FOF.rerender) FOF.rerender(); }
+  // son tour arrive : tout s'arrête et le grand panneau le dit, une fois par tour. Les règles ouvertes restent ouvertes
+  function appeler() {
+    if (!F0() || !F0().voir('mj', { jouer: ceder, garder: function () { if (gele !== 'aide' && gele !== 'fenetre') relancer(); } })) return;
+    if (!gele || gele === 'compte' || gele === 'fenetre') fige('tour');
+  }
+  function F0() { return FOF.AppelTour; }
   function brancher() {
     barre = document.createElement('div'); barre.className = 'mj-sous'; voile = document.createElement('div'); voile.hidden = true;
     barre.innerHTML = '<button type="button" class="mj-pause" data-mjpause="1"></button><div class="mj-tour" role="status" hidden><b>' + L('C’est votre tour', 'It’s your turn') + '</b><button type="button" data-mjtour="1">' + L('Jouer mon tour', 'Play my turn') + '</button></div>';
@@ -183,7 +190,8 @@
     afficher: function (libre, aMoi, sonTour) {
       var la = visible; tour = !!(libre && aMoi && sonTour && visible); permis = !!libre && (!aMoi || tour);
       if (la && !permis) reporte = true;
-      appliquer(); if (visible) majBarre(rebours && gele === 'compte' ? +(voile.textContent || 3) : 0);
+      if (!tour && F0()) { F0().retirer('mj'); if (gele === 'tour' && permis) relancer(); }
+      appliquer(); if (tour && visible) appeler(); if (visible) majBarre(rebours && gele === 'compte' ? +(voile.textContent || 3) : 0);
     }
   };
 })(window.FOF = window.FOF || {});

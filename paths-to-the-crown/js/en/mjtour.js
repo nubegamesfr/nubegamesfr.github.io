@@ -11,7 +11,7 @@
     pioche: function (n) { return 'Stock: ' + n; }, annuler: 'Undo', surPioche: function (n) { return 'Stock, ' + n + '. '; }, surTas: function (a, b) { return 'Piles: ' + a + ', ' + b + '.'; },
     regles: '<div class="mj-regle mj-r0"><i style="background-image:url(assets/minijeux/aide-tour.webp)"></i><p>Take a card one higher or one lower than a pile. King and 1 follow each other.</p></div><div class="mj-regle mj-r1"><i style="background-image:url(assets/minijeux/aide-tour.webp)"></i><p>The reserve keeps one card for later: tap it, then tap the card.</p></div><div class="mj-regle mj-r2"><i style="background-image:url(assets/minijeux/aide-tour.webp)"></i><p>Nothing fits? The stock changes both piles. Take the whole tower down to win.</p></div>'
   };
-  var NIVEAUX = { ecuyer: { nom: T.n1, r: 5, p: 8 }, chevalier: { nom: T.n2, r: 6, p: 8 }, seigneur: { nom: T.n3, r: 6, p: 7 } }, RES = 2;
+  var NIVEAUX = { ecuyer: { nom: T.n1, r: 5, p: 8 }, chevalier: { nom: T.n2, r: 6, p: 8 }, seigneur: { nom: T.n3, r: 7, p: 8 } }, RES = 2;
   /* règles pures : une carte est un nombre de 0 à 51 (rang = reste par 13, couleur = quotient).
      Un coup : -1 = piocher ; i * 3 + d = carte i de la tour vers le tas d (0 ou 1) ou la réserve (2) ; 900 + d = la réserve vers le tas d. */
   var R = {};
@@ -55,7 +55,7 @@
       if (s.t.length !== n * (n + 1) / 2 || s.p.length !== 2 * NIVEAUX[s.n].p + 2 || !tout.every(function (c, i) { return c % 1 === 0 && c >= 0 && c < 52 && tout.indexOf(c) === i; })) return false;
       niveau = s.n; t = s.t; p = s.p; h = []; depart(); for (var i = 0; i < s.h.length; i++) { if (!permis(s.h[i])) return false; h.push(s.h[i]); appliquer(s.h[i]); } fini = false; return true;
     }
-    function nouveau() { n = NIVEAUX[niveau].r; var d = R.donne(n, NIVEAUX[niveau].p); t = d.t; p = d.p; h = []; fini = false; choix = null; arme = false; curseur = null; anime = { donne: true }; depart(); garder(); }
+    function nouveau() { n = NIVEAUX[niveau].r; var d = R.donne(n, NIVEAUX[niveau].p); t = d.t; p = d.p; h = []; fini = false; choix = null; arme = false; curseur = null; anime = { donne: true }; depart(); garder(); api.debut('tour'); }
     function bilan() { var b = api.lire('tour2-bilan', {})[niveau]; return Array.isArray(b) ? b : [0, 0]; }
     function bloque() {   // plus rien à piocher, à poser, ni à découvrir en rangeant une carte
       if (reste.length || jouables().length || (res >= 0 && surTas('r').length)) return false; if (res >= 0) return true;
@@ -63,12 +63,12 @@
     }
     function finir() {
       var gagne = ote.every(Boolean); if (!gagne && !bloque()) return; fini = gagne ? 'gagne' : 'perdu';
-      var b = api.lire('tour2-bilan', {}), v = bilan(); v[0] += gagne ? 1 : 0; v[1]++; b[niveau] = v; api.ecrire('tour2-bilan', b); api.son(gagne ? 'flag' : 'page');
+      var b = api.lire('tour2-bilan', {}), v = bilan(); v[0] += gagne ? 1 : 0; v[1]++; b[niveau] = v; api.ecrire('tour2-bilan', b); api.son(gagne ? 'flag' : 'page'); api.finie('tour', { score: ote.filter(Boolean).length, gagne: gagne, niveau: niveau });
     }
     function position(q) { return q === 'r' ? [X(0), Y0()] : xy(q); }
     function jouer(q, d) {
       var c = coup(q, d); if (fini || !permis(c)) return false; var o = position(q), avant = libres(), s0 = serie; h.push(c); appliquer(c); choix = null; arme = false;
-      anime = { de: o, vers: d, vues: libres().filter(function (i) { return avant.indexOf(i) < 0; }) }; api.son(serie > s0 && serie >= 5 ? 'coin' : 'card'); if (serie > s0 && serie > 2) api.record('tour-serie', serie, false); finir(); garder(); return true;
+      anime = { de: o, vers: d, vues: libres().filter(function (i) { return avant.indexOf(i) < 0; }) }; api.son(d === RES ? 'reserve' : serie > s0 && serie >= 5 ? 'coin' : 'card'); if (serie > s0 && serie > 2) api.record('tour-serie', serie, false); finir(); garder(); return true;
     }
     function refus(q) { var c = document.querySelector('.tou [data-to="' + q + '"]'); if (c) { c.classList.remove('non'); void c.offsetWidth; c.classList.add('non'); } return false; }
     // toucher une carte : elle part seule s'il n'y a qu'un tas possible, sinon elle attend qu'on montre sa place
@@ -78,9 +78,9 @@
     }
     function place(d) {
       if (fini) return false; if (choix !== null) { if (jouer(choix, d)) return true; choix = null; return d === RES && res >= 0 ? toucher('r') : true; }
-      if (d === RES) { if (res >= 0) return toucher('r'); arme = !arme; api.son('tap'); return true; } return false;
+      if (d === RES) { if (res >= 0) return toucher('r'); arme = !arme; api.son('reserve'); return true; } return false;
     }
-    function piocher() { if (fini || !permis(-1)) return false; h.push(-1); appliquer(-1); choix = null; arme = false; anime = { pioche: true }; api.son('card'); finir(); garder(); return true; }
+    function piocher() { if (fini || !permis(-1)) return false; h.push(-1); appliquer(-1); choix = null; arme = false; anime = { pioche: true }; api.son('pioche'); finir(); garder(); return true; }
     function annuler() { if (!h.length || fini) return false; h.pop(); depart(); h.forEach(appliquer); anime = null; choix = null; arme = false; api.son('tap'); garder(); return true; }
     function nomme(c) { return T.rangs[c % 13] + ' ' + T.de[Math.floor(c / 13)]; }
     var P; function X(k) { return 50 + [-29.5, -10.5, 9.5, 28.5][k]; } function Y0() { return Math.min(73.5, 92.5 - 85 / n * 0.93 * 1.4); }

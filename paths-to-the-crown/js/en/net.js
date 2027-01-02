@@ -51,7 +51,7 @@
     return o;
   }
   FOF.nettoie = nettoie;
-  function nomPropre(n) { return nettoie(String(n || '')).trim() || 'Joueur'; }   // le serveur refuse ces caractères dans un nom
+  function nomPropre(n) { return nettoie(String(n || '')).trim() || 'Player'; }   // le serveur refuse ces caractères dans un nom
   // un dirigeant ou une couleur qui n'existe pas empêcherait d'exclure ce joueur et de lancer la partie : à l'écran, on lui donne le premier libre
   function connus(l) {
     var D = Object.keys(FOF.LEADERS), C = FOF.PLAYER_COLORS.map(function (c) { return c.id; });

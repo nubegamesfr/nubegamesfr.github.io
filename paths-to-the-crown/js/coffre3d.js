@@ -1,7 +1,7 @@
 /* Coffre de chêne sous son drap de laine, coussins et dossiers de velours des deux trônes. Les tissus sont de vraies simulations (Cloth de Blender) figées, voir blender/drap.py.
    L'ombre propre et le soleil sont rangés point par point ; le grain, le fil du bois et la trame viennent des images. Un seul dessin. */
-import { SOLEIL_SOL, SOL } from './murs3d.js?v=1.0.0';
-import { REFLET } from './table3d.js?v=1.0.0';
+import { SOLEIL_SOL, SOL } from './murs3d.js?v=1.0.1';
+import { REFLET } from './table3d.js?v=1.0.1';
 export function coffre({ THREE, v, image, meubles, bois, vaisselle, dMurs, doses }) {
   const U = { tDrap: v(null), tLaine: v(null), tMetal: v(null), tMetalR: v(null), tChene: bois.tChene, tCheneR: bois.tCheneR, dFondu: meubles.dFondu, dBougies: meubles.dBougies, dFlamme: meubles.dFlamme, dMurs, dObjets: doses.objets }, mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); mat.name = 'coffre';
   mat.onBeforeCompile = s => { Object.assign(s.uniforms, U);

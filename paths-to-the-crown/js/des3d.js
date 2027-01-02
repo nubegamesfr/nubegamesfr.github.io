@@ -4,7 +4,7 @@
      await t.manche([{ id, valeur }, ...]);   finit quand tous ces dés sont posés ; rejouer manche() avec un seul camp pour une relance
      t.lancer(id)   « ce joueur a lancé », à appeler quand le réseau l'annonce        t.passer()   finit la chute en cours        t.fermer()
      t.poser(element)   remet l'assiette dans la fenêtre quand le jeu vient d'en réécrire le contenu : rien ne s'interrompt */
-import * as P from './des-physique.js?v=1.0.0';
+import * as P from './des-physique.js?v=1.0.1';
 const FOF = window.FOF = window.FOF || {}, LEVE = .27, TABLE = -.46, FOV = 27, EN = () => /^en/.test(document.documentElement.lang);
 const T = { lancer: ['Lancer', 'Roll'], attend: [n => n + ' va lancer', n => n + ' is about to roll'], lance: [n => n + ' a lancé', n => n + ' has rolled'], vous: ['Vous avez lancé', 'You have rolled'], scene: ['Dés dans une assiette en bois', 'Dice in a wooden dish'] }, tx = (k, ...a) => { const v = T[k][EN() ? 1 : 0]; return typeof v === 'function' ? v(...a) : v; };
 const lisse = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), mel = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), glisse = (a, b, t) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; return P.unite(a.map((x, i) => x * (1 - t) + b[i] * s * t)); };

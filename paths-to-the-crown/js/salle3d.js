@@ -1,10 +1,10 @@
 /* La salle du lobby autour de la table : sol en pierre, tapis, meubles, et les murs (murs3d.js).
    Tout est éclairé d'avance (voir salle/LISEZMOI.md) : aucune lumière ni ombre en plus à calculer. Réglages : FOF.Plateau.salle(true ou false), FOF.Plateau.salle.doses.
    Repère de la pièce : 1 unité = 1 unité de la table de référence (65,3 de large). La pièce suit la largeur de la table, et chaque objet suit le bord le plus proche. */
-import { murs, E, SOLEIL_SOL, GRAIN } from './murs3d.js?v=1.0.0';
-import { meubles } from './meubles3d.js?v=1.0.0';
-import { table } from './table3d.js?v=1.0.0';
-import { coffre } from './coffre3d.js?v=1.0.0';
+import { murs, E, SOLEIL_SOL, GRAIN } from './murs3d.js?v=1.0.1';
+import { meubles } from './meubles3d.js?v=1.0.1';
+import { table } from './table3d.js?v=1.0.1';
+import { coffre } from './coffre3d.js?v=1.0.1';
 const REF = 65.3, DX = 41.25, DZ = 24.4, SOL = -16, HAUTS = ['trone', 'chaise'];
 const lisse = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function decorer({ THREE, LU, plateau, redessiner }) {

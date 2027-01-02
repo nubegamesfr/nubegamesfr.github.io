@@ -550,7 +550,7 @@
         mallets.push('<g class="mallet" data-tloc="t' + t.id + '" transform="translate(' + (a.x + ((nb ? gx0 + groupW + 11 : a.x) - a.x) * K) + ' ' + (a.y - 8.5 * K) + ') scale(' + K + ')"><g class="bob"><circle r="9.6" fill="#17102b"/><circle r="8.7" fill="#ffe9d2"/><g transform="rotate(31) translate(-6.9 -6.2)">' + FOF.ic('hammer', 40).replace('width="40" height="40"', 'width="13.6" height="13.6" color="#17102b"') + '</g><title>Construire ici</title></g></g>');
       }
     });
-    st.players.forEach(function (q) { var ac = q.alive && q.capital !== null && FOF.Board.anchor('t' + q.capital); if (ac) out.push(FOF.etendardPlat(ac.x + 15 * K, ac.y - 8 * K, K * .92, color(q.id), q.id)); });
+    st.players.forEach(function (q) { var ac = q.alive && q.capital !== null && FOF.Board.anchor('t' + q.capital); if (ac) out.push(FOF.etendardPlat(ac.x + 14 * K, ac.y - 4 * K, K * .5, color(q.id), q.id)); });
     // pions
     function puissanceDe(it, biome) {
       if (it.leader) return st.players[it.owner].mod;
@@ -590,7 +590,7 @@
         var gr = gi[0], i = gi[1], mer = loc[0] === 's' && FOF.placeMer ? FOF.placeMer(st, loc, gr, 35 * K) : null;
         var x = mer ? mer.x : a.x + (i - (n - 1) / 2) * gap, y = mer ? mer.y : a.y + 13 * K;
         var it = gr.rep, col = color(gr.owner), mine = gr.owner === p.id, seul = gr.list.length === 1;
-        function bouge(o) { return o.leader ? !(p.lConq || p.lFought || p.lMovesLeft <= 0) : !(o.fought || o.pacif || o.movesLeft <= 0); }
+        function bouge(o) { return o.leader ? !(p.lConq || p.lFought || !(p.lMovesLeft > 0)) : !(o.fought || o.pacif || !(o.movesLeft > 0)); }
         var nMob = mine && st.phase === 'military' && !st.pending.length ? gr.list.filter(bouge).length : 0;
         var piece = seul ? (it.leader ? 'L' : it.uid) : 'G';
         var selected = mine && mode && mode.kind === 'move' && gr.list.some(function (o) { return mode.piece === (o.leader ? 'L' : o.uid); });
@@ -1364,7 +1364,7 @@
         '<div class="actions"><button class="btn primary" data-closeproche="1">Continuer</button></div></div>';
     }
     else if (modal && modal.kind === 'settings') h = settingsHTML();
-    else if (modal && modal.kind === 'help') h = helpHTML();
+    else if (modal && modal.kind === 'help') h = aideHTML();
     else if (modal && modal.kind === 'gloss') h = glossHTML();
     else if (modal && modal.kind === 'deck') h = deckHTML();
     else if (modal && modal.kind === 'hero') {
@@ -1452,7 +1452,7 @@
     if (e.shiftKey ? k <= 0 : k === L.length - 1 || !el.contains(a)) { e.preventDefault(); L[e.shiftKey ? L.length - 1 : 0].focus(); }
   });
   function passHTML(pid) { return pid !== st.cur ? '<div class="pass" style="--pc:' + color(pid) + '">' + blas(pid, 22) + '<span>Décision de <b>' + esc(st.players[pid].name) + '</b></span></div>' : ''; }
-  function winProb(delta) { var w = 0, l = 0; for (var a = 1; a <= 6; a++) for (var b = 1; b <= 6; b++) { if (a + delta > b) w++; else if (a + delta < b) l++; } return w + l ? w / (w + l) : 0.5; }
+  function winProb(delta) { if (st.attSeul) return FOF.chanceAttSeul(delta); var w = 0, l = 0; for (var a = 1; a <= 6; a++) for (var b = 1; b <= 6; b++) { if (a + delta > b) w++; else if (a + delta < b) l++; } return w + l ? w / (w + l) : 0.5; }
   /* ---------- début de tour = collecte : bilan détaillé de l'or ---------- */
   function collectHTML() {
     var cp = FOF.cur(st), c = st.collect, inc = c ? c.inc : FOF.income(st, cp), rows = [];
@@ -1511,6 +1511,7 @@
     // ce qui rendait les Trébuchets inutilisables (le choix fermait l'écran sans rien faire).
     if (m.target === undefined) { m.target = tg[0].target; m.tkind = tg[0].kind; }
     var renf = FOF.renfortsHTML(st, m), pv = FOF.previewAttack(FOF.etatAvec(st, m.loc, m.avec), { loc: m.loc, target: m.target, kind: m.tkind });
+    if (FOF.Combat && !m.prevu) { m.prevu = 1; FOF.Combat.prevoir((terre(m.loc) || {}).biome, [p.leader, st.players[m.target].leader]); }
     var d = st.players[m.target], prob = pv.auto ? 100 : Math.round(winProb(pv.A - pv.D) * 100);
     var h = ['<div class="modal attack"><h2>' + FOF.ic('swords', 22) + ' Déclarer la guerre - ' + esc(FOF.locName(st, m.loc)) + '</h2>'];
     h.push('<div class="section-title">Cible</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + tg.map(function (x) { var q = st.players[x.target]; return '<button class="btn small ' + (x.target === m.target && x.kind === m.tkind ? 'primary' : '') + '" data-tsel="' + x.target + '|' + x.kind + '">' + (x.kind === 'terr' ? 'Territoire de ' : 'Unités de ') + esc(q.name) + '</button>'; }).join('') + '</div>');
@@ -1538,10 +1539,11 @@
     var fr = [], a = st.players[c.att], d = st.players[c.def];
     c.rolls.forEach(function (r, i) {
       var a0 = r.a0 !== undefined ? r.a0 : r.a, d0 = r.d0 !== undefined ? r.d0 : r.d;
-      fr.push({ a: a0, d: d0 });
+      fr.push(r.g ? { a: a0, d: d0, moved: 'a', egal: 1 } : { a: a0, d: d0 });
       if (r.pa) { fr[fr.length - 1].wait = { pid: a.id, nom: a.name, side: 'a', msg: 'Prêtresse : ' + esc(a.name) + ' relance son dé' }; fr.push({ a: r.a, d: d0, moved: 'a' }); }
       if (r.pd) { fr[fr.length - 1].wait = { pid: d.id, nom: d.name, side: 'd', msg: 'Prêtresse : ' + esc(d.name) + ' relance son dé' }; fr.push({ a: r.a, d: r.d, moved: 'd' }); }
-      if (i < c.rolls.length - 1) fr[fr.length - 1].wait = { pid: a.id, side: 'both', msg: 'Égalité ! ' + esc(a.name) + ' relance les dés' };
+      if (i < c.rolls.length - 1 && c.rolls[i + 1].g) fr[fr.length - 1].wait = { pid: a.id, nom: a.name, side: 'a', egal: 1, msg: 'Égalité ! ' + esc(a.name) + ' relance son dé' };
+      else if (i < c.rolls.length - 1) fr[fr.length - 1].wait = { pid: a.id, side: 'both', msg: 'Égalité ! ' + esc(a.name) + ' relance les dés' };
     });
     return fr;
   }
@@ -1563,6 +1565,13 @@
   FOF.combatRevele = function () { var c = st && combatActuel(); if (!c || c.auto || !c.rolls.length) return true; return !!modal.fini && (modal.f || 0) >= combatFrames(c).length - 1; };
   // les dés en 3D suivent la fenêtre de combat ou celle de l'ordre de jeu. Un joueur à distance lance comme un ordinateur : les valeurs sont déjà les mêmes partout, et personne n'attend
   function campDes(q) { var h = !q.bot && (!net || net.seatIndex() === q.id); return { id: q.id, nom: q.name, couleur: color(q.id), moi: h, ordi: !h }; }
+  // 1.0.1 : ce que montre la fenêtre de combat peinte (combat.js)
+  function terre(loc) { return loc[0] === 't' ? st.map.terr[+loc.slice(1)] : null; }
+  function vuCombat(c) {
+    var t = terre(c.loc); function camp(q, det, f, l, lead) { return { nom: q.name, couleur: color(q.id), chef: q.leader, nomChef: FOF.LEADERS[q.leader].name, portrait: FOF.heroArt(q.leader), blason: blas(q.id, 62), engage: lead, det: det, force: f, troupes: l.length || lead ? l.map(function (k) { return { nom: FOF.unitDef(k).name, art: FOF.unitArt(k), elite: FOF.isElite(k) }; }) : [{ nom: GARNISON, art: 'assets/images/garnison.jpg' }] }; }
+    return { bio: t && t.biome, nomBio: t ? FOF.BIOME_NAMES[t.biome] : '', A: camp(st.players[c.att], c.detA, c.A, c.unitsA || [], c.leadA), D: camp(st.players[c.def], c.detD, c.D, c.unitsD || [], c.leadD) };
+  }
+  var GARNISON = document.documentElement.lang === 'en' ? 'Garrison' : 'Garnison';
   function suivreDes() {
     var m = modal, c = combatActuel();
     if (m && m.kind === 'tirage') return FOF.DesJeu.suivre(m, function () { return FOF.Tirage.scene(st, m, st.players.map(campDes), render); });
@@ -1576,10 +1585,12 @@
   }
   function combatHTML(c) {
     var a = st.players[c.att], d = st.players[c.def];
+    if ((c.auto || !c.rolls.length) && FOF.Combat && FOF.Batailles) { var vs = vuCombat(c); vs.A.total = vs.D.total = null;
+      return '<div class="modal battle cbm sansde awin">' + FOF.Combat.html({ titre: 'Bataille ' + deNom(FOF.locName(st, c.loc)), biome: vs.bio, nomBiome: vs.nomBio, A: vs.A, D: vs.D, fini: true, gagne: 0, verdict: 'Victoire ' + deNom(a.name), bas: FOF.Batailles.sansDe(a, d) + '<div class="des-faits">' + c.events.slice(1).map(function (e) { return '<p>' + esc(e) + '</p>'; }).join('') + dipLignes(c) + '</div><div class="actions"><button class="btn primary" data-close="1">Continuer</button></div>' }) + '</div>'; }
     if (c.auto || !c.rolls.length) return '<div class="modal battle awin"><h2>Bataille ' + deNom(FOF.locName(st, c.loc)) + '</h2>' +
       (FOF.Batailles ? FOF.Batailles.sansDe(a, d) : '') + '<div class="verdict">Victoire ' + deNom(a.name) + '</div><div>' + c.events.map(function (e) { return '<p>' + esc(e) + '</p>'; }).join('') + '</div>' + dipLignes(c) +
       '<div class="actions"><button class="btn primary" data-close="1">Continuer</button></div></div>';
-    if (FOF.DesJeu.pret()) return FOF.DesJeu.html({ m: modal, c: c, fr: combatFrames(c), titre: 'Bataille ' + deNom(FOF.locName(st, c.loc)), cote: function (k, v) { return k === 'a' ? sideHTML(a, c.detA, c.A + v, v, c.unitsA, c.leadA, 0, { sans: 1 }) : sideHTML(d, c.detD, c.D + v, v, c.unitsD, c.leadD, 0, { sans: 1 }); },
+    if (FOF.DesJeu.pret()) return FOF.DesJeu.html({ m: modal, vu: vuCombat(c), c: c, fr: combatFrames(c), titre: 'Bataille ' + deNom(FOF.locName(st, c.loc)), cote: function (k, v) { return k === 'a' ? sideHTML(a, c.detA, c.A + v, v, c.unitsA, c.leadA, 0, { sans: 1 }) : sideHTML(d, c.detD, c.D + v, v, c.unitsD, c.leadD, 0, { sans: 1 }); },
       verdict: c.win ? 'Victoire ' + deNom(a.name) : esc(d.name) + ' tient bon', suite: '<div class="des-faits">' + c.events.slice(1).map(function (e) { return '<p>' + esc(e) + '</p>'; }).join('') + dipLignes(c) + '</div><div class="actions"><button class="btn primary" data-close="1">Continuer</button></div>' });
     var fr = combatFrames(c), fi = Math.min(modal && modal.f || 0, fr.length - 1), f = fr[fi], fin = fi >= fr.length - 1 && !!modal.fini;   // v1.9.36 : rien ne dit qui gagne tant que les dés roulent
     if (fi >= fr.length - 1 && !modal.fini && !roulT) { var mR = modal; roulT = setTimeout(function () { roulT = null; if (modal === mR) { modal.fini = Date.now(); render(); } else if (modal && modal.kind === 'combat') render(); }, 1500); }
@@ -1589,8 +1600,8 @@
     var msgD = w && w.side === 'd' ? (clic ? w.msg+ '' : w.msg + '…') : '';
     var optA = { still: fin || fi > 0 && f.moved !== 'a' && f.moved !== undefined, clic: clic && w.side !== 'd', msg: msgA };
     var optD = { still: fin || fi > 0 && f.moved !== 'd' && f.moved !== undefined, clic: clic && w.side === 'd', msg: msgD };
-    var nRel = 0; for (var k = 0; k < fi; k++) if (fr[k].wait && fr[k].wait.side === 'both') nRel++;
-    var notes = []; fr.slice(1, fi + 1).forEach(function (x) { if (x.moved) notes.push((x.moved === 'a' ? 'Prêtresse : ' + esc(a.name) : 'Prêtresse : ' + esc(d.name)) + ' a relancé (' + (x.moved === 'a' ? x.a : x.d) + ')'); });
+    var nRel = 0; for (var k = 0; k < fi; k++) if (fr[k].wait && (fr[k].wait.side === 'both' || fr[k].wait.egal)) nRel++;
+    var notes = []; fr.slice(1, fi + 1).forEach(function (x) { if (x.moved && !x.egal) notes.push((x.moved === 'a' ? 'Prêtresse : ' + esc(a.name) : 'Prêtresse : ' + esc(d.name)) + ' a relancé (' + (x.moved === 'a' ? x.a : x.d) + ')'); });
     return '<div class="modal battle ' + (fin ? (c.win ? 'awin' : 'dwin') : 'pending') + '"><h2>Bataille ' + deNom(FOF.locName(st, c.loc)) + '</h2><div class="duel">' + sideHTML(a, c.detA, c.A + f.a, f.a, c.unitsA, c.leadA, 0, optA) + '<div class="vs">' + FOF.ic('swords', 22) + '</div>' + sideHTML(d, c.detD, c.D + f.d, f.d, c.unitsD, c.leadD, 0, optD) + '</div>' +
       (nRel ? '<p class="muted">Égalité : relancé ' + nRel + ' fois.</p>' : '') +
       notes.map(function (n) { return '<p class="muted">' + n + '</p>'; }).join('') +
@@ -1671,6 +1682,8 @@
       '<div class="actions"><button class="btn primary" data-close="1">Fermer</button></div></div>';
   }
 
+  // 1.0.1 : la ligne « égalité » de l'aide suit la règle de la partie ouverte (une partie commencée avant garde l'ancienne)
+  function aideHTML() { return st && !st.attSeul ? helpHTML() : helpHTML().replace(/<li>[^<]*\(c[^<]*<\/li>/, '<li>Égalité : l’attaquant relance son dé, le défenseur garde le sien.</li>'); }
   function helpHTML() {
     var v = st.victory, B = FOF.BUILDINGS, n = st.n;
     function bl(k) { return '<b>' + B[k].name + '</b> ' + B[k].cost + ' or'; }

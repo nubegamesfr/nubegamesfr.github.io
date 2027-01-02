@@ -99,7 +99,7 @@
       d('[data-go]', L('Attaquer coûte 1 de diplomatie. Si vous n’en avez plus, vous devenez Tyran.', 'Attacking costs 1 diplomacy. If you run out, you become a Tyrant.')) ||
       d('.des-lancer', L('Chacun ajoute un dé à sa force, le plus haut gagne. Lancez !', 'Each side adds a die to its strength, highest wins. Roll!')) || d('[data-reroll]', L('Chacun ajoute un dé à sa force, le plus haut gagne. Lancez !', 'Each side adds a die to its strength, highest wins. Roll!')) ||
       d('[data-resolve="conquer"]', L('Conquérez pour garder la Cité. Dévaster la détruit et vous coûte encore 1 de diplomatie.', 'Conquer to keep the City. Pillaging destroys it and costs you 1 more diplomacy.')) ||
-      d('[data-close],[data-closepop]', boite.querySelector('.duel') || /combat/.test(boite.className) ? L('Chacun ajoute un dé à sa force, et le plus haut gagne. En cas d’égalité, on relance.', 'Each side adds a die to its strength, and the highest wins. Ties are rerolled.') : L('Refermez quand vous avez lu.', 'Close this once you’ve read it.')) || { rien: 1 };
+      d('[data-close],[data-closepop]', boite.querySelector('.duel,.cb') || /combat/.test(boite.className) ? ((window.FOF.REGLES >= 4) ? L('Chacun ajoute un dé à sa force, et le plus haut gagne. En cas d’égalité, l’attaquant relance.', 'Each side adds a die to its strength, and the highest wins. On a tie, the attacker rolls again.') : L('Chacun ajoute un dé à sa force, et le plus haut gagne. En cas d’égalité, on relance.', 'Each side adds a die to its strength, and the highest wins. Ties are rerolled.')) : L('Refermez quand vous avez lu.', 'Close this once you’ve read it.')) || { rien: 1 };
   }
   var RIV = { 1: L('Vos rivaux jouent. Regardez bien où ils vont.', 'Your rivals are playing. Watch where they go.'), 2: L('Mathilde s’installe à ' + 'Sélune' + '. On va la lui prendre.', 'Mathilda is settling in ' + 'Sélune' + '. We’re going to take it from her.'), 3: L('Vos rivaux jouent. Ensuite, on s’occupe de Mathilde.', 'Your rivals are playing. Then we deal with Mathilda.') };
   function quoi() {
@@ -188,9 +188,9 @@
   F.enCharge = function () { return enCharge(); };
   function enCharge() { var v = document.querySelector('.lb-brume'); return !!v && (!v.classList.contains('leve') || +getComputedStyle(v).opacity > .25) || !!F.p3d && !(F.Plateau && F.Plateau.images > 1); }
   function ouvertDessus() {
-    if (vu('.ttm,.ac,#mjFen,#chatPanel,#bugModal,#soundPanel,dialog[open],#lecteur,.grand-hero')) return true;
+    if (vu('.ttm,.ac,.appel-tour,#mjFen,#chatPanel,#bugModal,#soundPanel,dialog[open],#lecteur,.grand-hero')) return true;
     var b = $('menuBtn'); if (b && b.getAttribute('aria-expanded') === 'true') return true;
-    var m = $('modal'); if (m && !m.hidden && m.firstElementChild && !m.querySelector('[data-collectgo],[data-resrecrut],[data-defausseok],[data-go],[data-reroll],[data-resolve],.duel,[class*=combat]')) return true;
+    var m = $('modal'); if (m && !m.hidden && m.firstElementChild && !m.querySelector('[data-collectgo],[data-resrecrut],[data-defausseok],[data-go],[data-reroll],[data-resolve],.duel,.cb,[class*=combat]')) return true;
     var c = cours && !cours.rien && !cours.attente && !cours.panneau && !cours.modal && boite, h = c && document.elementFromPoint(boite.x, boite.y); while (h && h.parentElement && h.parentElement !== document.body) h = h.parentElement;
     return !!h && ['game', 'lecon', 'modal'].indexOf(h.id) < 0 && h !== document.body && h !== document.documentElement;
   }

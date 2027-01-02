@@ -441,13 +441,16 @@
     var g = document.getElementById('game'); return g && g.dataset.phase && !g.classList.contains('attend') ? 'tour' : '';
   }
   function garde() {
-    clearInterval(veille); veille = setInterval(function () {
+    clearInterval(veille); var appel = false; veille = setInterval(function () {
       if (!ouvert()) return clearInterval(veille);
       suivre();
       var c = occupe(), b = el.querySelector('.ttm-attend'); b.hidden = c !== 'tour' || !!enVue; el.classList.toggle('ttm-amoi', !b.hidden);
+      // son tour arrive : le jeu peut le dire en grand (o.surTour). Le fil se tait, rien n'est perdu, même un texte en cours d'écriture
+      var moi = c === 'tour' && !enVue; if (moi !== appel) { appel = moi; if (moi && o.surTour) { if (o.surTour({ jouer: fermer, garder: rejouer })) { clearTimeout(coupe); taire(.12); } } else if (!moi && o.finTour && o.finTour() && !c) rejouer(); }
       if (c === 'tour') { if (enVue) aToi(); } else if (c) ecarter();   // son tour n'interrompt pas le fil ; un combat ou une décision, si
     }, 250);
   }
+  function rejouer() { if (ouvert() && ici >= 0 && !el.classList.contains('atelier')) jouer(pages[ici]); }
   // une fenêtre du jeu demande une réponse : TicTocum se retire, puis revient sur le même mème
   var retour = 0;
   function ecarter() {

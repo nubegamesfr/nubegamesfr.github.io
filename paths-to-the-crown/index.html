@@ -25,27 +25,28 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/grenze-gotisch-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/grenze-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=1.0.0">
-<link rel="stylesheet" href="css/salon.css?v=1.0.0">
-<link rel="stylesheet" href="css/plateau3d.css?v=1.0.0">
-<link rel="stylesheet" href="css/table.css?v=1.0.0">
-<link rel="stylesheet" href="css/fenetres.css?v=1.0.0">
-<link rel="stylesheet" href="css/icones.css?v=1.0.0">
-<link rel="stylesheet" href="css/blason.css?v=1.0.0">
-<link rel="stylesheet" href="css/eventail.css?v=1.0.0">
-<link rel="stylesheet" href="css/peinture.css?v=1.0.0">
-<link rel="stylesheet" href="tictocum/tictocum.css?v=1.0.0">
-<link rel="stylesheet" href="css/lobby.css?v=1.0.0">
-<link rel="stylesheet" href="css/telephone.css?v=1.0.0">
-<link rel="stylesheet" href="css/graphes.css?v=1.0.0">
-<link rel="stylesheet" href="css/minijeux-peints.css?v=1.0.0">
-<link rel="stylesheet" href="css/mjscores.css?v=1.0.0">
-<link rel="stylesheet" href="css/des.css?v=1.0.0">
-<link rel="stylesheet" href="css/aide-jeu.css?v=1.0.0">
-<link rel="stylesheet" href="css/fonds.css?v=1.0.0">
-<link rel="stylesheet" href="css/salle.css?v=1.0.0">
-<link rel="stylesheet" href="css/acces.css?v=1.0.0">
-<link rel="stylesheet" href="css/menu.css?v=1.0.0">
+<link rel="stylesheet" href="css/style.css?v=1.0.1">
+<link rel="stylesheet" href="css/salon.css?v=1.0.1">
+<link rel="stylesheet" href="css/plateau3d.css?v=1.0.1">
+<link rel="stylesheet" href="css/table.css?v=1.0.1">
+<link rel="stylesheet" href="css/fenetres.css?v=1.0.1">
+<link rel="stylesheet" href="css/icones.css?v=1.0.1">
+<link rel="stylesheet" href="css/blason.css?v=1.0.1">
+<link rel="stylesheet" href="css/eventail.css?v=1.0.1">
+<link rel="stylesheet" href="css/peinture.css?v=1.0.1">
+<link rel="stylesheet" href="tictocum/tictocum.css?v=1.0.1">
+<link rel="stylesheet" href="css/lobby.css?v=1.0.1">
+<link rel="stylesheet" href="css/telephone.css?v=1.0.1">
+<link rel="stylesheet" href="css/graphes.css?v=1.0.1">
+<link rel="stylesheet" href="css/minijeux-peints.css?v=1.0.1">
+<link rel="stylesheet" href="css/mjscores.css?v=1.0.1">
+<link rel="stylesheet" href="css/des.css?v=1.0.1">
+<link rel="stylesheet" href="css/aide-jeu.css?v=1.0.1">
+<link rel="stylesheet" href="css/combat.css?v=1.0.1">
+<link rel="stylesheet" href="css/fonds.css?v=1.0.1">
+<link rel="stylesheet" href="css/salle.css?v=1.0.1">
+<link rel="stylesheet" href="css/acces.css?v=1.0.1">
+<link rel="stylesheet" href="css/menu.css?v=1.0.1">
 <link rel="manifest" href="app.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paths">
@@ -85,7 +86,7 @@
         <p class="err" id="netErr" role="alert"></p>
         <p class="note" id="onlineNote" hidden>Le jeu en ligne n’est pas encore activé sur ce site.</p>
         <footer class="setup-foot">
-          <p><b>Version 1.0</b>. Le jeu enregistre la durée, les tours, les dirigeants et le type de victoire de chaque partie, pour s’équilibrer. Aucun nom de joueur n’est gardé. Hugues le Bâtisseur, Alinor l’Amirale, Yusuf le Marchand et Zaynab la Vagabonde se débloquent en jouant : un de plus à chaque partie terminée.</p>
+          <p><b>Version 1.0.1</b>. Le jeu enregistre la durée, les tours, les dirigeants et le type de victoire de chaque partie, pour s’équilibrer. Aucun nom de joueur n’est gardé. Hugues le Bâtisseur, Alinor l’Amirale, Yusuf le Marchand et Zaynab la Vagabonde se débloquent en jouant : un de plus à chaque partie terminée.</p>
           <p>Illustrations, portraits et icônes : Nube Games. Modèles 3D de Aya Rady, rakutin, PixelMannen, tomkranis, Quaternius, Poly by Google, Google Data Arts Team, DJMaesen, E.A. Cornell, Blender Studio et USC ICT (<a href="credits.html">crédits et licences</a>). Musique : Scott Buckley (www.scottbuckley.com.au) et Alexander Nakarada (creatorchords.com), CC BY 4.0 ; Diego Ortiz par Phillip W. Serna, CC BY-SA 4.0 ; détail dans les <a href="credits.html">crédits</a>. Polices sous licence SIL OFL 1.1, hébergées sur notre serveur.</p>
           <p class="setup-legal"><a href="/">Nube Games</a> · <a href="/mentions-legales.html">Mentions légales</a> · <a href="/confidentialite.html">Confidentialité</a> · <a href="/conditions.html">CGU</a> · <a href="notes.html">Note de mise à jour</a></p>
           <p class="db-nv"><button class="lien" type="button" data-nouvelles="1">Recevoir les nouvelles du jeu</button></p>
@@ -158,94 +159,97 @@
 <div id="chatPanel" hidden><div class="chat-head"><b><span data-ic="chat"></span> Tchat de la partie</b><button class="btn small ghost" data-chatclose="1" aria-label="Fermer">✕</button></div><div class="chat-muet"><button class="btn small" id="chatMute" type="button" aria-pressed="false"></button><p id="chatMuet" hidden></p></div><div id="chatList"></div><div class="chat-in"><input id="chatInput" maxlength="300" placeholder="Votre message…" autocomplete="off"><button class="btn small primary" data-chatsend="1">Envoyer</button></div></div>
 
 <script>document.addEventListener('click',function(e){var a=e.target.closest('[data-lang]');if(!a)return;e.preventDefault();try{localStorage.setItem('fof-lang',a.dataset.lang);localStorage.setItem('ng-lang',a.dataset.lang)}catch(x){}location.href=a.getAttribute('href')+location.search+location.hash;});</script>
-<script src="js/plateau-choix.js?v=1.0.0"></script>
-<script src="js/clics.js?v=1.0.0"></script>
-<script src="js/config.js?v=1.0.0"></script>
-<script src="js/icones-peintes.js?v=1.0.0"></script>
-<script src="js/icons.js?v=1.0.0"></script>
-<script src="js/data.js?v=1.0.0"></script>
-<script src="js/map.js?v=1.0.0"></script>
-<script src="js/cartes.js?v=1.0.0"></script>
-<script src="js/engine.js?v=1.0.0"></script>
-<script src="js/bilan-historique.js?v=1.0.0"></script>
-<script src="js/cards.js?v=1.0.0"></script>
-<script src="js/deblocage.js?v=1.0.0"></script>
-<script src="js/icones-jeux.js?v=1.0.0"></script>
-<script src="js/board.js?v=1.0.0"></script>
-<script src="js/langue-partie.js?v=1.0.0"></script>
-<script src="js/net.js?v=1.0.0"></script>
-<script src="js/acces.js?v=1.0.0"></script>
-<script src="js/filtre-mots.js?v=1.0.0"></script>
-<script src="js/filtre.js?v=1.0.0"></script>
-<script src="js/signaler-tchat.js?v=1.0.0"></script>
-<script src="js/stats.js?v=1.0.0"></script>
-<script src="js/sfx.js?v=1.0.0"></script>
-<script src="js/fx.js?v=1.0.0"></script>
-<script src="js/synchro.js?v=1.0.0"></script>
-<script src="js/music.js?v=1.0.0"></script>
-<script src="js/bot-facile.js?v=1.0.0"></script>
-<script src="js/bot.js?v=1.0.0"></script>
-<script src="js/didacticiel.js?v=1.0.0"></script>
-<script src="js/bulles.js?v=1.0.0"></script>
-<script src="js/grandhero.js?v=1.0.0"></script>
-<script src="js/extras.js?v=1.0.0"></script>
-<script src="js/minijeu.js?v=1.0.0"></script>
-<script src="js/mjscores.js?v=1.0.0"></script>
-<script src="js/minijeu-sons.js?v=1.0.0"></script>
-<script src="js/mjchausse.js?v=1.0.0"></script>
-<script src="js/mjmoulin.js?v=1.0.0"></script>
-<script src="js/mjtresor.js?v=1.0.0"></script>
-<script src="js/mjmacon.js?v=1.0.0"></script>
-<script src="js/mjbouffon.js?v=1.0.0"></script>
-<script src="js/mjarc.js?v=1.0.0"></script>
-<script src="js/mjtour.js?v=1.0.0"></script>
-<script src="js/places-mer.js?v=1.0.0"></script>
-<script src="js/eventail.js?v=1.0.0"></script>
-<script src="js/ui.js?v=1.0.0"></script>
-<script src="js/aide-jeu.js?v=1.0.0"></script>
-<script src="js/table.js?v=1.0.0"></script>
-<script src="js/heraldique.js?v=1.0.0"></script>
-<script src="js/blason.js?v=1.0.0"></script>
-<script src="js/blasons-jeu.js?v=1.0.0"></script>
-<script src="js/pinceau.js?v=1.0.0"></script>
-<script src="js/graphes.js?v=1.0.0"></script>
-<script src="js/lobby-peintre.js?v=1.0.0"></script>
-<script src="js/lobby-tissus.js?v=1.0.0"></script>
-<script src="js/lobby-salle.js?v=1.0.0"></script>
-<script src="js/graphismes.js?v=1.0.0"></script>
-<script src="js/lobby.js?v=1.0.0"></script>
-<script src="js/sons-lobby.js?v=1.0.0"></script>
-<script src="js/telephone.js?v=1.0.0"></script>
-<script src="js/debut.js?v=1.0.0"></script>
-<script src="js/des-jeu.js?v=1.0.0"></script>
-<script src="js/tirage.js?v=1.0.0"></script>
-<script type="module" src="js/des3d.js?v=1.0.0"></script>
-<script src="js/conteur.js?v=1.0.0"></script>
-<script src="js/pouvoirs.js?v=1.0.0"></script>
-<script src="js/batailles.js?v=1.0.0"></script>
-<script src="js/particules-cartes.js?v=1.0.0"></script>
-<script src="js/particules-jeu.js?v=1.0.0"></script>
-<script src="tictocum/memes.js?v=1.0.0"></script>
-<script src="tictocum/serie1.js?v=1.0.0"></script>
-<script src="tictocum/serie2.js?v=1.0.0"></script>
-<script src="tictocum/serie3.js?v=1.0.0"></script>
-<script src="tictocum/serie4.js?v=1.0.0"></script>
-<script src="tictocum/serie5.js?v=1.0.0"></script>
-<script src="tictocum/serie6.js?v=1.0.0"></script>
-<script src="tictocum/serie7.js?v=1.0.0"></script>
-<script src="tictocum/serie8.js?v=1.0.0"></script>
-<script src="tictocum/actu.js?v=1.0.0"></script>
-<script src="tictocum/retires.js?v=1.0.0"></script>
-<script src="tictocum/votes.js?v=1.0.0"></script>
-<script src="tictocum/sons.js?v=1.0.0"></script>
-<script src="tictocum/envois.js?v=1.0.0"></script>
-<script src="tictocum/tictocum.js?v=1.0.0"></script>
-<script src="js/tictocum-jeu.js?v=1.0.0"></script>
-<script src="js/icones-salon.js?v=1.0.0"></script>
-<script src="js/main.js?v=1.0.0"></script>
-<script src="js/salon.js?v=1.0.0"></script>
-<script src="js/menu.js?v=1.0.0"></script>
-<script src="js/plateau-charge.js?v=1.0.0"></script>
+<script src="js/plateau-choix.js?v=1.0.1"></script>
+<script src="js/clics.js?v=1.0.1"></script>
+<script src="js/config.js?v=1.0.1"></script>
+<script src="js/icones-peintes.js?v=1.0.1"></script>
+<script src="js/icons.js?v=1.0.1"></script>
+<script src="js/data.js?v=1.0.1"></script>
+<script src="js/map.js?v=1.0.1"></script>
+<script src="js/cartes.js?v=1.0.1"></script>
+<script src="js/engine.js?v=1.0.1"></script>
+<script src="js/bilan-historique.js?v=1.0.1"></script>
+<script src="js/cards.js?v=1.0.1"></script>
+<script src="js/deblocage.js?v=1.0.1"></script>
+<script src="js/icones-jeux.js?v=1.0.1"></script>
+<script src="js/board.js?v=1.0.1"></script>
+<script src="js/langue-partie.js?v=1.0.1"></script>
+<script src="js/net.js?v=1.0.1"></script>
+<script src="js/acces.js?v=1.0.1"></script>
+<script src="js/filtre-mots.js?v=1.0.1"></script>
+<script src="js/filtre.js?v=1.0.1"></script>
+<script src="js/signaler-tchat.js?v=1.0.1"></script>
+<script src="js/stats.js?v=1.0.1"></script>
+<script src="js/sfx.js?v=1.0.1"></script>
+<script src="js/fx.js?v=1.0.1"></script>
+<script src="js/synchro.js?v=1.0.1"></script>
+<script src="js/music.js?v=1.0.1"></script>
+<script src="js/bot-facile.js?v=1.0.1"></script>
+<script src="js/bot.js?v=1.0.1"></script>
+<script src="js/didacticiel.js?v=1.0.1"></script>
+<script src="js/bulles.js?v=1.0.1"></script>
+<script src="js/grandhero.js?v=1.0.1"></script>
+<script src="js/extras.js?v=1.0.1"></script>
+<script src="js/appel-tour.js?v=1.0.1"></script>
+<script src="js/minijeu.js?v=1.0.1"></script>
+<script src="js/mjscores.js?v=1.0.1"></script>
+<script src="js/minijeu-sons.js?v=1.0.1"></script>
+<script src="js/mjchausse.js?v=1.0.1"></script>
+<script src="js/mjmoulin.js?v=1.0.1"></script>
+<script src="js/mjtresor.js?v=1.0.1"></script>
+<script src="js/mjmacon.js?v=1.0.1"></script>
+<script src="js/mjbouffon.js?v=1.0.1"></script>
+<script src="js/mjarc.js?v=1.0.1"></script>
+<script src="js/mjtour.js?v=1.0.1"></script>
+<script src="js/places-mer.js?v=1.0.1"></script>
+<script src="js/eventail.js?v=1.0.1"></script>
+<script src="js/ui.js?v=1.0.1"></script>
+<script src="js/aide-jeu.js?v=1.0.1"></script>
+<script src="js/capitale-plat.js?v=1.0.1"></script>
+<script src="js/table.js?v=1.0.1"></script>
+<script src="js/heraldique.js?v=1.0.1"></script>
+<script src="js/blason.js?v=1.0.1"></script>
+<script src="js/blasons-jeu.js?v=1.0.1"></script>
+<script src="js/pinceau.js?v=1.0.1"></script>
+<script src="js/graphes.js?v=1.0.1"></script>
+<script src="js/lobby-peintre.js?v=1.0.1"></script>
+<script src="js/lobby-tissus.js?v=1.0.1"></script>
+<script src="js/lobby-salle.js?v=1.0.1"></script>
+<script src="js/graphismes.js?v=1.0.1"></script>
+<script src="js/lobby.js?v=1.0.1"></script>
+<script src="js/sons-lobby.js?v=1.0.1"></script>
+<script src="js/telephone.js?v=1.0.1"></script>
+<script src="js/debut.js?v=1.0.1"></script>
+<script src="js/combat.js?v=1.0.1"></script>
+<script src="js/des-jeu.js?v=1.0.1"></script>
+<script src="js/tirage.js?v=1.0.1"></script>
+<script type="module" src="js/des3d.js?v=1.0.1"></script>
+<script src="js/conteur.js?v=1.0.1"></script>
+<script src="js/pouvoirs.js?v=1.0.1"></script>
+<script src="js/batailles.js?v=1.0.1"></script>
+<script src="js/particules-cartes.js?v=1.0.1"></script>
+<script src="js/particules-jeu.js?v=1.0.1"></script>
+<script src="tictocum/memes.js?v=1.0.1"></script>
+<script src="tictocum/serie1.js?v=1.0.1"></script>
+<script src="tictocum/serie2.js?v=1.0.1"></script>
+<script src="tictocum/serie3.js?v=1.0.1"></script>
+<script src="tictocum/serie4.js?v=1.0.1"></script>
+<script src="tictocum/serie5.js?v=1.0.1"></script>
+<script src="tictocum/serie6.js?v=1.0.1"></script>
+<script src="tictocum/serie7.js?v=1.0.1"></script>
+<script src="tictocum/serie8.js?v=1.0.1"></script>
+<script src="tictocum/actu.js?v=1.0.1"></script>
+<script src="tictocum/retires.js?v=1.0.1"></script>
+<script src="tictocum/votes.js?v=1.0.1"></script>
+<script src="tictocum/sons.js?v=1.0.1"></script>
+<script src="tictocum/envois.js?v=1.0.1"></script>
+<script src="tictocum/tictocum.js?v=1.0.1"></script>
+<script src="js/tictocum-jeu.js?v=1.0.1"></script>
+<script src="js/icones-salon.js?v=1.0.1"></script>
+<script src="js/main.js?v=1.0.1"></script>
+<script src="js/salon.js?v=1.0.1"></script>
+<script src="js/menu.js?v=1.0.1"></script>
+<script src="js/plateau-charge.js?v=1.0.1"></script>
 
 </body>
 </html>

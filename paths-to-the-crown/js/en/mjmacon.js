@@ -33,7 +33,7 @@
     function n() { return b.length - 1; }   // la première assise est offerte
     function garder() { api.ecrire('macon-partie', fini || !n() ? null : { b: b, s: serie }); }
     function suspendre() { bloc = { x: 0, w: b[b.length - 1][1], d: b.length % 2 ? 1 : -1 }; temps = 0; phase = 'vole'; }
-    function nouveau() { b = [[COTE / 2, L0]]; serie = 0; fini = null; cam = 0; zoom = 1; debris = []; grains = []; mots = []; mot = ''; suspendre(); garder(); }
+    function nouveau() { b = [[COTE / 2, L0]]; serie = 0; fini = null; cam = 0; zoom = 1; debris = []; grains = []; mots = []; mot = ''; suspendre(); garder(); api.debut('macon'); }
     function retrouver() {
       var v = api.lire('macon-partie', null); if (!v || !Array.isArray(v.b) || v.b.length < 2 || v.b.length > 400) return false;
       if (!v.b.every(function (a) { return Array.isArray(a) && a[0] > 0 && a[0] < COTE && a[1] >= 14 && a[1] <= L0; })) return false;
@@ -46,19 +46,19 @@
     function etat() { return fini ? '<b>' + T.fin(n()) + '</b> ' + (fini.rec ? T.record : T.meilleur(api.meilleur('macon') || 0)) : mot || (n() ? T.monte : T.debut); }
     function lacher() {
       if (fini) { if (finT > 0.75) { nouveau(); api.rendre(); } return; }
-      if (phase !== 'vole') return; bloc.x = abscisse(); phase = 'tombe'; chute = 0; tourner();
+      if (phase !== 'vole') return; bloc.x = abscisse(); phase = 'tombe'; chute = 0; api.son('lacher'); tourner();
     }
     function poussiere(x, y, k) { if (fixe()) return; for (var i = 0; i < k; i++) grains.push({ x: x + (Math.random() - 0.5) * 30, y: y, vx: (Math.random() - 0.5) * 260, vy: 40 + Math.random() * 120, t: 0, r: 5 + Math.random() * 11 }); }
     function toucher() {
       var d = b[b.length - 1], r = R.poser(d, bloc.x, bloc.w, serie), y = b.length * E;
-      if (!r) { debris.push({ x: bloc.x, w: bloc.w, y: y, vy: 0, vx: (bloc.x > d[0] ? 1 : -1) * 110, a: 0, va: (bloc.x > d[0] ? 1 : -1) * 1.4, k: b.length }); api.son('mallet'); finir(); return; }
-      b.push([r.x, r.w]); serie = r.serie; secousse = r.parfait ? 0 : 1; api.son(r.parfait ? 'coin' : 'mallet'); if (r.parfait) { mots.push({ t: 0, s: T.parfait + (serie > 1 ? ' x' + serie : ''), x: r.x, y: y + 20 }); mots = mots.slice(-2); }
+      if (!r) { debris.push({ x: bloc.x, w: bloc.w, y: y, vy: 0, vx: (bloc.x > d[0] ? 1 : -1) * 110, a: 0, va: (bloc.x > d[0] ? 1 : -1) * 1.4, k: b.length }); api.son('rate'); finir(); return; }
+      b.push([r.x, r.w]); serie = r.serie; secousse = r.parfait ? 0 : 1; api.son(r.parfait ? 'parfait' : 'casse'); if (r.parfait) { mots.push({ t: 0, s: T.parfait + (serie > 1 ? ' x' + serie : ''), x: r.x, y: y + 20 }); mots = mots.slice(-2); }
       if (r.chute) debris.push({ x: r.chute[0], w: r.chute[1], y: y, vy: 0, vx: (r.chute[0] > r.x ? 1 : -1) * 130, a: 0, va: (r.chute[0] > r.x ? 1 : -1) * 2, k: b.length - 1 });
       poussiere(r.x - r.w / 2, y, 5); poussiere(r.x + r.w / 2, y, 5);
       var p = T.paliers.filter(function (q) { return q[0] === n(); })[0]; if (p) { mot = '<b>' + p[1] + '</b>'; api.son('page'); } else if (!T.paliers.some(function (q) { return n() - q[0] < 3 && n() > q[0]; })) mot = '';
       suspendre(); garder(); dire();
     }
-    function finir() { var h = n(); fini = { rec: h > 0 && api.record('macon', h, false) }; finT = 0; phase = 'fini'; if (fini.rec && h > 4) api.son('flag'); garder(); setTimeout(function () { if (fini && api.visible()) api.rendre(); }, 60); }
+    function finir() { var h = n(); fini = { rec: h > 0 && api.record('macon', h, false) }; finT = 0; phase = 'fini'; if (fini.rec && h > 4) api.son('flag'); garder(); api.finie('macon', { score: h, record: fini.rec }); setTimeout(function () { if (fini && api.visible()) api.rendre(); }, 60); }
 
     /* ---------- dessin ---------- */
     function decor(x, nom, cx, pied, l, tour) { var q = nom === 'socle' ? [D.socle[0] + 8, D.socle[1], D.socle[2] - 16, D.socle[3]] : D[nom], h = l * q[3] / q[2]; if (tour) { x.save(); x.translate(cx, pied - h / 2); x.rotate(tour); x.drawImage(im.decor, q[0], q[1], q[2], q[3], -l / 2, -h / 2, l, h); x.restore(); } else x.drawImage(im.decor, q[0], q[1], q[2], q[3], cx - l / 2, pied - h, l, h); }
@@ -109,7 +109,7 @@
     }
     function tourner() { if (!boucle) { avant = performance.now() - 16; boucle = requestAnimationFrame(image); } }
     R.etat = function () { return [phase, abscisse(), b[b.length - 1][0], n()]; };   // pour les essais automatiques
-    redessiner = function () { if (api.visible() && toile()) { dessiner(performance.now() / 1000); tourner(); } };
+    redessiner = function () { if (api.montre() && toile()) { dessiner(performance.now() / 1000); if (api.visible()) tourner(); } };
     document.addEventListener('touchstart', function (e) { var z = e.target.closest && e.target.closest('.mlp-macon'); if (z && e.cancelable) e.preventDefault(); }, { passive: false });
     if (!retrouver()) nouveau();
     return {
@@ -121,7 +121,8 @@
       clic: function (e) { if (e.target.closest('.mac-rejouer')) { nouveau(); return true; } return false; },
       appui: function (e) { if (e.target.closest('.mlp-macon') && !(e.button > 0)) lacher(); return false; },
       touche: function (e) { var a = document.activeElement; if (!a || !a.classList.contains('mlp-macon') || e.ctrlKey || e.altKey || e.metaKey || (e.key !== ' ' && e.key !== 'Enter')) return false; e.preventDefault(); if (!e.repeat) lacher(); return false; },
-      pause: function () { if (phase === 'tombe') toucher(); cancelAnimationFrame(boucle); boucle = 0; garder(); },
+      encours: function () { return !fini && (n() > 0 || phase === 'tombe'); },
+      pause: function () { cancelAnimationFrame(boucle); boucle = 0; garder(); },
       reprise: function () { Promise.resolve().then(function () { redessiner(); }); }
     };
   } });
